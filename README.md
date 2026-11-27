@@ -2,7 +2,7 @@
 
 AI Agent tra cứu QCVN/TCVN xây dựng Việt Nam, sử dụng **GraphRAG** (Knowledge Graph + Vector Search) kết hợp **Gemini AI**, tích hợp động cơ sinh mô hình thiết kế tự động (**IFC4 BIM Generator**).
 
-[![CI](https://github.com/your-org/bim-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/your-org/bim-agent/actions)
+[![CI](https://github.com/NhanNHSE/bim-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/NhanNHSE/bim-agent/actions)
 
 ## Kiến trúc hệ thống
 
@@ -61,7 +61,7 @@ wsl -u root service docker start
 
 ### 2. Clone Dự án & Cấu hình môi trường
 ```bash
-git clone https://github.com/your-org/bim-agent.git
+git clone https://github.com/NhanNHSE/bim-agent.git
 cd bim-agent
 
 cp .env.example .env
