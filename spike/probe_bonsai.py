@@ -6,7 +6,7 @@ In ra một dòng STEP cho mỗi bước (OK/FAIL); ghi probe2.ifc, probe2.png, 
 """
 import os
 import bpy, traceback, sys
-OUT = sys.argv[sys.argv.index("--")+1]
+OUT = os.path.abspath(sys.argv[sys.argv.index("--")+1])
 os.makedirs(OUT, exist_ok=True)
 def step(name, fn):
     try:
