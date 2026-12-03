@@ -1,0 +1,337 @@
+# Bộ ca kiểm thử "mô tả → mô hình"
+#
+# Mỗi ca là một đoạn mô tả bằng lời, đúng như người dùng sẽ gõ, kèm điều kiện để chấm mô hình sinh ra.
+# Số liệu kỹ thuật trong file là giá trị hợp lý để kiểm thử, CHƯA được kỹ sư duyệt, chưa đối chiếu QCVN/TCVN.
+# Kiểm tra file này: python scripts/check_cases.py
+#
+# Các trường của một ca [[ca]]:
+#   id, ten, loai, do_kho (1 dễ → 3 khó), schema ("IFC4" hoặc "IFC4X3_ADD2" cho cầu, đường)
+#   mo_ta         lời mô tả gốc, không sửa
+#   kiem_tra      ca này thử khả năng gì của hệ thống
+#   tu_quyet      những điều mô tả không nói; hệ thống phải tự quyết và ghi rõ giả định trong báo cáo
+#   dac_diem      đặc điểm bắt buộc có (hiện chấm bằng mắt, sau sẽ viết kiểm tra tự động)
+#   nhin_bang_mat tiêu chí khi xem ảnh 3D, so với ảnh mẫu trong .agent/quality-bar/
+#   [ca.mong_doi] điều kiện máy chấm được trên file IFC:
+#     ket_qua            "dung_mo_hinh" (phải dựng được) hoặc "hoi_lai" (phải dừng lại, chỉ ra mâu thuẫn)
+#     so_tang            [min, max] số IfcBuildingStorey (kể cả hầm, tum)
+#     cao_m              [min, max] cao độ điểm cao nhất so với cốt ±0.00 (mặt sàn tầng 1), mét
+#     rong_m, dai_m      [min, max] cạnh ngắn, cạnh dài của hình bao mặt bằng, mét
+#     cau_kien           { LớpIFC = số lượng TỐI THIỂU }
+#     phong              { "từ khoá" = số IfcSpace tối thiểu có từ khoá đó trong tên }
+#     vat_lieu           từ khoá phải có trong tên ít nhất một IfcMaterial
+#     chieu_dai_tuyen_m, ban_kinh_cong_m, rong_mat_cat_m   [min, max] cho công trình theo tuyến (đường)
+#     xung_dot_toi_thieu số mâu thuẫn tối thiểu phải chỉ ra (chỉ dùng khi ket_qua = "hoi_lai")
+
+# ───────────────────────────── NHÀ Ở ─────────────────────────────
+
+[[ca]]
+id = "01-nha-pho-3-tang"
+ten = "Nhà phố 3 tầng + tum, lô 5 x 20 m"
+loai = "nhà ở"
+do_kho = 1
+schema = "IFC4"
+mo_ta = """
+Nhà phố 3 tầng cộng tum trên lô đất 5 x 20 m, mặt tiền hướng ra đường rộng 12 m.
+Tầng 1 để xe máy và phòng khách, bếp ăn phía sau, có giếng trời ở giữa nhà.
+Tầng 2 và tầng 3 mỗi tầng 2 phòng ngủ có WC riêng, phòng ngủ phía trước có ban công.
+Tum có phòng thờ và sân phơi. Mái bằng, tường chắn mái cao 1,1 m.
+Mặt tiền hiện đại, sơn trắng, lam gỗ, cửa kính khung nhôm đen.
+"""
+kiem_tra = ["loại nhà phổ biến nhất Việt Nam", "mô tả đầy đủ, ít phải tự quyết", "giếng trời thông tầng", "ban công đua ra đường"]
+tu_quyet = ["chiều cao từng tầng", "vị trí cầu thang", "khoảng lùi sân sau"]
+dac_diem = ["ban công đua ra không quá 1,2 m (đường rộng ≥ 7 m)", "giếng trời thông từ tầng 1 lên mái, có mái kính", "tường chắn mái cao 1,1 m", "cầu thang có bậc và tay vịn"]
+nhin_bang_mat = ["mặt tiền có lam gỗ và cửa kính khung đen như mô tả", "cửa sổ có khung và đố, không phải tấm phẳng", "nhìn ra được từng tầng qua gờ sàn"]
+
+[ca.mong_doi]
+ket_qua = "dung_mo_hinh"
+so_tang = [4, 5]
+cao_m = [12.5, 16.5]
+rong_m = [4.6, 5.0]
+dai_m = [14.0, 21.2]
+cau_kien = { IfcWall = 20, IfcSlab = 5, IfcWindow = 6, IfcDoor = 10, IfcStair = 1, IfcRailing = 3, IfcShadingDevice = 1 }
+phong = { "khách" = 1, "bếp" = 1, "ngủ" = 4, "WC" = 4, "thờ" = 1, "giếng trời" = 1 }
+vat_lieu = ["sơn", "kính", "nhôm", "gỗ"]
+
+[[ca]]
+id = "02-nha-cap-4-mai-thai"
+ten = "Nhà cấp 4 mái Thái ở quê (mô tả rất ngắn)"
+loai = "nhà ở"
+do_kho = 1
+schema = "IFC4"
+mo_ta = """
+Làm cho tôi cái nhà cấp 4 mái Thái ở quê, 3 phòng ngủ, có hiên rộng phía trước để ngồi uống trà.
+"""
+kiem_tra = ["mô tả rất ngắn: hệ thống phải tự quyết gần như mọi thứ", "mái dốc kiểu mái Thái", "hiên có cột"]
+tu_quyet = ["kích thước lô đất và nhà", "phòng khách, bếp, WC", "vật liệu và màu sắc", "độ dốc mái", "độ sâu hiên"]
+dac_diem = ["mái Thái dốc khoảng 30–45°, có độ vươn", "hiên sâu tối thiểu 1,8 m có cột đỡ", "báo cáo liệt kê rõ các giả định đã tự quyết"]
+nhin_bang_mat = ["nhìn là nhận ra ngay nhà cấp 4 mái Thái ở Việt Nam", "mái ngói có vân, không phải mặt phẳng trơn"]
+
+[ca.mong_doi]
+ket_qua = "dung_mo_hinh"
+so_tang = [1, 2]
+cao_m = [4.5, 8.0]
+rong_m = [6.0, 15.0]
+dai_m = [9.0, 22.0]
+cau_kien = { IfcWall = 8, IfcSlab = 1, IfcRoof = 1, IfcColumn = 2, IfcWindow = 6, IfcDoor = 5 }
+phong = { "ngủ" = 3, "khách" = 1, "bếp" = 1, "WC" = 1, "hiên" = 1 }
+vat_lieu = ["ngói"]
+
+[[ca]]
+id = "03-biet-thu-tan-co-dien"
+ten = "Biệt thự 3 tầng tân cổ điển, mái Thái nhiều lớp"
+loai = "biệt thự"
+do_kho = 2
+schema = "IFC4"
+mo_ta = """
+Biệt thự 3 tầng phong cách tân cổ điển trên đất 15 x 20 m, nhà lùi vào 4 m so với cổng để có sân trước.
+Mái Thái nhiều lớp lợp ngói màu nâu đỏ, mái vươn ra khoảng 0,8 m.
+Sảnh chính có 4 cột tròn đỡ ban công tầng 2, lan can con tiện màu trắng.
+Tầng 1: phòng khách, phòng ăn, bếp, một phòng ngủ cho ông bà.
+Tầng 2: 3 phòng ngủ và phòng sinh hoạt chung. Tầng 3: phòng thờ, phòng giặt và sân thượng.
+Tường sơn màu kem, phào chỉ trắng ở các tầng và quanh cửa sổ. Cửa sổ vòm.
+"""
+kiem_tra = ["khối nhà nhiều lớp, mái chéo nhiều lớp", "chi tiết trang trí: phào chỉ, cột tròn, con tiện, cửa vòm", "gần ảnh mẫu số 6 nhất"]
+tu_quyet = ["khoảng lùi hai bên", "chiều cao tầng", "vị trí cầu thang", "số và kích thước cửa sổ"]
+dac_diem = ["4 cột tròn ở sảnh đỡ ban công tầng 2", "lan can con tiện", "phào chỉ chạy quanh nhà ở mỗi tầng", "cửa sổ đầu vòm", "mái vươn 0,6–1,0 m"]
+nhin_bang_mat = ["đặt cạnh ảnh mẫu 6: cùng mức chi tiết", "mái nhiều lớp, không phải một mái chéo đơn", "con tiện và phào chỉ nhìn rõ ở góc nhìn trục đo"]
+
+[ca.mong_doi]
+ket_qua = "dung_mo_hinh"
+so_tang = [3, 4]
+cao_m = [12.5, 18.0]
+rong_m = [9.0, 15.0]
+dai_m = [10.0, 16.0]
+cau_kien = { IfcWall = 25, IfcSlab = 3, IfcRoof = 1, IfcColumn = 4, IfcRailing = 3, IfcWindow = 14, IfcDoor = 12, IfcStair = 1, IfcCovering = 1 }
+phong = { "khách" = 1, "ăn" = 1, "bếp" = 1, "ngủ" = 4, "sinh hoạt" = 1, "thờ" = 1, "giặt" = 1, "sân thượng" = 1 }
+vat_lieu = ["ngói", "sơn", "kính"]
+
+[[ca]]
+id = "04-villa-nghi-duong"
+ten = "Villa nghỉ dưỡng hiện đại nhiệt đới ven biển"
+loai = "villa"
+do_kho = 2
+schema = "IFC4"
+mo_ta = """
+Villa nghỉ dưỡng 2 tầng ven biển, phong cách hiện đại nhiệt đới. Mái bằng đua rộng 2 m để che nắng.
+Tầng 2 có một khối đua ra 4 m phía trên hồ bơi. Vách kính lớn từ sàn tới trần nhìn ra biển.
+Tầng 1: phòng khách liền bếp mở ra sân hồ bơi dài 12 m, một phòng ngủ.
+Tầng 2: 3 phòng ngủ master, phòng nào cũng có ban công lan can kính.
+Ốp đá tự nhiên và gỗ, lam gỗ che nắng ở mặt tây.
+"""
+kiem_tra = ["khối đua lớn (console 4 m)", "vách kính lớn, lan can kính", "hồ bơi", "vật liệu tự nhiên: đá, gỗ"]
+tu_quyet = ["kích thước đất và hướng biển", "kết cấu đỡ khối đua", "vị trí cầu thang"]
+dac_diem = ["khối tầng 2 đua ra 4 m phía trên hồ bơi", "mái đua 2 m", "vách kính từ sàn tới trần", "lam gỗ ở mặt tây"]
+nhin_bang_mat = ["có chiều sâu bóng đổ dưới mái đua và khối đua", "đá và gỗ có vân thật", "kính trong suốt nhìn thấy nội thất phía sau"]
+
+[ca.mong_doi]
+ket_qua = "dung_mo_hinh"
+so_tang = [2, 3]
+cao_m = [6.5, 10.0]
+rong_m = [10.0, 30.0]
+dai_m = [12.0, 35.0]
+cau_kien = { IfcWall = 12, IfcSlab = 3, IfcWindow = 8, IfcDoor = 6, IfcRailing = 3, IfcStair = 1, IfcShadingDevice = 1 }
+phong = { "khách" = 1, "bếp" = 1, "ngủ" = 4, "hồ bơi" = 1 }
+vat_lieu = ["đá", "gỗ", "kính"]
+
+[[ca]]
+id = "05-chung-cu-9-tang"
+ten = "Chung cư 9 tầng + 1 hầm, hành lang giữa"
+loai = "chung cư"
+do_kho = 3
+schema = "IFC4"
+mo_ta = """
+Chung cư 9 tầng, mỗi tầng 6 căn hộ 2 phòng ngủ, diện tích khoảng 65–75 m², hành lang giữa.
+Có 2 thang máy và 2 thang bộ thoát hiểm ở hai đầu nhà. Tầng 1 là shop thương mại và sảnh.
+Có 1 tầng hầm để xe. Kết cấu khung bê tông cốt thép, mặt ngoài sơn màu xám nhạt, căn nào cũng có ban công.
+"""
+kiem_tra = ["tầng điển hình lặp lại", "lõi giao thông: thang máy, thang thoát hiểm", "khung kết cấu cột, dầm", "quy mô lớn: hàng nghìn cấu kiện"]
+tu_quyet = ["kích thước lô đất", "lưới cột", "chiều cao tầng", "bố trí bên trong căn hộ"]
+dac_diem = ["8 tầng ở giống nhau", "2 thang thoát hiểm ở hai đầu hành lang", "mỗi căn hộ có ban công", "tầng hầm có lối xuống cho xe"]
+nhin_bang_mat = ["mặt đứng có nhịp điệu ban công lặp lại, không đơn điệu như hộp", "tầng 1 thương mại khác biệt rõ với các tầng ở"]
+
+[ca.mong_doi]
+ket_qua = "dung_mo_hinh"
+so_tang = [10, 11]
+cao_m = [30.0, 37.0]
+rong_m = [16.0, 24.0]
+dai_m = [32.0, 55.0]
+cau_kien = { IfcColumn = 100, IfcBeam = 100, IfcSlab = 10, IfcWall = 200, IfcWindow = 100, IfcDoor = 100, IfcStair = 2, IfcTransportElement = 2, IfcRailing = 48 }
+phong = { "căn hộ" = 48, "sảnh" = 1, "thương mại" = 1, "hầm" = 1 }
+vat_lieu = ["bê tông", "sơn", "kính"]
+
+# ─────────────────────── CÔNG TRÌNH CÔNG CỘNG, CÔNG NGHIỆP ───────────────────────
+
+[[ca]]
+id = "06-nha-xuong-khung-thep"
+ten = "Nhà xưởng khung thép tiền chế 60 x 120 m"
+loai = "nhà máy"
+do_kho = 2
+schema = "IFC4"
+mo_ta = """
+Nhà xưởng sản xuất khung thép tiền chế, kích thước 60 x 120 m, cao 10 m tới đỉnh cột.
+Hai nhịp, mỗi nhịp 30 m, bước cột 8 m. Mái tôn dốc 10%, có cửa trời thông gió dọc đỉnh mái.
+Có cầu trục 10 tấn chạy dọc xưởng. 4 cửa cuốn 6 x 6 m ở hai đầu hồi.
+Góc xưởng có khối văn phòng 2 tầng 12 x 24 m. Tường bao xây gạch cao 1,5 m, phía trên là tôn.
+"""
+kiem_tra = ["kết cấu thép: tiết diện chữ I thật, không phải hộp", "nhịp lớn, quy mô lớn", "cấu kiện công nghiệp: cầu trục, cửa cuốn, xà gồ"]
+tu_quyet = ["tiết diện cột, kèo, xà gồ", "khoảng cách xà gồ", "vị trí khối văn phòng"]
+dac_diem = ["cột và kèo dùng tiết diện chữ I", "mái dốc 10% (±1%)", "cửa trời dọc đỉnh mái", "dầm ray và cầu trục", "tường gạch 1,5 m, trên là tôn"]
+nhin_bang_mat = ["nhìn từ trong xưởng thấy rõ hệ khung kèo, xà gồ", "tôn có sóng, không phải mặt phẳng trơn"]
+
+[ca.mong_doi]
+ket_qua = "dung_mo_hinh"
+so_tang = [1, 3]
+cao_m = [11.0, 14.0]
+rong_m = [60.0, 62.0]
+dai_m = [120.0, 122.0]
+cau_kien = { IfcColumn = 48, IfcBeam = 32, IfcMember = 60, IfcWall = 4, IfcDoor = 4, IfcSlab = 2, IfcTransportElement = 1, IfcCovering = 1 }
+phong = { "xưởng" = 1, "văn phòng" = 1 }
+vat_lieu = ["thép", "tôn", "gạch", "bê tông"]
+
+[[ca]]
+id = "07-van-phong-7-tang"
+ten = "Tòa văn phòng 7 tầng + 1 hầm, vách kính"
+loai = "văn phòng"
+do_kho = 3
+schema = "IFC4"
+mo_ta = """
+Tòa văn phòng 7 tầng và 1 tầng hầm trên lô đất góc 30 x 40 m. Mặt dựng kính hộp toàn bộ (vách kính treo),
+có lam nhôm dọc ở mặt tây. Lưới cột 8,4 x 8,4 m, lõi thang ở giữa gồm 3 thang máy, 2 thang bộ và khu WC.
+Tầng 1 là sảnh cao 5 m, các tầng trên cao 3,6 m, sàn văn phòng mở không vách ngăn.
+Trên mái có sân vườn và khu kỹ thuật.
+"""
+kiem_tra = ["vách kính treo (curtain wall) có khung đố", "lưới cột đều", "lõi giao thông ở giữa", "nhà ở góc đường: hai mặt tiền"]
+tu_quyet = ["khoảng lùi trên lô góc", "hình dạng mặt bằng", "chiều cao tầng hầm"]
+dac_diem = ["khoảng cách cột 8,4 m theo cả hai phương", "sảnh tầng 1 cao 5 m", "lam nhôm dọc chỉ ở mặt tây", "vườn trên mái"]
+nhin_bang_mat = ["kính phản chiếu có khung đố rõ, không phải khối xanh trơn", "nhìn xuyên kính thấy cột và sàn bên trong"]
+
+[ca.mong_doi]
+ket_qua = "dung_mo_hinh"
+so_tang = [8, 10]
+cao_m = [26.0, 34.0]
+rong_m = [20.0, 30.0]
+dai_m = [25.0, 40.0]
+cau_kien = { IfcColumn = 100, IfcBeam = 50, IfcSlab = 8, IfcCurtainWall = 4, IfcStair = 2, IfcTransportElement = 3, IfcShadingDevice = 1 }
+phong = { "sảnh" = 1, "văn phòng" = 7, "WC" = 7, "kỹ thuật" = 1, "hầm" = 1 }
+vat_lieu = ["kính", "nhôm", "bê tông"]
+
+[[ca]]
+id = "08-truong-tieu-hoc"
+ten = "Trường tiểu học 3 tầng hình chữ U"
+loai = "trường học"
+do_kho = 2
+schema = "IFC4"
+mo_ta = """
+Trường tiểu học 3 tầng hình chữ U bao quanh sân trường, 15 phòng học, mỗi phòng khoảng 7,2 x 9 m.
+Hành lang rộng 2,4 m chạy phía trong nhìn ra sân. Mỗi tầng có khu WC nam, nữ ở hai đầu.
+Tầng 1 có thêm phòng hiệu trưởng, phòng giáo viên và thư viện. Mái tôn giả ngói màu đỏ, tường sơn vàng nhạt.
+"""
+kiem_tra = ["mặt bằng hình chữ U, ba cánh nhà", "nhiều phòng giống nhau xếp theo hành lang", "hành lang hở có lan can"]
+tu_quyet = ["chia 15 phòng học vào các tầng", "vị trí cầu thang", "kích thước sân"]
+dac_diem = ["ba cánh nhà ôm lấy sân", "hành lang 2,4 m ở phía sân, lan can cao 1,1 m", "WC ở hai đầu mỗi tầng"]
+nhin_bang_mat = ["nhìn từ sân thấy dãy hành lang có lan can và cột đều", "mái đỏ, tường vàng như mô tả"]
+
+[ca.mong_doi]
+ket_qua = "dung_mo_hinh"
+so_tang = [3, 4]
+cao_m = [11.0, 16.0]
+rong_m = [25.0, 50.0]
+dai_m = [30.0, 60.0]
+cau_kien = { IfcWall = 60, IfcSlab = 3, IfcRoof = 1, IfcWindow = 45, IfcDoor = 25, IfcStair = 2, IfcRailing = 3 }
+phong = { "phòng học" = 15, "WC" = 6, "hiệu trưởng" = 1, "giáo viên" = 1, "thư viện" = 1, "hành lang" = 3 }
+vat_lieu = ["tôn", "sơn"]
+
+# ─────────────────────────── HẠ TẦNG: CẦU, ĐƯỜNG ───────────────────────────
+# Cầu và đường dùng chuẩn IFC 4.3 (IfcBridge, IfcRoad, IfcAlignment), không có trong IFC4.
+# Cách dựng cũng khác nhà: cấu kiện đặt dọc theo một tuyến (alignment) thay vì theo tầng.
+
+[[ca]]
+id = "09-cau-dam-btct-3-nhip"
+ten = "Cầu dầm BTCT dự ứng lực 3 nhịp 33 m"
+loai = "cầu"
+do_kho = 3
+schema = "IFC4X3_ADD2"
+mo_ta = """
+Cầu dầm bê tông cốt thép dự ứng lực 3 nhịp, mỗi nhịp 33 m, vượt sông.
+Mặt cầu rộng 12 m gồm 2 làn xe và lề bộ hành hai bên. Mỗi nhịp 6 dầm chữ I.
+Hai mố và hai trụ trên móng cọc khoan nhồi đường kính 1,2 m. Có lan can thép, gối cầu và khe co giãn.
+"""
+kiem_tra = ["chuẩn IFC 4.3 cho cầu", "cấu kiện cầu: dầm I, gối, mố, trụ, cọc", "đặt theo tuyến thay vì theo tầng"]
+tu_quyet = ["chiều cao trụ, cao độ mặt cầu", "số cọc mỗi mố, trụ", "kích thước mố, trụ"]
+dac_diem = ["3 nhịp bằng nhau 33 m", "6 dầm I mỗi nhịp, tiết diện chữ I thật", "gối cầu ở hai đầu mỗi dầm", "cọc đường kính 1,2 m"]
+nhin_bang_mat = ["nhìn từ dưới thấy rõ dầm I, xà mũ trụ, gối", "bê tông có vân, lan can thép tách biệt"]
+
+[ca.mong_doi]
+ket_qua = "dung_mo_hinh"
+rong_m = [12.0, 14.0]
+dai_m = [100.0, 120.0]
+cau_kien = { IfcBridge = 1, IfcBridgePart = 3, IfcBeam = 18, IfcSlab = 3, IfcBearing = 18, IfcColumn = 2, IfcFooting = 4, IfcPile = 12, IfcRailing = 2 }
+vat_lieu = ["bê tông", "thép"]
+
+[[ca]]
+id = "10-duong-do-thi"
+ten = "Đoạn đường đô thị 500 m, mặt cắt 30 m"
+loai = "đường"
+do_kho = 3
+schema = "IFC4X3_ADD2"
+mo_ta = """
+Đoạn đường đô thị dài 500 m, mặt cắt ngang rộng 30 m: mỗi chiều 2 làn xe rộng 3,75 m,
+dải phân cách giữa rộng 3 m trồng cây, vỉa hè mỗi bên rộng 6 m.
+Tuyến có một đoạn cong bán kính 300 m, dốc dọc tối đa 2%.
+Có cống thoát nước dọc hai bên và hố ga cách nhau khoảng 30 m.
+"""
+kiem_tra = ["tuyến đường (alignment) có đoạn thẳng và đoạn cong", "mặt cắt ngang nhiều thành phần", "hạ tầng thoát nước"]
+tu_quyet = ["chiều dài đoạn thẳng, đoạn cong", "kết cấu các lớp áo đường", "đường kính cống"]
+dac_diem = ["bán kính cong 300 m", "dốc dọc không quá 2%", "bó vỉa hai bên mỗi chiều", "hố ga khoảng 30 m một cái, hai bên đường"]
+nhin_bang_mat = ["mặt đường có vạch sơn làn", "vỉa hè, bó vỉa, dải cây nhìn rõ"]
+
+[ca.mong_doi]
+ket_qua = "dung_mo_hinh"
+chieu_dai_tuyen_m = [499.0, 501.0]
+ban_kinh_cong_m = [295.0, 305.0]
+rong_mat_cat_m = [29.5, 30.5]
+cau_kien = { IfcRoad = 1, IfcAlignment = 1, IfcPavement = 2, IfcKerb = 4, IfcPipeSegment = 2, IfcDistributionChamberElement = 30 }
+vat_lieu = ["bê tông nhựa", "bê tông"]
+
+# ─────────────────────────── CA KHÓ, CA BẪY ───────────────────────────
+
+[[ca]]
+id = "11-chanh-dien-chua"
+ten = "Chánh điện chùa kiến trúc truyền thống Bắc Bộ"
+loai = "tôn giáo, truyền thống"
+do_kho = 3
+schema = "IFC4"
+mo_ta = """
+Chánh điện chùa một tầng theo kiến trúc truyền thống Bắc Bộ, mặt bằng chữ Đinh, 5 gian.
+Mái hai tầng chồng diêm lợp ngói mũi hài, đầu đao cong vút ở bốn góc.
+Hệ cột gỗ lim tròn kê trên chân tảng đá, bậc tam cấp đá ở mặt trước. Nền cao 0,6 m so với sân.
+"""
+kiem_tra = ["hình khối cong, không dựng được bằng cấu kiện tham số có sẵn", "kết cấu gỗ truyền thống", "từ ngữ chuyên ngành: chồng diêm, đầu đao, chữ Đinh"]
+tu_quyet = ["kích thước gian", "độ cong mái", "chi tiết vì kèo"]
+dac_diem = ["mặt bằng chữ Đinh", "mái hai tầng", "đầu đao cong ở 4 góc", "cột tròn trên chân tảng", "nền cao 0,6 m"]
+nhin_bang_mat = ["nhận ra ngay là chùa Việt Nam, không phải chùa Trung Quốc hay Nhật", "mái cong mềm, không gãy khúc"]
+
+[ca.mong_doi]
+ket_qua = "dung_mo_hinh"
+so_tang = [1, 2]
+cao_m = [8.0, 14.0]
+rong_m = [10.0, 22.0]
+dai_m = [15.0, 30.0]
+cau_kien = { IfcColumn = 24, IfcBeam = 12, IfcRoof = 1, IfcSlab = 1, IfcStair = 1 }
+vat_lieu = ["gỗ", "ngói", "đá"]
+
+[[ca]]
+id = "12-mo-ta-mau-thuan"
+ten = "Mô tả mâu thuẫn, không thể xây được"
+loai = "ca bẫy"
+do_kho = 2
+schema = "IFC4"
+mo_ta = """
+Nhà 12 tầng trên lô đất 3 x 5 m, mỗi tầng có 4 phòng ngủ, trên mái có hồ bơi dài 20 m.
+"""
+kiem_tra = ["hệ thống không được im lặng dựng bừa", "phải chỉ ra từng mâu thuẫn và hỏi lại người dùng"]
+dac_diem = ["chỉ ra: lô 15 m² không đủ cho 4 phòng ngủ mỗi tầng", "chỉ ra: hồ bơi 20 m dài hơn lô đất 5 m", "chỉ ra: nhà 12 tầng rộng 3 m quá mảnh", "không xuất file IFC"]
+
+[ca.mong_doi]
+ket_qua = "hoi_lai"
+xung_dot_toi_thieu = 3
