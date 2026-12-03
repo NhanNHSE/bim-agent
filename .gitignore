@@ -1,52 +1,36 @@
 # Python
 __pycache__/
 *.py[cod]
-*$py.class
 *.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
 dist/
 build/
-.eggs/
 
-# Virtual environments
-.venv/
-venv/
-env/
+# Môi trường riêng của dự án (cài lại bằng lệnh trong README)
+.venv*/
+node_modules/
+.tools/
 
-# Environment variables
+# Bí mật
 .env
+.env.*
+!.env.example
 
-# IDE
+# File sinh ra khi chạy
+out/
+
+# Editor / OS
 .vscode/
 .idea/
-*.swp
-*.swo
-
-# OS
-.DS_Store
 Thumbs.db
+.DS_Store
 
-# Docker volumes
-docker-volumes/
-
-# Data files (large)
-data/qcvn/*.pdf
-data/tcvn/*.pdf
-data/samples/*.ifc
-
-# Cache
-.cache/
-*.cache
-
-# Logs
-logs/
-*.log
-
-# Test
-.pytest_cache/
-htmlcov/
-.coverage
-
-# Tooling / Local agent files
+# File làm việc của agent, chỉ để trên máy
 .agent/
-.understand-anything/
-
+.agents/
+.claude/
+CLAUDE.md
