@@ -1,0 +1,16 @@
+{
+  "_comment": "Công cụ nhị phân ghim phiên bản, cài vào .tools/ bằng: python scripts/setup_tools.py",
+  "blender": {
+    "version": "5.2.5",
+    "note": "Blender 5.2 LTS",
+    "url": "https://download.blender.org/release/Blender5.2/blender-5.2.5-windows-x64.zip",
+    "sha256": "1fad54a676c3bb08fdcb5a2ae1eaaf02f8c492af02bd5ca292bcdbb28b6bb29a",
+    "dir": "blender-5.2.5-windows-x64"
+  },
+  "bonsai": {
+    "version": "0.9.0-post1",
+    "note": "Bonsai cho Blender >= 5.1, gói kèm ifcopenshell",
+    "url": "https://extensions.blender.org/download/sha256:9467fdfbea8f3506f788135ba33bb62bfd2d465858360390321f54698ec04d6c/add-on-bonsai-v0.9.0-post1-windows-x64.zip",
+    "sha256": "9467fdfbea8f3506f788135ba33bb62bfd2d465858360390321f54698ec04d6c"
+  }
+}
