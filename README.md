@@ -3,6 +3,7 @@
 **Đang xây lại từ đầu** trên nhánh `rebuild` (từ 2026-12-03).
 
 - Hệ thống cũ (chatbot QCVN + bộ sinh nhà phố) được giữ nguyên ở tag **`legacy-v1`** và trên nhánh `main` cho tới khi bản mới thay thế.
+- Thiết kế bản mới (đã duyệt 2026-12-04): [docs/thiet-ke.md](docs/thiet-ke.md).
 - Kiến thức chắt lọc từ bản cũ: [docs/legacy-v1.md](docs/legacy-v1.md).
 
 ## Cài công cụ
