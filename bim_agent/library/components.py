@@ -1,0 +1,324 @@
+"""Thư viện cấu kiện: sinh hình học chi tiết từ vài thông số.
+
+Mỗi hàm trả danh sách (lưới, vai trò). Vai trò ('khung_cua', 'kinh', 'canh_cua', 'phao', 'cot', 'lan_can', …)
+được gói phong cách đổi thành vật liệu cụ thể.
+
+Hệ toạ độ cục bộ của cửa: x dọc tường, y vào trong tường (y = 0 là mặt ngoài), z lên (z = 0 là chân lỗ cửa),
+gốc ở giữa chân lỗ cửa. Cột và con tiện: gốc ở tâm chân cột.
+"""
+
+from __future__ import annotations
+
+import math
+from collections.abc import Sequence
+
+from bim_agent.geometry.mesh import P2, Frame, Mesh, arc_points, arch_outline, box, extrude, revolve, sweep
+
+Parts = list[tuple[Mesh, str]]
+
+WALL_PLANE = Frame((0.0, 0.0, 0.0), (1.0, 0.0, 0.0), (0.0, 0.0, 1.0))  # pháp tuyến (0, −1, 0): hướng ra ngoài
+GROUND_PLANE = Frame()
+
+# Mẫu cửa: độ cao vòm theo bề rộng (None = bán nguyệt, 0 = chữ nhật)
+WINDOW_TEMPLATES: dict[str, float | None] = {"vom": None, "vom_thap": 0.22, "chu_nhat": 0.0}
+DOOR_TEMPLATES: dict[str, tuple[str, float | None]] = {
+    "vom_go": ("go", None),  # cửa chính gỗ 2 cánh, ô kính vòm phía trên
+    "go": ("go", 0.0),  # cửa gỗ pano trong nhà
+    "kinh": ("kinh", 0.0),  # cửa kính khung, ra ban công
+    "vom_kinh": ("kinh", None),
+}
+
+
+def rise_of(width: float, ratio: float | None) -> float:
+    if ratio is None:
+        return width / 2
+    return width * ratio
+
+
+def opening_outline(width: float, height: float, rise: float) -> list[P2]:
+    return arch_outline(width, height, rise)
+
+
+def bar(p0: P2, p1: P2, width: float, y0: float, y1: float) -> Mesh:
+    """Thanh thẳng trong mặt phẳng tường (x, z) từ p0 tới p1, bề rộng width, dày từ y0 tới y1."""
+    dx, dz = p1[0] - p0[0], p1[1] - p0[1]
+    length = math.hypot(dx, dz)
+    nx, nz = -dz / length * width / 2, dx / length * width / 2
+    quad = [(p0[0] - nx, p0[1] - nz), (p1[0] - nx, p1[1] - nz), (p1[0] + nx, p1[1] + nz), (p0[0] + nx, p0[1] + nz)]
+    return extrude(quad, WALL_PLANE, -y1, -y0)
+
+
+def _rect(x0: float, z0: float, x1: float, z1: float) -> list[P2]:
+    return [(x0, z0), (x1, z0), (x1, z1), (x0, z1)]
+
+
+def _frame_profile(width: float, y0: float, y1: float) -> list[P2]:
+    """Mặt cắt thanh khung: nằm phía trong đường bao (o âm), sâu từ y0 tới y1 vào tường."""
+    return [(-width, -y1), (0.0, -y1), (0.0, -y0), (-width, -y0)]
+
+
+def glazed_unit(width: float, height: float, rise: float, setback: float = 0.05, frame_w: float = 0.07,
+                depth: float = 0.07) -> Parts:
+    """Cửa sổ (hoặc cửa đi kính): khung bao, hai cánh có khung riêng và đố ngang, ô kính vòm có nan quạt."""
+    s, d, f = setback, depth, frame_w
+    half = width / 2
+    spring = height - rise
+    parts: Parts = [(sweep(_frame_profile(f, s, s + d), arch_outline(width, height, rise), True, WALL_PLANE),
+                     "khung_cua")]
+    leaf_top = spring - 0.03 if rise > 0 else height - f
+    if rise > 0:
+        parts.append((box(-half + f, s, spring - 0.03, half - f, s + d, spring + 0.03).rounded(), "khung_cua"))
+        r_in = math.hypot(half - f, 0) if rise >= half - 1e-9 else None
+        for ang in (45.0, 90.0, 135.0):
+            a = math.radians(ang)
+            reach = r_in if r_in is not None else _segment_reach(half - f, rise - f, a)
+            p1 = (reach * math.cos(a), spring + reach * math.sin(a))
+            parts.append((bar((0.0, spring), p1, 0.025, s + 0.015, s + d - 0.015), "khung_cua"))
+    # hai cánh
+    sash = 0.045
+    for x0, x1 in ((-half + f, 0.0), (0.0, half - f)):
+        outline = _rect(x0, f, x1, leaf_top)
+        parts.append((sweep(_frame_profile(sash, s + 0.01, s + d - 0.01), outline, True, WALL_PLANE), "khung_cua"))
+        zm = (f + leaf_top) / 2
+        parts.append((box(x0 + sash, s + 0.02, zm - 0.012, x1 - sash, s + d - 0.02, zm + 0.012).rounded(), "khung_cua"))
+    inner = [(u, v + f) for u, v in arch_outline(width - 2 * f, height - 2 * f, max(rise - f, 0.0) if rise else 0.0)]
+    parts.append((extrude(inner, WALL_PLANE, -(s + d / 2 + 0.004), -(s + d / 2 - 0.004)), "kinh"))
+    return parts
+
+
+def _segment_reach(half: float, rise: float, angle: float) -> float:
+    """Khoảng từ tâm chân vòm (0, spring) tới cung vòm thấp theo góc `angle`."""
+    radius = (half * half + rise * rise) / (2 * rise)
+    cy = rise - radius  # tâm cung, so với chân vòm
+    # giải |(t cos a, t sin a) − (0, cy)| = radius, lấy nghiệm dương
+    b = -2 * cy * math.sin(angle)
+    c = cy * cy - radius * radius
+    return (-b + math.sqrt(b * b - 4 * c)) / 2
+
+
+def wood_door(width: float, height: float, rise: float, wall_t: float, exterior: bool) -> Parts:
+    """Cửa gỗ: khung không có thanh dưới, cánh pano nổi; có vòm thì thêm ô kính vòm nan quạt."""
+    f = 0.08 if exterior else 0.05
+    if exterior:
+        y0, y1 = 0.05, 0.15
+    else:
+        y0, y1 = -0.01, wall_t + 0.01
+    half = width / 2
+    spring = height - rise
+    path = [(half, 0.0), *(arc_points(half, spring, rise)[:-1] if rise > 0 else [(half, height)]),
+            *([(-half, spring)] if rise > 0 else [(-half, height)]), (-half, 0.0)]
+    parts: Parts = [(sweep(_frame_profile(f, y0, y1), path, False, WALL_PLANE), "canh_cua")]
+    leaf_top = (spring - 0.04) if rise > 0 else height - f
+    if rise > 0:
+        parts.append((box(-half + f, y0, spring - 0.04, half - f, y1, spring + 0.04).rounded(), "canh_cua"))
+        for ang in (45.0, 90.0, 135.0):
+            a = math.radians(ang)
+            p1 = ((half - f) * math.cos(a), spring + (half - f) * math.sin(a))
+            parts.append((bar((0.0, spring), p1, 0.03, y0 + 0.02, y1 - 0.02), "canh_cua"))
+        inner = [(u, v) for u, v in arc_points(half - f, spring + 0.04, rise - f - 0.04)]
+        fan = [(half - f, spring + 0.04), *inner[1:-1], (-(half - f), spring + 0.04)]
+        ym = (y0 + y1) / 2
+        parts.append((extrude(fan, WALL_PLANE, -(ym + 0.004), -(ym - 0.004)), "kinh"))
+    lt = 0.045
+    ym = (y0 + y1) / 2
+    leaves = [(-half + f, -0.004), (0.004, half - f)] if width >= 1.2 else [(-half + f, half - f)]
+    for x0, x1 in leaves:
+        parts.append((box(x0, ym - lt / 2, 0.01, x1, ym + lt / 2, leaf_top).rounded(), "canh_cua"))
+        lw = x1 - x0
+        for z0, z1 in ((0.15, leaf_top * 0.42), (leaf_top * 0.48, leaf_top - 0.15)):
+            for face in (-1, 1) if not exterior else (-1,):
+                yy = ym + face * lt / 2
+                parts.append((box(x0 + lw * 0.16, min(yy, yy + face * 0.015), z0, x1 - lw * 0.16,
+                                  max(yy, yy + face * 0.015), z1).rounded(), "canh_cua"))
+    return parts
+
+
+def surround(width: float, height: float, rise: float, profile: Sequence[P2], sill: bool) -> Parts:
+    """Chỉ cửa: phào chạy quanh lỗ cửa ở mặt ngoài tường, bậu cửa sổ và đá khoá đỉnh vòm."""
+    half = width / 2
+    spring = height - rise
+    path = [(half, 0.0)]
+    path += arc_points(half, spring, rise)[:-1] if rise > 0 else [(half, height)]
+    path += [(-half, spring) if rise > 0 else (-half, height), (-half, 0.0)]
+    parts: Parts = [(sweep(profile, path, False, WALL_PLANE), "phao")]
+    if sill:
+        parts.append((box(-half - 0.1, -0.06, -0.06, half + 0.1, 0.06, 0.0).rounded(), "phao"))
+    if rise > 0:
+        parts.append((extrude([(-0.07, height - 0.03), (0.07, height - 0.03), (0.09, height + 0.17),
+                               (-0.09, height + 0.17)], WALL_PLANE, 0.0, 0.075), "phao"))
+    return parts
+
+
+# ───────────────────────────── cột, con tiện, lan can ─────────────────────────────
+
+
+def classical_column(diameter: float, height: float, segments: int = 24) -> Parts:
+    """Cột tròn tân cổ điển: đế vuông, chân tròn, thân thu nhỏ dần, cổ cột, mũ loe, tấm đỉnh vuông."""
+    d, h = diameter, height
+    base, top = 0.12, 0.1
+    prof = [
+        (0.0, base), (0.6 * d, base), (0.6 * d, base + 0.04), (0.56 * d, base + 0.08), (0.52 * d, base + 0.11),
+        (0.5 * d, base + 0.13), (0.49 * d, h * 0.35), (0.43 * d, h - top - 0.22), (0.47 * d, h - top - 0.21),
+        (0.47 * d, h - top - 0.18), (0.43 * d, h - top - 0.17), (0.44 * d, h - top - 0.12), (0.52 * d, h - top - 0.07),
+        (0.6 * d, h - top - 0.02), (0.6 * d, h - top), (0.0, h - top),
+    ]
+    s = 0.65 * d
+    return [
+        (box(-s, -s, 0.0, s, s, base), "cot"),
+        (revolve(prof, segments).rounded(), "cot"),
+        (box(-s, -s, h - top, s, s, h), "cot"),
+    ]
+
+
+def baluster(height: float, segments: int = 12) -> Mesh:
+    """Con tiện: khối vuông ở hai đầu, thân tiện hình bình."""
+    blk_b, blk_t = 0.06, 0.05
+    L = height - blk_b - blk_t
+    fr = [(0.045, 0.0), (0.036, 0.04), (0.042, 0.08), (0.056, 0.25), (0.062, 0.4), (0.052, 0.55), (0.032, 0.74),
+          (0.026, 0.82), (0.036, 0.88), (0.03, 0.94), (0.042, 1.0)]
+    prof = [(0.0, blk_b)] + [(r, blk_b + z * L) for r, z in fr] + [(0.0, blk_b + L)]
+    m = box(-0.055, -0.055, 0.0, 0.055, 0.055, blk_b)
+    m.add(revolve(prof, segments))
+    m.add(box(-0.05, -0.05, height - blk_t, 0.05, 0.05, height))
+    return m.rounded()
+
+
+def balustrade(path: Sequence[P2], height: float, z0: float = 0.0, max_gap: float = 0.14) -> Parts:
+    """Lan can con tiện dọc đường gấp khúc trên mặt bằng: trụ ở hai đầu và mỗi góc, gờ dưới, tay vịn trên.
+
+    Toạ độ đầu vào/đầu ra là toạ độ của cấu kiện (gốc tuỳ người gọi), z0 là cao độ chân lan can.
+    """
+    post, cap = 0.22, 0.28
+    rail_b, rail_t = 0.12, 0.1
+    parts: Parts = []
+    for p in _posts(path, 2.4):
+        parts.append((box(p[0] - post / 2, p[1] - post / 2, z0, p[0] + post / 2, p[1] + post / 2, z0 + height - 0.06),
+                      "lan_can"))
+        parts.append((box(p[0] - cap / 2, p[1] - cap / 2, z0 + height - 0.06, p[0] + cap / 2, p[1] + cap / 2,
+                          z0 + height), "lan_can"))
+    plane = Frame((0.0, 0.0, z0), (1.0, 0.0, 0.0), (0.0, 1.0, 0.0))
+    bal_h = height - rail_b - rail_t
+    bal = baluster(bal_h)
+    for a, b in _runs(_posts(path, 2.4)):
+        length = math.dist(a, b)
+        ux, uy = (b[0] - a[0]) / length, (b[1] - a[1]) / length
+        a2 = (a[0] + ux * post / 2, a[1] + uy * post / 2)
+        b2 = (b[0] - ux * post / 2, b[1] - uy * post / 2)
+        parts.append((sweep([(-0.08, 0.0), (0.08, 0.0), (0.08, rail_b), (-0.08, rail_b)], [a2, b2], False, plane),
+                      "lan_can"))
+        top_prof = [(-0.09, height - rail_t), (0.09, height - rail_t), (0.09, height - 0.04), (0.06, height),
+                    (-0.06, height), (-0.09, height - 0.04)]
+        parts.append((sweep(top_prof, [a2, b2], False, plane), "lan_can"))
+        clear = length - post
+        n = max(1, math.ceil(clear / max_gap) - 1)
+        step = clear / (n + 1)
+        ang = math.atan2(uy, ux)
+        for k in range(1, n + 1):
+            cx, cy = a2[0] + ux * step * k, a2[1] + uy * step * k
+            parts.append((_rotate_z(bal, ang).moved(cx, cy, z0 + rail_b), "lan_can"))
+    return parts
+
+
+def _posts(path: Sequence[P2], max_span: float) -> list[P2]:
+    """Vị trí trụ: hai đầu, mỗi góc, và chia đều để nhịp không quá max_span."""
+    out = [path[0]]
+    for a, b in zip(path, path[1:], strict=False):
+        length = math.dist(a, b)
+        n = max(1, math.ceil(length / max_span))
+        for k in range(1, n + 1):
+            out.append((round(a[0] + (b[0] - a[0]) * k / n, 6), round(a[1] + (b[1] - a[1]) * k / n, 6)))
+    return out
+
+
+def _runs(points: Sequence[P2]) -> list[tuple[P2, P2]]:
+    return list(zip(points, points[1:], strict=False))
+
+
+def _rotate_z(m: Mesh, ang: float) -> Mesh:
+    c, s = math.cos(ang), math.sin(ang)
+    return Mesh([(x * c - y * s, x * s + y * c, z) for x, y, z in m.verts], list(m.faces))
+
+
+# ───────────────────────────── cầu thang, bậc ─────────────────────────────
+
+
+def u_stair(x0: float, y0: float, x1: float, y1: float, height: float, riser_max: float = 0.175) -> tuple[Parts, dict]:
+    """Cầu thang chữ U trong ô (x0, y0)–(x1, y1), đi lên từ cạnh có toạ độ nhỏ của chiều dài.
+
+    Trả (các phần, thông số) với thông số gồm số bậc, chiều cao và chiều rộng bậc.
+    """
+    along_x = (x1 - x0) >= (y1 - y0)
+    length = (x1 - x0) if along_x else (y1 - y0)
+    span = (y1 - y0) if along_x else (x1 - x0)
+    gap = 0.1
+    fw = (span - gap) / 2
+    n = math.ceil(height / riser_max)
+    if n % 2:
+        n += 1
+    rise = height / n
+    n1 = n // 2
+    tread = min(0.28, (length - fw - 0.05) / n1)
+    waist = 0.12
+    parts: Parts = []
+
+    def flight(start: float, direction: int, lane0: float, lane1: float, z_start: float) -> None:
+        # mặt cắt dọc (s dọc vế thang, z) rồi đùn theo bề rộng vế
+        pts: list[P2] = [(0.0, z_start)]
+        for k in range(n1):
+            pts.append((k * tread, z_start + (k + 1) * rise))
+            pts.append(((k + 1) * tread, z_start + (k + 1) * rise))
+        end = n1 * tread
+        pts.append((end, z_start + n1 * rise - waist * 1.6))
+        pts.append((0.0, z_start - waist * 1.4))
+        pts = _dedupe(pts)
+        prof = [(start + direction * s, z) for s, z in pts]
+        if direction < 0:
+            prof = list(reversed(prof))
+        if along_x:
+            parts.append((extrude(prof, Frame((0.0, lane0, 0.0), (1.0, 0.0, 0.0), (0.0, 0.0, 1.0)), -(lane1 - lane0),
+                                  0.0), "cau_thang"))
+        else:
+            parts.append((extrude(prof, Frame((lane0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0)), 0.0,
+                                  lane1 - lane0), "cau_thang"))
+
+    lo = x0 if along_x else y0
+    side0 = y0 if along_x else x0
+    flight(lo, 1, side0, side0 + fw, 0.0)
+    flight(lo + n1 * tread, -1, side0 + fw + gap, side0 + span, height / 2)
+    land0 = lo + n1 * tread
+    land1 = (x1 if along_x else y1)
+    zl = height / 2
+    if along_x:
+        parts.append((box(land0, side0, zl - waist, land1, side0 + span, zl), "cau_thang"))
+    else:
+        parts.append((box(side0, land0, zl - waist, side0 + span, land1, zl), "cau_thang"))
+    return parts, {"so_bac": n, "cao_bac_m": round(rise, 4), "rong_bac_m": round(tread, 4), "rong_ve_m": round(fw, 3)}
+
+
+def _dedupe(pts: list[P2]) -> list[P2]:
+    out: list[P2] = []
+    for p in pts:
+        if not out or math.dist(out[-1], p) > 1e-9:
+            out.append((round(p[0], 6), round(p[1], 6)))
+    return out
+
+
+def entrance_steps(x0: float, y0: float, x1: float, y1: float, down: str, z_bottom: float,
+                   riser_max: float = 0.16) -> Parts:
+    """Bậc tam cấp từ cao độ z_bottom (âm) lên 0, đi xuống về phía `down`."""
+    n = max(1, math.ceil(-z_bottom / riser_max))
+    rise = -z_bottom / n
+    parts: Parts = []
+    for k in range(n):
+        top = z_bottom + (k + 1) * rise
+        frac = (n - k) / n  # phần chiều sâu (tính từ phía nhà) mà bậc thứ k phủ
+        if down == "truoc":
+            r = (x0, y1 - (y1 - y0) * frac, x1, y1)
+        elif down == "sau":
+            r = (x0, y0, x1, y0 + (y1 - y0) * frac)
+        elif down == "trai":
+            r = (x1 - (x1 - x0) * frac, y0, x1, y1)
+        else:
+            r = (x0, y0, x0 + (x1 - x0) * frac, y1)
+        parts.append((box(r[0], r[1], z_bottom, r[2], r[3], top), "bac"))
+    return parts

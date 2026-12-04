@@ -12,5 +12,38 @@
     "note": "Bonsai cho Blender >= 5.1, gói kèm ifcopenshell",
     "url": "https://extensions.blender.org/download/sha256:9467fdfbea8f3506f788135ba33bb62bfd2d465858360390321f54698ec04d6c/add-on-bonsai-v0.9.0-post1-windows-x64.zip",
     "sha256": "9467fdfbea8f3506f788135ba33bb62bfd2d465858360390321f54698ec04d6c"
+  },
+  "textures": {
+    "_comment": "Ảnh vân PBR, giấy phép CC0 (ambientCG). Giải nén vào .tools/textures/<khoá>/: chỉ giữ Color, Roughness, Displacement.",
+    "ngoi": {
+      "asset": "RoofingTiles014A",
+      "url": "https://ambientcg.com/get?file=RoofingTiles014A_1K-JPG.zip",
+      "sha256": "b928f75b476df36417e01b6ab60057cb94f65abd035d7a1eaf7ea884ee0f1521"
+    },
+    "tuong_vua": {
+      "asset": "Plaster002",
+      "url": "https://ambientcg.com/get?file=Plaster002_1K-JPG.zip",
+      "sha256": "99d88bd74b8b764eb376f5bb52b5c4a432ff13b989e72882be517c9b2fa13a03"
+    },
+    "da": {
+      "asset": "Granite002A",
+      "url": "https://ambientcg.com/get?file=Granite002A_1K-JPG.zip",
+      "sha256": "551e8b2a0fac2b41eaa83e111d8f9d462c2e4d1271280746beb175fbc1981b9a"
+    },
+    "gach_lat": {
+      "asset": "PavingStones128",
+      "url": "https://ambientcg.com/get?file=PavingStones128_1K-JPG.zip",
+      "sha256": "0a507f47fa86318ded7c128c1b7548ac5d6a50ae233905c2015dc2f704ac0d35"
+    },
+    "co": {
+      "asset": "Grass004",
+      "url": "https://ambientcg.com/get?file=Grass004_1K-JPG.zip",
+      "sha256": "4b63495f459db8481f4d5144e4e9069345c81cf898cc71f2216f5dd3bb344469"
+    },
+    "go": {
+      "asset": "Wood066",
+      "url": "https://ambientcg.com/get?file=Wood066_1K-JPG.zip",
+      "sha256": "df2226dfec75777b4e4ad9db0694cfaf9a04588dcb8a4f9b4687d79fd3355c51"
+    }
   }
 }

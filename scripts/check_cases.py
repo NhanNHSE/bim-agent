@@ -20,7 +20,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT = ROOT / "eval" / "cases.toml"
 
-REQUIRED = {"id": str, "ten": str, "loai": str, "do_kho": int, "schema": str, "mo_ta": str, "kiem_tra": list, "mong_doi": dict}
+REQUIRED = {
+    "id": str, "ten": str, "loai": str, "do_kho": int, "schema": str, "mo_ta": str, "kiem_tra": list,
+    "mong_doi": dict,
+}
 OPTIONAL_LISTS = ("tu_quyet", "dac_diem", "nhin_bang_mat")
 SCHEMAS = {"IFC4", "IFC4X3_ADD2"}
 RANGES = ("so_tang", "cao_m", "rong_m", "dai_m", "chieu_dai_tuyen_m", "ban_kinh_cong_m", "rong_mat_cat_m")
@@ -66,7 +69,10 @@ def check(path: Path) -> list[str]:
     seen: set[str] = set()
     for i, ca in enumerate(cases, 1):
         cid = ca.get("id", f"#{i}")
-        err = lambda msg: errors.append(f"{cid}: {msg}")  # noqa: E731
+
+        def err(msg: str, cid: str = cid) -> None:
+            errors.append(f"{cid}: {msg}")
+
         for key, typ in REQUIRED.items():
             if not isinstance(ca.get(key), typ):
                 err(f"thiếu hoặc sai kiểu trường '{key}' (cần {typ.__name__})")
@@ -94,7 +100,8 @@ def check(path: Path) -> list[str]:
         for key in RANGES:
             if key in md:
                 r = md[key]
-                if not (isinstance(r, list) and len(r) == 2 and all(isinstance(x, (int, float)) for x in r) and 0 <= r[0] <= r[1]):
+                is_num = all(isinstance(x, (int, float)) for x in r) if isinstance(r, list) else False
+                if not (isinstance(r, list) and len(r) == 2 and is_num and 0 <= r[0] <= r[1]):
                     err(f"mong_doi.{key} phải là [min, max] với 0 ≤ min ≤ max")
         kq = md.get("ket_qua")
         if kq == "dung_mo_hinh":
@@ -132,7 +139,8 @@ def main() -> int:
     cases = tomllib.loads(path.read_text(encoding="utf-8")).get("ca", [])
     for ca in cases:
         n = sum(ca.get("mong_doi", {}).get("cau_kien", {}).values())
-        print(f"{ca.get('id', '?'):28} {ca.get('schema', '?'):12} khó {ca.get('do_kho', '?')}  {ca.get('loai', '?'):22} {n:5} cấu kiện tối thiểu")
+        print(f"{ca.get('id', '?'):28} {ca.get('schema', '?'):12} khó {ca.get('do_kho', '?')}  "
+              f"{ca.get('loai', '?'):22} {n:5} cấu kiện tối thiểu")
     if errors:
         print(f"\n{len(errors)} LỖI:")
         for e in errors:

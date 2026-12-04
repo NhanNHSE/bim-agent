@@ -15,7 +15,32 @@ python scripts/setup_tools.py          # cài hoặc kiểm tra (Windows x64)
 python scripts/setup_tools.py --check  # chỉ kiểm tra
 ```
 
+Script này cũng tải 6 bộ ảnh vân vật liệu (CC0, ambientCG; ghim mã và SHA-256 trong `tools.json`) vào `.tools/textures/`.
+
 Gỡ: xoá thư mục `.tools/`.
+
+## Môi trường Python
+
+`.venv` trong dự án (Python 3.11), thư viện ghim trong `pyproject.toml` và `requirements.lock`.
+
+```bash
+python scripts/setup_env.py           # tạo .venv và cài đúng requirements.lock (chạy lại an toàn)
+python scripts/setup_env.py --check   # chỉ kiểm tra
+python scripts/setup_env.py --relock  # sau khi sửa pyproject.toml: cài lại và ghi lại requirements.lock
+```
+
+Gỡ: xoá thư mục `.venv/`.
+
+## Dựng và render căn biệt thự mẫu (đợt 1)
+
+```bash
+.venv/Scripts/python -m bim_agent kiem designs/biet-thu-mau.json      # kiểm tra bản thiết kế
+.venv/Scripts/python -m bim_agent dung designs/biet-thu-mau.json      # → out/biet-thu-mau/model.ifc
+.venv/Scripts/python -m bim_agent render out/biet-thu-mau/model.ifc   # → render/*.png + model.glb
+.venv/Scripts/python -m ruff check .
+.venv/Scripts/python -m pytest -m "not blender"   # nhanh, không cần Blender
+.venv/Scripts/python -m pytest -m blender         # render thật (~15 s)
+```
 
 ## Ca kiểm thử "mô tả → mô hình"
 
@@ -23,7 +48,6 @@ Gỡ: xoá thư mục `.tools/`.
 
 ```bash
 python scripts/check_cases.py             # kiểm tra file ca thử (tên lớp IFC kiểm theo đúng schema)
-python -m unittest discover -s tests -v   # test của script kiểm tra
 ```
 
 ## Code cũ

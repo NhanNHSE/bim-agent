@@ -1,0 +1,190 @@
+"""Khuôn mẫu bản thiết kế, phiên bản 1.
+
+Bản thiết kế ghi **ý đồ**, không ghi hình học: phòng là hình chữ nhật trên mặt bằng, cửa gắn vào một cạnh
+của phòng, mái gắn lên đỉnh một tầng. Tường, sàn, lỗ mở và hình học cấu kiện do `bim_agent.build` suy ra.
+
+Quy ước (xem ARCHITECTURE.md mục 5): đơn vị mét; x dọc mặt tiền, y từ mép đất giáp đường vào trong, z lên;
+±0.00 là mặt sàn tầng 1. Khoá JSON viết tiếng Việt không dấu vì người dùng đọc được ở chế độ chuyên sâu.
+"""
+
+from __future__ import annotations
+
+from typing import Annotated, Literal
+
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+
+KHUON = "ban-thiet-ke/1"
+
+Id = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9][A-Za-z0-9_-]*$", max_length=40)]
+Slug = Annotated[str, StringConstraints(pattern=r"^[a-z0-9]+(-[a-z0-9]+)*$", max_length=60)]
+Canh = Literal["truoc", "sau", "trai", "phai"]
+LoaiPhong = Literal[
+    "khach", "an", "bep", "ngu", "wc", "thang", "sanh", "hanh_lang", "tho", "giat", "sinh_hoat",
+    "lam_viec", "kho", "khac",
+]
+
+
+class _Model(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+
+class HCN(_Model):
+    """Hình chữ nhật theo trục trên mặt bằng, đo bằng mét."""
+
+    x: float = Field(description="x của cạnh trái")
+    y: float = Field(description="y của cạnh trước (phía đường)")
+    rong: float = Field(gt=0, description="kích thước theo trục x")
+    sau: float = Field(gt=0, description="kích thước theo trục y")
+
+    @property
+    def x2(self) -> float:
+        return self.x + self.rong
+
+    @property
+    def y2(self) -> float:
+        return self.y + self.sau
+
+    @property
+    def area(self) -> float:
+        return self.rong * self.sau
+
+
+class KhuDat(_Model):
+    rong_m: float = Field(gt=0, description="cạnh giáp đường (trục x)")
+    dai_m: float = Field(gt=0, description="chiều sâu lô đất (trục y)")
+    cot_san_m: float = Field(default=-0.45, le=0, ge=-1.5, description="cao độ mặt sân so với ±0.00")
+
+
+class Tang(_Model):
+    id: Id
+    ten: str
+    cao_m: float = Field(ge=2.6, le=6.0, description="chiều cao tầng, từ mặt sàn tới mặt sàn tầng trên")
+
+
+class Khoi(_Model):
+    """Khối nhà: một hình chữ nhật kéo thẳng đứng từ tầng `tu_tang` tới hết tầng `den_tang`."""
+
+    id: Id
+    hcn: HCN
+    tu_tang: Id
+    den_tang: Id
+
+
+class Phong(_Model):
+    """Phòng của một tầng. Các phòng lát kín mặt bằng tầng, đo tới mặt ngoài tường bao.
+
+    Ranh giới giữa hai phòng thành tường ngăn, trừ khi hai phòng ghi nhau trong `mo_thong`.
+    """
+
+    id: Id
+    ten: str
+    tang: Id
+    loai: LoaiPhong
+    hcn: HCN
+    mo_thong: list[Id] = Field(default_factory=list, description="các phòng thông với phòng này, không có tường")
+
+
+class Cua(_Model):
+    """Cửa đi hoặc cửa sổ trên một cạnh của phòng. Cạnh đó phải có tường."""
+
+    id: Id
+    loai: Literal["cua_so", "cua_di"]
+    mau: str = Field(description="mẫu trong thư viện cấu kiện, vd 'vom', 'chu_nhat'")
+    phong: Id
+    canh: Canh
+    cach_m: float | None = Field(
+        default=None, description="từ đầu cạnh (x nhỏ hoặc y nhỏ) tới tâm cửa; bỏ trống là giữa cạnh"
+    )
+    rong_m: float = Field(gt=0.3, le=6.0)
+    cao_m: float = Field(gt=0.3, le=5.0, description="tổng chiều cao, kể cả phần vòm")
+    be_cua_m: float | None = Field(default=None, ge=0, description="cao bệ; bỏ trống: cửa sổ 0,9 m, cửa đi 0")
+
+    @property
+    def sill(self) -> float:
+        if self.be_cua_m is not None:
+            return self.be_cua_m
+        return 0.9 if self.loai == "cua_so" else 0.0
+
+
+class Cot(_Model):
+    """Cột đứng trên sàn tầng `tang`, cao tới mặt dưới sàn tầng trên."""
+
+    id: Id
+    mau: str = "tron_tan_co_dien"
+    x: float
+    y: float
+    tang: Id
+    duong_kinh_m: float = Field(default=0.32, ge=0.15, le=1.0)
+
+
+class BanCong(_Model):
+    """Ban công, hiên, sảnh hoặc sân thượng: sàn ngoài trời ở cao độ sàn tầng `tang`.
+
+    `co_san = False` khi đã có sàn bên dưới (vd sân thượng trên mái bằng của khối thấp hơn).
+    `canh_lan_can` bỏ trống: lan can chạy theo mọi cạnh không giáp nhà.
+    """
+
+    id: Id
+    ten: str
+    tang: Id
+    hcn: HCN
+    lan_can: Literal["con_tien", "khong"] = "con_tien"
+    canh_lan_can: list[Canh] | None = None
+    co_san: bool = True
+
+
+class Mai(_Model):
+    """Mái dốc đặt lên đỉnh tường của tầng `tren_tang`. `hcn` là mép ngoài tường đỡ mái (chưa tính vươn)."""
+
+    id: Id
+    kieu: Literal["chop"] = "chop"
+    hcn: HCN
+    tren_tang: Id
+    doc_deg: float = Field(default=30.0, ge=15.0, le=50.0)
+    vuon_m: float = Field(default=0.8, ge=0.0, le=1.5)
+
+
+class Bac(_Model):
+    """Bậc tam cấp từ sân lên ±0.00. `huong_xuong`: phía bậc đi xuống."""
+
+    id: Id
+    hcn: HCN
+    huong_xuong: Canh
+
+
+class PhongCach(_Model):
+    goi: str = Field(default="tan_co_dien", description="gói phong cách trong bim_agent/library/styles")
+    vat_lieu: dict[str, str] = Field(
+        default_factory=dict, description="đổi vật liệu theo vai trò, vd {'mai': 'ngoi_nau_do'}"
+    )
+
+
+class BanThietKe(_Model):
+    khuon: Literal["ban-thiet-ke/1"] = KHUON
+    ten: Slug = Field(description="tên ngắn, dùng làm tên thư mục kết quả")
+    tieu_de: str
+    mo_ta: str = Field(default="", description="lời mô tả gốc của người dùng")
+    khu_dat: KhuDat
+    phong_cach: PhongCach = Field(default_factory=PhongCach)
+    tang: list[Tang] = Field(min_length=1, description="từ dưới lên")
+    khoi: list[Khoi] = Field(min_length=1)
+    phong: list[Phong] = Field(min_length=1)
+    cua: list[Cua] = Field(default_factory=list)
+    cot: list[Cot] = Field(default_factory=list)
+    ban_cong: list[BanCong] = Field(default_factory=list)
+    mai: list[Mai] = Field(default_factory=list)
+    bac: list[Bac] = Field(default_factory=list)
+    gia_dinh: list[str] = Field(default_factory=list, description="những điều tự quyết vì mô tả không nói tới")
+
+    def storey_index(self, tang_id: str) -> int:
+        return [t.id for t in self.tang].index(tang_id)
+
+    def elevation(self, tang_id: str) -> float:
+        """Cao độ mặt sàn của tầng."""
+        i = self.storey_index(tang_id)
+        return round(sum(t.cao_m for t in self.tang[:i]), 6)
+
+    def top(self, tang_id: str) -> float:
+        """Cao độ mặt sàn tầng trên (đỉnh tầng này)."""
+        i = self.storey_index(tang_id)
+        return round(sum(t.cao_m for t in self.tang[: i + 1]), 6)

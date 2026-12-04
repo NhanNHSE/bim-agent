@@ -85,7 +85,8 @@ class CheckCasesTest(unittest.TestCase):
         # IfcBearing chỉ có trong IFC 4.3, không có trong IFC4.
         errs = run(GOOD.replace("IfcWall = 4", "IfcBearing = 4"))
         self.assertTrue(any("IfcBearing" in e for e in errs), errs)
-        self.assertEqual(run(GOOD.replace("IfcWall = 4", "IfcBearing = 4").replace('schema = "IFC4"', 'schema = "IFC4X3_ADD2"', 1)), [])
+        ok = GOOD.replace("IfcWall = 4", "IfcBearing = 4").replace('schema = "IFC4"', 'schema = "IFC4X3_ADD2"', 1)
+        self.assertEqual(run(ok), [])
 
 
 if __name__ == "__main__":

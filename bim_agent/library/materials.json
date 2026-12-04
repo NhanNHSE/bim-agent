@@ -1,0 +1,13 @@
+{
+  "_ghi_chu": "Bảng vật liệu. Khoá = tên kiểu bề mặt (IfcSurfaceStyle) trong IFC; 'ten' = tên IfcMaterial. 'mau' là màu sRGB. 'van' = bộ ảnh PBR trong .tools/textures (tools.json), 'co_van_m' = kích thước thật một ô ảnh, 'nhuom' = mức nhân màu vào ảnh, 'anh_xa' = cách trải ảnh, 'loi' = độ nổi khối.",
+  "son_kem":      {"ten": "Sơn nước ngoại thất màu kem",        "mau": "#E6D2A8", "nham": 0.85, "van": "tuong_vua", "co_van_m": 2.5, "nhuom": 1.0, "loi": 0.15},
+  "son_trang":    {"ten": "Sơn nước ngoại thất màu trắng",      "mau": "#F4F2EC", "nham": 0.7,  "van": "tuong_vua", "co_van_m": 2.5, "nhuom": 1.0, "loi": 0.1},
+  "son_noi_that": {"ten": "Sơn nước nội thất màu trắng ngà",    "mau": "#ECE7DA", "nham": 0.9},
+  "ngoi_nau_do":  {"ten": "Ngói đất nung màu nâu đỏ",           "mau": "#7A2A18", "nham": 0.65, "van": "ngoi", "co_van_m": 4.0, "nhuom": 0.7, "anh_xa": "mai", "loi": 0.8},
+  "go_nau":       {"ten": "Gỗ tự nhiên sơn màu nâu",            "mau": "#5E3A22", "nham": 0.45, "van": "go", "co_van_m": 1.2, "nhuom": 0.3, "loi": 0.05},
+  "khung_trang":  {"ten": "Khung nhôm sơn tĩnh điện màu trắng", "mau": "#EFEFEA", "nham": 0.35},
+  "kinh":         {"ten": "Kính trong",                         "mau": "#33454F", "nham": 0.03, "trong_suot": 0.6},
+  "da_granite":   {"ten": "Đá granite xám",                     "mau": "#A7A199", "nham": 0.4,  "van": "da", "co_van_m": 0.8, "nhuom": 0.0, "loi": 0.05},
+  "gach_lat":     {"ten": "Gạch lát nền ngoài trời",            "mau": "#D2C4AA", "nham": 0.6,  "van": "gach_lat", "co_van_m": 1.8, "nhuom": 0.0, "loi": 0.2},
+  "be_tong":      {"ten": "Bê tông cốt thép",                   "mau": "#A3A39E", "nham": 0.9}
+}

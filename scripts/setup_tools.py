@@ -1,4 +1,4 @@
-"""Cài Blender (bản portable) và add-on Bonsai vào .tools/ theo phiên bản ghim trong tools.json.
+"""Cài Blender (bản portable), add-on Bonsai và ảnh vân PBR vào .tools/ theo phiên bản ghim trong tools.json.
 
 Chạy lại bao nhiêu lần cũng được: bước nào đã xong thì bỏ qua. Mọi file tải về đều được kiểm SHA-256.
 Chỉ dùng thư viện chuẩn của Python. Hiện chỉ hỗ trợ Windows x64.
@@ -50,9 +50,9 @@ def sha256(path: Path) -> str:
     return h.hexdigest()
 
 
-def fetch(url: str, expected: str, offline: bool) -> Path:
+def fetch(url: str, expected: str, offline: bool, name: str | None = None) -> Path:
     DOWNLOADS.mkdir(parents=True, exist_ok=True)
-    dest = DOWNLOADS / url.rsplit("/", 1)[-1]
+    dest = DOWNLOADS / (name or url.rsplit("/", 1)[-1])
     if dest.exists() and sha256(dest) == expected:
         log(f"đã có {dest.name} (hash khớp)")
         return dest
@@ -123,7 +123,39 @@ def main() -> int:
 
     line = next((s for s in out.splitlines() if s.startswith(("TOOLS_OK", "BONSAI_NOT_ENABLED"))), "")
     log(f"kiểm tra: {line or 'không có kết quả'}")
-    return 0 if line.startswith("TOOLS_OK") else 1
+    tex_ok = textures(cfg.get("textures", {}), a.check)
+    return 0 if line.startswith("TOOLS_OK") and tex_ok else 1
+
+
+TEX_MAPS = ("Color", "Roughness", "Displacement")
+
+
+def textures(spec: dict, check: bool) -> bool:
+    """Ảnh vân PBR: tải zip (kiểm SHA-256), giải nén các ảnh cần dùng vào .tools/textures/<khoá>/."""
+    ok = True
+    for key, t in spec.items():
+        if key.startswith("_"):
+            continue
+        dest = TOOLS / "textures" / key
+        want = [dest / f"{m}.jpg" for m in TEX_MAPS]
+        marker = dest / "asset.txt"  # đổi bộ ảnh trong tools.json thì giải nén lại
+        if all(p.exists() for p in want) and marker.exists() and marker.read_text().strip() == t["asset"]:
+            continue
+        if check:
+            log(f"thiếu ảnh vân {key} ({t['asset']})")
+            ok = False
+            continue
+        z = fetch(t["url"], t["sha256"], offline=False, name=f"{t['asset']}_1K-JPG.zip")
+        dest.mkdir(parents=True, exist_ok=True)
+        with zipfile.ZipFile(z) as zf:
+            for m in TEX_MAPS:
+                member = f"{t['asset']}_1K-JPG_{m}.jpg"
+                (dest / f"{m}.jpg").write_bytes(zf.read(member))
+        marker.write_text(t["asset"])
+        log(f"ảnh vân {key}: {t['asset']}")
+    if ok:
+        log(f"ảnh vân: đủ {sum(1 for k in spec if not k.startswith('_'))} bộ")
+    return ok
 
 
 if __name__ == "__main__":

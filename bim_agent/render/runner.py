@@ -1,0 +1,107 @@
+"""Chạy Blender ngầm để render: tiến trình riêng, mỗi lúc một tiến trình, có giới hạn thời gian và số luồng.
+
+Dùng từ .venv: render(Path("out/x/model.ifc")). Nhật ký đầy đủ của Blender ghi vào <thư mục ảnh>/blender.log.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+SCENE = Path(__file__).resolve().parent / "scene.py"
+MATERIALS = ROOT / "bim_agent" / "library" / "materials.json"
+LOCK = ROOT / "out" / ".blender.lock"
+MAX_W, MAX_H = 1920, 1200
+VIEWS = ("phoi_canh", "tam_mat")
+
+
+class RenderError(Exception):
+    pass
+
+
+def blender_exe() -> Path:
+    cfg = json.loads((ROOT / "tools.json").read_text(encoding="utf-8"))
+    exe = ROOT / ".tools" / cfg["blender"]["dir"] / "blender.exe"
+    if not exe.exists():
+        raise RenderError(f"chưa cài Blender ({exe}); chạy: python scripts/setup_tools.py")
+    return exe
+
+
+class _Lock:
+    """Khoá file: chỉ một tiến trình Blender mỗi lúc. Khoá cũ hơn `stale` giây coi như bỏ lại sau sự cố."""
+
+    def __init__(self, path: Path, wait: float = 900, stale: float = 3600):
+        self.path, self.wait, self.stale = path, wait, stale
+
+    def __enter__(self):
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        t0 = time.time()
+        while True:
+            try:
+                fd = os.open(self.path, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+                os.write(fd, str(os.getpid()).encode())
+                os.close(fd)
+                return self
+            except FileExistsError:
+                if time.time() - self.path.stat().st_mtime > self.stale:
+                    self.path.unlink(missing_ok=True)
+                    continue
+                if time.time() - t0 > self.wait:
+                    raise RenderError(f"đang có việc Blender khác chạy (khoá {self.path})") from None
+                time.sleep(2)
+
+    def __exit__(self, *exc):
+        self.path.unlink(missing_ok=True)
+
+
+def render(ifc: Path, views: list[str] | None = None, width: int = 1600, height: int = 1000, samples: int = 48,
+           gltf: bool = True, out_dir: Path | None = None, threads: int = 4, timeout: float = 600,
+           extra: dict | None = None) -> list[Path]:
+    ifc = ifc.resolve()
+    if not ifc.exists():
+        raise RenderError(f"không thấy file {ifc}")
+    views = list(views or VIEWS)
+    width, height = min(width, MAX_W), min(height, MAX_H)
+    out_dir = (out_dir or ifc.parent / "render").resolve()
+    out_dir.mkdir(parents=True, exist_ok=True)
+    tex = ROOT / ".tools" / "textures"
+    args = {
+        "ifc": str(ifc), "out_dir": str(out_dir), "views": views, "width": width, "height": height,
+        "samples": samples, "materials": str(MATERIALS), "threads": min(threads, 4),
+        "textures": str(tex) if tex.exists() else None,
+        "gltf": str(ifc.with_suffix(".glb")) if gltf else None,
+        **(extra or {}),
+    }
+    cmd = [str(blender_exe()), "-b", "-t", str(min(threads, 4)), "--python-exit-code", "3",
+           "--python", str(SCENE), "--", json.dumps(args, ensure_ascii=False)]
+    log = out_dir / "blender.log"
+    with _Lock(LOCK):
+        for attempt in (1, 2):
+            t0 = time.time()
+            with log.open("w", encoding="utf-8", errors="replace") as fh:
+                try:
+                    proc = subprocess.run(cmd, stdout=fh, stderr=subprocess.STDOUT, timeout=timeout,
+                                          cwd=str(ROOT))
+                    code = proc.returncode
+                except subprocess.TimeoutExpired:
+                    code = None
+            text = log.read_text(encoding="utf-8", errors="replace")
+            if code == 0 and "SCENE" in text and "XONG" in text:
+                break
+            reason = "quá thời gian" if code is None else f"mã thoát {code}"
+            if attempt == 2:
+                tail = "\n".join(text.splitlines()[-15:])
+                raise RenderError(f"Blender lỗi ({reason}) sau 2 lần; xem {log}\n{tail}")
+            time.sleep(3)
+    outputs = [out_dir / f"{v}.png" for v in views]
+    if gltf:
+        outputs.append(ifc.with_suffix(".glb"))
+    missing = [p for p in outputs if not p.exists()]
+    if missing:
+        raise RenderError(f"Blender chạy xong nhưng thiếu file: {', '.join(map(str, missing))}")
+    print(f"Render xong trong {time.time() - t0:.0f} s")
+    return outputs
