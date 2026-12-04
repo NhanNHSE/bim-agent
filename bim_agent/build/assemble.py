@@ -12,7 +12,7 @@ from bim_agent.build.model import Element, Extrusion, Finding, MeshItem, Model, 
 from bim_agent.design.check import footprint_rects, rect
 from bim_agent.design.findings import MucDo
 from bim_agent.design.schema import BanCong, BanThietKe, Cua, Phong
-from bim_agent.geometry.mesh import P2, Frame, hip_roof, sweep
+from bim_agent.geometry.mesh import P2, Frame, clip, hip_roof, sweep
 from bim_agent.geometry.plan import (
     Grid,
     Loop,
@@ -23,12 +23,15 @@ from bim_agent.geometry.plan import (
     loops_from_cells,
     offset_loop,
     point_on_loops,
+    polyline_length,
     rects_overlap,
     trim_interior,
     union_cells,
 )
 from bim_agent.library import components as lib
 from bim_agent.library.styles import Style, load_materials, load_style
+from bim_agent.structure.frame import Frame as StructFrame
+from bim_agent.structure.frame import derive_frame
 
 FLAT = Frame()
 
@@ -48,10 +51,12 @@ class WallRef:
 
 
 def assemble(bt: BanThietKe) -> Model:
-    return _Assembler(bt).run()
+    return Assembly(bt).run().model
 
 
-class _Assembler:
+class Assembly:
+    """Lắp mô hình từ bản thiết kế. Sau `run()`, các bước kiểm tra đọc lại tường, đường bao và khung ở đây."""
+
     def __init__(self, bt: BanThietKe):
         self.bt = bt
         self.st: Style = load_style(bt.phong_cach.goi, bt.phong_cach.vat_lieu)
@@ -66,6 +71,7 @@ class _Assembler:
         self.walls: dict[str, list[WallRef]] = {}
         self.loops: dict[str, list[Loop]] = {}
         self.rooms = {p.id: p for p in bt.phong}
+        self.frame: StructFrame = derive_frame(bt, self.st.t_ext, self.st.t_slab)
 
     # ───────────────────────── tiện ích ─────────────────────────
 
@@ -90,7 +96,7 @@ class _Assembler:
 
     # ───────────────────────── các bước ─────────────────────────
 
-    def run(self) -> Model:
+    def run(self) -> Assembly:
         for t in self.bt.tang:
             self.storey_walls(t.id)
         for c in self.bt.cua:
@@ -98,6 +104,7 @@ class _Assembler:
         self.slabs()
         self.roofs()
         self.columns()
+        self.structure()
         for b in self.bt.ban_cong:
             self.balcony(b)
         self.steps()
@@ -108,7 +115,7 @@ class _Assembler:
         els = self.model.elements
         used = sorted({it.style for e in els for it in e.items} | {e.material for e in els})
         self.model.materials = {k: mats[k] for k in used}
-        return self.model
+        return self
 
     def storey_walls(self, s: str) -> None:
         fp = self.footprint(s)
@@ -191,14 +198,17 @@ class _Assembler:
             id=c.id, ifc_class=cls, predefined="WINDOW" if cls == "IfcWindow" else "DOOR", name=name,
             storey=p.tang, material=self.m(main), origin=origin, xdir=u, fills=void.id,
             items=[MeshItem(mesh, self.m(role)) for mesh, role in parts],
-            props={"rong_m": c.rong_m, "cao_m": c.cao_m, "be_cua_m": c.sill, "mau": c.mau},
+            props={"rong_m": c.rong_m, "cao_m": c.cao_m, "be_cua_m": c.sill, "mau": c.mau,
+                   "tuong": ref.element.id, "tuong_bao": int(ref.kind == "ngoai")},
         ))
         if ref.kind == "ngoai":
             sur = lib.surround(c.rong_m, c.cao_m, rise, self.st.profiles["chi_cua"], sill=c.loai == "cua_so")
+            # chỉ chạy quanh lỗ trừ cạnh dưới; cửa sổ có thêm bậu dưới
+            run = polyline_length(outline, closed=True) - (0.0 if c.loai == "cua_so" else c.rong_m)
             self.add(Element(
                 id=f"CHI-{c.id}", ifc_class="IfcCovering", predefined="MOLDING", name="Phào chỉ quanh cửa",
                 storey=p.tang, material=self.m("phao"), origin=origin, xdir=u,
-                items=[MeshItem(mesh, self.m(role)) for mesh, role in sur],
+                items=[MeshItem(mesh, self.m(role)) for mesh, role in sur], props={"dai_m": round(run, 3)},
             ))
 
     def find_wall(self, p: Phong, c: Cua) -> tuple[WallRef | None, P2]:
@@ -283,6 +293,24 @@ class _Assembler:
             round(h.y2 - inset((h.x, h.y2), (h.x2, h.y2)), 6),
         )
 
+    def roof_abutments(self, r) -> dict[str, bool]:
+        """Cạnh nào của mái tựa vào khối cao hơn (khối còn tầng phía trên mái)."""
+        above = self.bt.storey_index(r.tren_tang) + 1
+        tall = [rect(k.hcn) for k in self.bt.khoi
+                if self.bt.storey_index(k.tu_tang) <= above <= self.bt.storey_index(k.den_tang)]
+        x0, y0, x1, y1 = rect(r.hcn)
+        sides = {"trai": ("x", x0, y0, y1), "phai": ("x", x1, y0, y1), "truoc": ("y", y0, x0, x1),
+                 "sau": ("y", y1, x0, x1)}
+        out = {}
+        for name, (axis, line, lo, hi) in sides.items():
+            touch = False
+            for k in tall:
+                k_lo, k_hi, k_a, k_b = (k[1], k[3], k[0], k[2]) if axis == "x" else (k[0], k[2], k[1], k[3])
+                if (abs(k_a - line) < 1e-6 or abs(k_b - line) < 1e-6) and min(hi, k_hi) - max(lo, k_lo) > 1e-6:
+                    touch = True
+            out[name] = touch
+        return out
+
     def roofs(self) -> None:
         for r in self.bt.mai:
             v = r.vuon_m
@@ -290,6 +318,13 @@ class _Assembler:
             t = self.st.t_roof
             z_eave = zp + t - v * math.tan(math.radians(r.doc_deg))
             parts = hip_roof(r.hcn.x - v, r.hcn.y - v, r.hcn.x2 + v, r.hcn.y2 + v, z_eave, r.doc_deg, t)
+            # cạnh tựa tường khối cao hơn: cắt mái đúng mặt tường, không vươn vào trong khối đó
+            cuts = {"trai": (0, r.hcn.x, False), "phai": (0, r.hcn.x2, True), "truoc": (1, r.hcn.y, False),
+                    "sau": (1, r.hcn.y2, True)}
+            for side, abut in self.roof_abutments(r).items():
+                if abut:
+                    axis, value, below = cuts[side]
+                    parts = {k: clip(m, axis, value, below) for k, m in parts.items()}
             self.add(Element(
                 id=r.id, ifc_class="IfcRoof", predefined="HIP_ROOF", name="Mái chóp", storey=r.tren_tang,
                 material=self.m("mai"),
@@ -307,6 +342,47 @@ class _Assembler:
                 material=self.m("cot"), origin=(c.x, c.y, z0),
                 items=[MeshItem(mesh, self.m(role)) for mesh, role in lib.classical_column(c.duong_kinh_m, h)],
                 props={"duong_kinh_m": c.duong_kinh_m, "cao_m": round(h, 3)},
+            ))
+
+    def structure(self) -> None:
+        """Khung BTCT tự sinh: móng, cột theo từng tầng, dầm dưới sàn, giằng móng (structure/frame.py)."""
+        f, bt, conc = self.frame, self.bt, self.m("ket_cau")
+        t1 = bt.tang[0].id
+        tops = {m.column: round(m.z_bottom + m.thickness, 6) for m in f.footings}
+        for m in f.footings:
+            h = m.size / 2
+            self.add(Element(
+                id=m.id, ifc_class="IfcFooting", predefined="PAD_FOOTING", name=f"Móng đơn {_mm(m.size)}×{_mm(m.size)}",
+                storey=t1, material=conc, origin=(m.x, m.y, m.z_bottom), group="ket_cau",
+                items=[Extrusion([(-h, -h), (h, -h), (h, h), (-h, h)], m.thickness, conc)],
+                props={"rong_m": m.size, "day_m": m.thickness, "cot": m.column},
+            ))
+        for c in f.columns:
+            if c.round:
+                continue
+            for k, s in enumerate(c.storeys):
+                z0 = tops[c.id] if k == 0 and c.id in tops else bt.elevation(s)
+                z1 = bt.top(s) - self.st.t_slab
+                hx, hy = c.bx / 2, c.by / 2
+                self.add(Element(
+                    id=f"{c.id}-{s}", ifc_class="IfcColumn", predefined="COLUMN",
+                    name=f"Cột BTCT {_mm(c.bx)}×{_mm(c.by)}", storey=s, material=conc,
+                    origin=(c.x, c.y, round(z0, 6)), group="ket_cau",
+                    items=[Extrusion([(-hx, -hy), (hx, -hy), (hx, hy), (-hx, hy)], round(z1 - z0, 6), conc)],
+                    props={"b_m": c.bx, "h_m": c.by, "cot": c.id},
+                ))
+        for b in f.beams:
+            u = unit(b.b[0] - b.a[0], b.b[1] - b.a[1])
+            start = (b.a[0] + u[0] * b.cut_a, b.a[1] + u[1] * b.cut_a)
+            w = b.width / 2
+            giang = b.level == "mong"
+            self.add(Element(
+                id=b.id, ifc_class="IfcBeam", predefined="BEAM",
+                name=("Giằng móng" if giang else "Dầm BTCT") + f" {_mm(b.width)}×{_mm(b.depth)}",
+                storey=t1 if giang else b.level, material=conc, group="ket_cau",
+                origin=(round(start[0], 6), round(start[1], 6), round(b.z_top - b.built_depth, 6)), xdir=u,
+                items=[Extrusion([(0, -w), (b.clear, -w), (b.clear, w), (0, w)], b.built_depth, conc)],
+                props={"b_m": b.width, "h_m": b.depth, "nhip_m": b.span, "loai": b.kind},
             ))
 
     def balcony(self, b: BanCong) -> None:
@@ -350,15 +426,17 @@ class _Assembler:
             id=f"{b.id}-LC", ifc_class="IfcRailing", predefined="BALUSTRADE", name="Lan can con tiện",
             storey=b.tang, material=self.m("lan_can"), origin=(0.0, 0.0, z),
             items=[MeshItem(mesh, self.m(role)) for mesh, role in parts],
-            props={"cao_m": self.st.railing_h},
+            props={"cao_m": self.st.railing_h, "khe_ho_m": lib.baluster_clear_gap(),
+                   "dai_m": round(sum(polyline_length(pth) for pth in paths), 3)},
         ))
         if b.co_san and self.bt.storey_index(b.tang) > 0:
             plane = Frame((0.0, 0.0, z), (1.0, 0.0, 0.0), (0.0, 1.0, 0.0))
-            items = [MeshItem(sweep(self.st.profiles["tang"], path, False, plane), self.m("phao"))
-                     for path in _open_runs(corners, is_open)]
+            runs = _open_runs(corners, is_open)
+            items = [MeshItem(sweep(self.st.profiles["tang"], path, False, plane), self.m("phao")) for path in runs]
             self.add(Element(
                 id=f"{b.id}-PHAO", ifc_class="IfcCovering", predefined="MOLDING", name="Phào chỉ mép ban công",
                 storey=b.tang, material=self.m("phao"), items=items,
+                props={"dai_m": round(sum(polyline_length(r) for r in runs), 3)},
             ))
 
     def steps(self) -> None:
@@ -382,9 +460,6 @@ class _Assembler:
                     continue
                 x0, y0, x1, y1 = self.clear_rect(p)
                 parts, info = lib.u_stair(x0, y0, x1, y1, tang[i].cao_m)
-                if info["cao_bac_m"] > 0.18 or info["rong_bac_m"] < 0.24:
-                    self.finding("canh_bao", "thang_doc", f"cầu thang trong {p.id}: bậc cao {info['cao_bac_m']} m, "
-                                 f"rộng {info['rong_bac_m']} m (phòng thang chật)", p.id)
                 self.add(Element(
                     id=f"CT-{p.id}", ifc_class="IfcStair", predefined="HALF_TURN_STAIR", name="Cầu thang chữ U",
                     storey=p.tang, material=self.m("cau_thang"), origin=(0.0, 0.0, self.bt.elevation(p.tang)),
@@ -402,6 +477,7 @@ class _Assembler:
                 id="PHAO-CHAN", ifc_class="IfcCovering", predefined="MOLDING", name="Phào chân tường",
                 storey=tang[0].id, material=self.m("phao"),
                 items=[MeshItem(sweep(prof["chan"], lp, True, plane), self.m("phao")) for lp in base],
+                props={"dai_m": round(sum(polyline_length(lp, closed=True) for lp in base), 3)},
             ))
         for t in tang:
             loops = self.loops.get(t.id)
@@ -414,6 +490,7 @@ class _Assembler:
                 id=f"PHAO-{t.id}", ifc_class="IfcCovering", predefined="MOLDING",
                 name="Phào đỉnh tường" if key == "dinh" else "Phào tầng", storey=t.id, material=self.m("phao"),
                 items=[MeshItem(sweep(prof[key], lp, True, plane), self.m("phao")) for lp in loops],
+                props={"dai_m": round(sum(polyline_length(lp, closed=True) for lp in loops), 3)},
             ))
 
     def spaces(self) -> None:
@@ -432,6 +509,10 @@ class _Assembler:
                 polygon=[(r[0], r[1]), (r[2], r[1]), (r[2], r[3]), (r[0], r[3])],
                 z0=self.bt.elevation(b.tang), height=2.4,
             ))
+
+
+def _mm(v: float) -> int:
+    return round(v * 1000)
 
 
 def _local(origin: P2, u: P2, p: P2) -> P2:

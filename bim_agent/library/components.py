@@ -175,7 +175,7 @@ def baluster(height: float, segments: int = 12) -> Mesh:
     blk_b, blk_t = 0.06, 0.05
     L = height - blk_b - blk_t
     fr = [(0.045, 0.0), (0.036, 0.04), (0.042, 0.08), (0.056, 0.25), (0.062, 0.4), (0.052, 0.55), (0.032, 0.74),
-          (0.026, 0.82), (0.036, 0.88), (0.03, 0.94), (0.042, 1.0)]
+          (BALUSTER_NECK_R, 0.82), (0.036, 0.88), (0.03, 0.94), (0.042, 1.0)]
     prof = [(0.0, blk_b)] + [(r, blk_b + z * L) for r, z in fr] + [(0.0, blk_b + L)]
     m = box(-0.055, -0.055, 0.0, 0.055, 0.055, blk_b)
     m.add(revolve(prof, segments))
@@ -183,7 +183,17 @@ def baluster(height: float, segments: int = 12) -> Mesh:
     return m.rounded()
 
 
-def balustrade(path: Sequence[P2], height: float, z0: float = 0.0, max_gap: float = 0.14) -> Parts:
+BALUSTER_NECK_R = 0.026  # bán kính chỗ thắt nhỏ nhất của thân con tiện
+BALUSTER_STEP = 0.12  # khoảng cách tâm tối đa giữa hai con tiện
+
+
+def baluster_clear_gap(step: float = BALUSTER_STEP) -> float:
+    """Khe hở lớn nhất của lan can con tiện: giữa mặt trụ và chỗ thắt của con tiện đầu tiên (lớn hơn khe giữa
+    hai con tiện liền nhau)."""
+    return round(step - BALUSTER_NECK_R, 4)
+
+
+def balustrade(path: Sequence[P2], height: float, z0: float = 0.0, max_gap: float = BALUSTER_STEP) -> Parts:
     """Lan can con tiện dọc đường gấp khúc trên mặt bằng: trụ ở hai đầu và mỗi góc, gờ dưới, tay vịn trên.
 
     Toạ độ đầu vào/đầu ra là toạ độ của cấu kiện (gốc tuỳ người gọi), z0 là cao độ chân lan can.
@@ -292,7 +302,8 @@ def u_stair(x0: float, y0: float, x1: float, y1: float, height: float, riser_max
         parts.append((box(land0, side0, zl - waist, land1, side0 + span, zl), "cau_thang"))
     else:
         parts.append((box(side0, land0, zl - waist, side0 + span, land1, zl), "cau_thang"))
-    return parts, {"so_bac": n, "cao_bac_m": round(rise, 4), "rong_bac_m": round(tread, 4), "rong_ve_m": round(fw, 3)}
+    return parts, {"so_bac": n, "cao_bac_m": round(rise, 4), "rong_bac_m": round(tread, 4), "rong_ve_m": round(fw, 3),
+                   "sau_chieu_nghi_m": round(land1 - land0, 3)}
 
 
 def _dedupe(pts: list[P2]) -> list[P2]:

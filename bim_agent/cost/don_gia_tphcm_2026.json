@@ -1,0 +1,62 @@
+{
+  "ten": "Đơn giá tham khảo TP.HCM 2026",
+  "ghi_chu": "Đơn giá tổng hợp (vật tư, nhân công, máy, chi phí chung và lãi nhà thầu), chưa gồm thuế GTGT. Số ước tính từ báo giá công khai của nhà thầu TP.HCM năm 2026, chưa đối chiếu đơn giá do UBND TP.HCM công bố. Sửa được: đổi số ở cột don_gia rồi chạy lại lệnh xuat, hoặc sửa thẳng trong file Excel.",
+  "vat": 0.10,
+  "doi_chieu": {
+    "van_ban": "Quyết định 425/QĐ-BXD ngày 30/3/2026 của Bộ Xây dựng, phụ lục Bảng 2, mã 11120.04",
+    "mo_ta": "Nhà kiểu biệt thự từ 2 đến 3 tầng, kết cấu khung chịu lực BTCT; tường bao xây gạch; sàn, mái BTCT đổ tại chỗ, không có tầng hầm",
+    "suat_von_dong_m2": 10517000,
+    "chi_phi_xay_dung_dong_m2": 9135000,
+    "pham_vi": "Mặt bằng giá quý IV/2025, bình quân cả nước, đã gồm thuế GTGT 10 %. Phần xây dựng gồm phần ngầm, kết cấu thân, kiến trúc, hoàn thiện, điện nước trong nhà; chưa gồm thiết bị. Chưa nhân hệ số vùng TP.HCM (QĐ 409/QĐ-BXD phần 4).",
+    "url": "https://moc.gov.vn/Images/FileVanBan/BXD_425-QD-BXD_30032026_Phuluc.pdf",
+    "xac_nhan": true
+  },
+  "thi_truong": {
+    "tron_goi_dong_m2": [4800000, 8000000],
+    "phan_tho_dong_m2": [3300000, 4900000],
+    "pham_vi": "Báo giá quảng cáo của nhà thầu, tính trên diện tích quy đổi (cộng thêm một phần móng, mái, sân), chưa VAT.",
+    "nguon": [
+      "https://vtcnews.vn/chi-phi-xay-nha-2-tang-120m-het-bao-nhieu-ar1053454.html",
+      "https://kientrucnhatlam.com/gia-xay-nha-tho/",
+      "https://minhbao.vn/bang-bao-gia-xay-nha-phan-tho/"
+    ],
+    "xac_nhan": false
+  },
+  "don_gia": {
+    "DAO_MONG":     {"don_vi": "m3",   "don_gia": 250000,   "nguon": "ước tính: đào máy kết hợp thủ công, chở đất đổ đi"},
+    "BT_LOT":       {"don_vi": "m3",   "don_gia": 1350000,  "nguon": "ước tính: bê tông đá 4x6 mác 100"},
+    "BT_MONG":      {"don_vi": "m3",   "don_gia": 1750000,  "nguon": "báo giá nhà thầu TP.HCM 2026: bê tông mác 250 đá 1x2 khoảng 1,62–1,94 triệu/m³"},
+    "BT_GIANG":     {"don_vi": "m3",   "don_gia": 1800000,  "nguon": "như BT_MONG"},
+    "DAP_NEN":      {"don_vi": "m3",   "don_gia": 420000,   "nguon": "ước tính: cát san lấp 380–450 nghìn/m³ cộng công đầm"},
+    "COP_PHA_MONG": {"don_vi": "m2",   "don_gia": 180000,   "nguon": "ước tính"},
+    "BT_COT":       {"don_vi": "m3",   "don_gia": 1950000,  "nguon": "báo giá nhà thầu TP.HCM 2026: bê tông mác 250 cột, dầm, sàn khoảng 1,73–2,05 triệu/m³"},
+    "BT_DAM":       {"don_vi": "m3",   "don_gia": 1900000,  "nguon": "như BT_COT"},
+    "BT_SAN":       {"don_vi": "m3",   "don_gia": 1900000,  "nguon": "như BT_COT"},
+    "BT_THANG":     {"don_vi": "m3",   "don_gia": 2000000,  "nguon": "như BT_COT"},
+    "COP_PHA_COT":  {"don_vi": "m2",   "don_gia": 220000,   "nguon": "ước tính"},
+    "COP_PHA_DAM":  {"don_vi": "m2",   "don_gia": 230000,   "nguon": "ước tính"},
+    "COP_PHA_SAN":  {"don_vi": "m2",   "don_gia": 200000,   "nguon": "ước tính"},
+    "THEP":         {"don_vi": "tấn",  "don_gia": 23000000, "nguon": "ước tính: thép 15,2–16,5 nghìn/kg cộng gia công lắp dựng và hao hụt"},
+    "XAY_NGOAI":    {"don_vi": "m3",   "don_gia": 2000000,  "nguon": "báo giá nhà thầu: tường 200 mm 380–480 nghìn/m², quy ra m³"},
+    "XAY_TRONG":    {"don_vi": "m3",   "don_gia": 2300000,  "nguon": "ước tính, tường mỏng tốn công hơn trên mỗi m³"},
+    "BAC_TAM_CAP":  {"don_vi": "m3",   "don_gia": 3500000,  "nguon": "ước tính: xây gạch, ốp đá granite"},
+    "TRAT_NGOAI":   {"don_vi": "m2",   "don_gia": 130000,   "nguon": "báo giá nhân công trát ngoài 75–120 nghìn/m² cộng vữa"},
+    "TRAT_TRONG":   {"don_vi": "m2",   "don_gia": 100000,   "nguon": "báo giá nhân công trát trong 55–85 nghìn/m² cộng vữa"},
+    "TRAT_TRAN":    {"don_vi": "m2",   "don_gia": 120000,   "nguon": "ước tính"},
+    "SON_NGOAI":    {"don_vi": "m2",   "don_gia": 95000,    "nguon": "ước tính: bả, 1 lót, 2 phủ, sơn ngoại thất loại trung"},
+    "SON_TRONG":    {"don_vi": "m2",   "don_gia": 75000,    "nguon": "ước tính: bả, 1 lót, 2 phủ, sơn nội thất loại trung"},
+    "LAT_NEN":      {"don_vi": "m2",   "don_gia": 380000,   "nguon": "ước tính: gạch porcelain 60×60 loại trung, công lát 100–140 nghìn/m²"},
+    "LAT_NGOAI":    {"don_vi": "m2",   "don_gia": 350000,   "nguon": "ước tính: gạch ngoài trời chống trơn"},
+    "OP_THANG":     {"don_vi": "m2",   "don_gia": 1300000,  "nguon": "ước tính: đá granite tự nhiên"},
+    "LOP_NGOI":     {"don_vi": "m2",   "don_gia": 650000,   "nguon": "ước tính: ngói màu trên khung kèo thép mạ (xà gồ, li tô)"},
+    "CUA_DI_GO":    {"don_vi": "m2",   "don_gia": 4000000,  "nguon": "ước tính: cửa gỗ tự nhiên"},
+    "CUA_DI_KINH":  {"don_vi": "m2",   "don_gia": 2600000,  "nguon": "ước tính: nhôm hệ, kính cường lực"},
+    "CUA_SO":       {"don_vi": "m2",   "don_gia": 2400000,  "nguon": "ước tính: nhôm hệ, kính"},
+    "LAN_CAN":      {"don_vi": "m",    "don_gia": 1500000,  "nguon": "ước tính: con tiện đúc sẵn cao 1,05 m"},
+    "PHAO_CHI":     {"don_vi": "m",    "don_gia": 180000,   "nguon": "ước tính: phào đắp vữa hoặc GRC"},
+    "COT_TRON":     {"don_vi": "cái",  "don_gia": 12000000, "nguon": "ước tính: cột tròn D320 thân, đầu, chân đúc sẵn"},
+    "DIEN_NUOC":    {"don_vi": "m2",   "don_gia": 450000,   "nguon": "ước tính: dây, ống, thiết bị điện cơ bản"},
+    "CHONG_THAM":   {"don_vi": "m2",   "don_gia": 220000,   "nguon": "ước tính: màng hoặc vữa chống thấm gốc xi măng"},
+    "THIET_BI_VS":  {"don_vi": "bộ",   "don_gia": 12000000, "nguon": "ước tính: bồn cầu, lavabo, sen vòi loại trung"}
+  }
+}

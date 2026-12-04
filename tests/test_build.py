@@ -115,3 +115,33 @@ def test_villa_size_and_height_meet_case_03(model):
     assert exp["rong_m"][0] <= short <= exp["rong_m"][1]
     assert exp["dai_m"][0] <= long_ <= exp["dai_m"][1]
     assert exp["cao_m"][0] <= max(zs) <= exp["cao_m"][1]
+
+
+def test_structure_frame_in_ifc(ifc):
+    psets = {e.Tag: ifcopenshell.util.element.get_psets(e) for e in ifc.by_type("IfcElement")}
+    structural = {tag for tag, ps in psets.items() if "BimAgent_KetCau" in ps}
+    footings = {e.Tag for e in ifc.by_type("IfcFooting")}
+    beams = {e.Tag for e in ifc.by_type("IfcBeam")}
+    assert footings and beams and footings | beams <= structural
+    rc_columns = {e.Tag for e in ifc.by_type("IfcColumn") if e.Tag.startswith("C-")}
+    assert rc_columns and rc_columns <= structural
+    # cột tròn ở sảnh là kiến trúc, không bị ẩn khi render, nhưng có móng riêng
+    assert {"C1", "C2", "C3", "C4"}.isdisjoint(structural)
+    assert {"M-C1", "M-C2", "M-C3", "M-C4"} <= footings
+    for tag in structural:
+        el = next(e for e in ifc.by_type("IfcElement") if e.Tag == tag)
+        assert ifcopenshell.util.element.get_material(el).Name == "Bê tông cốt thép"
+
+
+def test_structure_volumes_are_plausible(ifc):
+    import ifcopenshell.geom
+    import ifcopenshell.util.shape
+
+    s = ifcopenshell.geom.settings()
+    vol = {}
+    for cls in ("IfcFooting", "IfcBeam"):
+        vol[cls] = sum(ifcopenshell.util.shape.get_volume(ifcopenshell.geom.create_shape(s, e).geometry)
+                       for e in ifc.by_type(cls))
+    # 22 móng 1,2–1,4 m × 0,35 m: khoảng 10–20 m³; dầm và giằng: vài chục m³
+    assert 8 < vol["IfcFooting"] < 20
+    assert 5 < vol["IfcBeam"] < 40

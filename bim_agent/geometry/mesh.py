@@ -197,6 +197,46 @@ def hip_roof(x0: float, y0: float, x1: float, y1: float, z_eave: float, slope_de
     return {"mat": mat, "diem": diem, "bung": bung}
 
 
+def clip(mesh: Mesh, axis: int, value: float, keep_below: bool) -> Mesh:
+    """Cắt lưới bằng mặt phẳng toạ độ[axis] = value, giữ phần ≤ value (keep_below) hoặc ≥ value.
+
+    Mỗi mặt được cắt theo Sutherland–Hodgman; đỉnh mới trên mặt cắt dùng chung giữa các mặt kề nhau.
+    """
+    def inside(p: V3) -> bool:
+        return p[axis] <= value + 1e-9 if keep_below else p[axis] >= value - 1e-9
+
+    out = Mesh()
+    index: dict[V3, int] = {}
+
+    def vid(p: V3) -> int:
+        q = (_r(p[0]), _r(p[1]), _r(p[2]))
+        if q not in index:
+            index[q] = len(out.verts)
+            out.verts.append(q)
+        return index[q]
+
+    for f in mesh.faces:
+        poly = [mesh.verts[i] for i in f]
+        res: list[V3] = []
+        for k, cur in enumerate(poly):
+            prev = poly[k - 1]
+            if inside(cur):
+                if not inside(prev):
+                    res.append(_cut(prev, cur, axis, value))
+                res.append(cur)
+            elif inside(prev):
+                res.append(_cut(prev, cur, axis, value))
+        ids = list(dict.fromkeys(vid(p) for p in res))
+        if len(ids) >= 3:
+            out.faces.append(tuple(ids))
+    return out
+
+
+def _cut(a: V3, b: V3, axis: int, value: float) -> V3:
+    t = (value - a[axis]) / (b[axis] - a[axis])
+    return tuple(a[i] + (b[i] - a[i]) * t for i in range(3))  # type: ignore[return-value]
+
+
 def arch_outline(width: float, height: float, rise: float | None = None, segments: int = 16) -> list[P2]:
     """Đường bao lỗ cửa đầu vòm, gốc ở giữa chân cửa, ngược chiều kim đồng hồ trong hệ (u ngang, v đứng).
 

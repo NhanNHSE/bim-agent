@@ -57,6 +57,7 @@ class Element:
     openings: list[Opening] = field(default_factory=list)
     fills: str | None = None  # id của lỗ mở mà cửa này lấp vào
     props: dict[str, float | int | str] = field(default_factory=dict)
+    group: str = "kien_truc"  # "kien_truc" | "ket_cau" (khung chịu lực tự sinh, nằm khuất trong tường)
 
     def to_world(self, p: V3) -> V3:
         c, s = self.xdir

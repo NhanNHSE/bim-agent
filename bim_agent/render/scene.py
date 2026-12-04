@@ -161,7 +161,10 @@ def load_ifc(path: str) -> list[bpy.types.Object]:
     f = ifcopenshell.open(path)
     s = ifcopenshell.geom.settings()
     s.set("use-world-coords", True)
-    it = ifcopenshell.geom.iterator(s, f, int(ARGS.get("threads", 2)))
+    hidden = [o for r in f.by_type("IfcRelDefinesByProperties")
+              if r.RelatingPropertyDefinition.Name == "BimAgent_KetCau" for o in r.RelatedObjects]
+    hidden += [o for c in SKIP for o in f.by_type(c)]
+    it = ifcopenshell.geom.iterator(s, f, int(ARGS.get("threads", 2)), exclude=hidden)  # khung nằm khuất trong tường
     col = bpy.data.collections.new("IFC")
     bpy.context.scene.collection.children.link(col)
     objs = []

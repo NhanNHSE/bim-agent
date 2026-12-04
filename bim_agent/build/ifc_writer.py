@@ -14,6 +14,12 @@ from bim_agent.geometry.mesh import Frame
 FIXED_TIME = "2026-01-01T00:00:00"
 NAMESPACE = uuid.UUID("6f1d2c3e-0b7a-4c55-9a51-62b1a3c0de01")
 PSET = "BimAgent_ThongSo"
+PSET_STRUCTURE = "BimAgent_KetCau"  # cấu kiện của khung tự sinh; render bỏ qua vì nằm khuất trong tường
+
+
+def stable_guid(model_name: str, key: str) -> str:
+    """GUID tất định của bim_agent: băm tên mô hình và khoá (vd 'storey/T1', 'el/<id>')."""
+    return ifcopenshell.guid.compress(uuid.uuid5(NAMESPACE, f"{model_name}/{key}").hex)
 
 
 def write(model: Model, path: str | Path) -> Path:
@@ -38,7 +44,7 @@ class _Writer:
         self.styles: dict[str, ifcopenshell.entity_instance] = {}
 
     def guid(self, key: str) -> str:
-        return ifcopenshell.guid.compress(uuid.uuid5(NAMESPACE, f"{self.model.name}/{key}").hex)
+        return stable_guid(self.model.name, key)
 
     def c(self, cls: str, **kw):
         return self.f.create_entity(cls, **kw)
@@ -134,7 +140,7 @@ class _Writer:
                       ObjectPlacement=self.placement(pl, _rel(e.origin, elev), e.xdir),
                       Representation=self.shape(e.items), PredefinedType=e.predefined, **kw)
         if e.props:
-            self.pset(e.id, prod, PSET, e.props)
+            self.pset(e.id, prod, PSET_STRUCTURE if e.group == "ket_cau" else PSET, e.props)
         if e.ifc_class == "IfcWall":
             self.pset(f"{e.id}/common", prod, "Pset_WallCommon", {"IsExternal": e.predefined == "SOLIDWALL"})
         return prod

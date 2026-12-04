@@ -38,9 +38,30 @@ Gỡ: xoá thư mục `.venv/`.
 .venv/Scripts/python -m bim_agent dung designs/biet-thu-mau.json      # → out/biet-thu-mau/model.ifc
 .venv/Scripts/python -m bim_agent render out/biet-thu-mau/model.ifc   # → render/*.png + model.glb
 .venv/Scripts/python -m ruff check .
-.venv/Scripts/python -m pytest -m "not blender"   # nhanh, không cần Blender
+.venv/Scripts/python -m pytest -m "not blender"   # không cần Blender (~1 phút, có chạy lõi vẽ bản vẽ)
 .venv/Scripts/python -m pytest -m blender         # render thật (~15 s)
 ```
+
+## Xuất trọn bộ (đợt 2)
+
+Một lệnh làm hết: dựng IFC, đo khối lượng, kiểm tra theo bộ luật, ước tính chi phí, vẽ bản vẽ 2D, render ảnh, viết báo cáo. Kết quả vào `out/<ten>/`; chạy lại thì ghi đè, kết quả như cũ.
+
+```bash
+.venv/Scripts/python -m bim_agent xuat designs/biet-thu-mau.json             # trọn bộ, có render (vài phút)
+.venv/Scripts/python -m bim_agent xuat designs/biet-thu-mau-loi.json --no-render   # bản cố tình sai, bỏ render
+```
+
+| File | Nội dung |
+|---|---|
+| `bao-cao.md` | Báo cáo đọc được: lỗi, chi phí, khối lượng chính, ảnh các tờ bản vẽ, phối cảnh |
+| `model.ifc` | Mô hình IFC4, kèm bộ khối lượng `Qto_*BaseQuantities` |
+| `kiem-tra.txt`, `kiem-tra.json` | Kết quả bộ luật, có nguồn điều khoản |
+| `chi-phi.xlsx`, `chi-phi.csv` | Ước tính chi phí; Excel có công thức, sửa đơn giá ngay trong file được |
+| `ban-ve.pdf`, `ban-ve.dxf`, `ban-ve/KT-xx.png` | Mặt bằng các tầng, 4 mặt đứng, 2 mặt cắt; A3, 1:100 |
+| `render/*.png`, `model.glb` | Ảnh phối cảnh và mô hình 3D |
+| `xuat.json` | Nhật ký máy đọc: số lỗi, tổng chi phí, danh sách tờ, thời gian từng bước |
+
+Mã thoát 1 khi bản thiết kế còn lỗi (vẫn xuất đủ file để xem). Đơn giá: `bim_agent/cost/don_gia_tphcm_2026.json` (đơn giá tham khảo TP.HCM 2026, chưa thuế); muốn dùng bảng khác thì chép file, sửa cột `don_gia`, rồi chạy với `--don-gia <file>`. Hệ số hàm lượng thép và mở rộng hố móng: `bim_agent/quantities/he_so.json`.
 
 ## Ca kiểm thử "mô tả → mô hình"
 

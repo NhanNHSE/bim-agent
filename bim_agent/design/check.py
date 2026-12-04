@@ -172,6 +172,15 @@ def footprint_rects(bt: BanThietKe, storey: str) -> list[tuple[float, float, flo
     return out
 
 
+def floor_area(bt: BanThietKe, storey: str) -> float:
+    """Diện tích sàn của tầng: hợp các khối có mặt ở tầng đó, đo tới mặt ngoài tường (không tính ban công)."""
+    rects = footprint_rects(bt, storey)
+    if not rects:
+        return 0.0
+    g = Grid(rects)
+    return round(sum(g.cell_area(c) for c in union_cells(g, rects)), 6)
+
+
 def _edge_line(h: HCN, canh: str) -> tuple[tuple[str, float], float]:
     """(đường thẳng chứa cạnh, toạ độ đầu cạnh)."""
     if canh == "truoc":

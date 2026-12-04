@@ -107,7 +107,7 @@ Mọi đầu ra đều sinh từ **một file IFC duy nhất của mỗi phiên 
   - vật liệu PBR có vân, nguồn CC0.
 - **Xem 3D:** xuất glTF, xem bằng Three.js bản mới, có ánh sáng môi trường, bóng mềm và nét viền cạnh.
 - **Ảnh render** bằng Blender, 3 góc: phối cảnh 3/4, tầm mắt người, cắt ngang.
-- **Bản vẽ:** Bonsai sinh từ mô hình rồi xuất PDF và DXF. Không sửa tay trên bản vẽ.
+- **Bản vẽ:** sinh từ mô hình bằng lõi vẽ của Bonsai (`ifcopenshell.draw`, quyết định 19) rồi xuất PDF và DXF. Không sửa tay trên bản vẽ.
 - **Khối lượng** đo từ IFC. **Chi phí** = khối lượng × bảng đơn giá; người dùng sửa được bảng đơn giá.
 - **Câu ghi chú bắt buộc trên giao diện:**
   - "Cần kỹ sư có chứng chỉ kiểm tra";
@@ -215,10 +215,13 @@ Cách làm mỗi đợt: Claude viết đặc tả và test nghiệm thu, khoá 
 | 14 | Giao diện 3 vùng, có chế độ cơ bản và chuyên sâu | Chỉ có ô trò chuyện; giao diện kiểu phần mềm CAD | Chủ dự án duyệt qua bản phác 6 màn |
 | 15 | Kiểm thử 3 lớp; xử lý lỗi bằng lưu trạng thái và tiến trình riêng | — | Chủ dự án duyệt phần 6 |
 | 16 | 5 đợt, đợt 1 là dựng cho đẹp và chưa dùng AI | Làm agent hoặc giao diện trước | Rủi ro lớn nhất là kết quả trông kém, nên xử lý trước |
+| 17 | Kết cấu sơ bộ: máy tự sinh khung BTCT (cột, dầm, móng đơn, giằng móng) theo khối nhà, ghi vào IFC, nằm khuất trong tường | Chỉ kiểm nhịp trên bản thiết kế, bê tông và thép ước theo m² sàn | Kiểm được nhịp dầm, ô sàn, cột liên tục; khối lượng sát thực tế; IFC đủ phần kết cấu (chủ dự án chọn, 2026-12-04) |
+| 18 | Đơn giá tham khảo theo TP. Hồ Chí Minh, năm 2026; người dùng sửa được từng dòng | Hà Nội; một bảng chung cả nước | Chủ dự án chọn (2026-12-04) |
+| 19 | Bản vẽ dùng thẳng lõi vẽ `ifcopenshell.draw` (lõi mà Bonsai dùng) trong Python của dự án, rồi tự thêm chú thích và xuất DXF (ezdxf), PDF (matplotlib) | Điều khiển Bonsai trong Blender | Đã thử chạy ngầm được (3 mặt bằng, 4 mặt đứng, 2 mặt cắt, 70 s); ít khâu hơn; không cần Inkscape (chủ dự án chọn, 2026-12-04) |
 
 ## 6. Câu hỏi còn mở
 
 - Sản phẩm có thương mại hoá không: **chưa quyết**. Thiết kế vẫn để ngỏ, ví dụ AI nằm sau một lớp giao tiếp. Nếu phát hành thì phải xem lại giấy phép GPL của Blender và Bonsai.
 - Hạn mức chi phí AI hằng tháng: chưa có con số.
 - Danh sách điều khoản QCVN/TCVN dùng cho luật kiểm tra: cần thu thập và xác nhận ở đợt 2. Có thể bắt đầu từ dữ liệu đã thu thập ở bản cũ.
-- Bảng đơn giá mẫu: chưa chọn nguồn (tỉnh, năm).
+- Bảng đơn giá mẫu: đã chọn TP. Hồ Chí Minh, năm 2026 (quyết định 18); nguồn cụ thể ghi theo từng dòng của bảng.

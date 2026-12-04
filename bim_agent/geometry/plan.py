@@ -7,6 +7,7 @@ là chỗ có tường. Cách này tất định và không có sai số làm tr
 
 from __future__ import annotations
 
+import math
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 
@@ -21,6 +22,13 @@ UNASSIGNED = ""  # nhãn của ô trong mặt bằng nhưng chưa thuộc phòng
 
 def r6(v: float) -> float:
     return round(v + 0.0, 6)
+
+
+def polyline_length(pts: Sequence[Pt], closed: bool = False) -> float:
+    """Chiều dài đường gấp khúc; closed=True cộng cả đoạn nối điểm cuối về điểm đầu."""
+    n = len(pts)
+    segs = range(n if closed else n - 1)
+    return r6(sum(math.dist(pts[k], pts[(k + 1) % n]) for k in segs))
 
 
 class Grid:

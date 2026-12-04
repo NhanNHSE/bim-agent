@@ -7,6 +7,11 @@ requires-python = ">=3.11,<3.12"
 dependencies = [
     "ifcopenshell==0.9.0.post1",  # đúng bản Bonsai 0.9.0-post1 đang dùng
     "pydantic==2.14.4",
+    "ezdxf==1.4.5",       # bản vẽ DXF
+    "matplotlib==3.11.2", # bản vẽ PDF
+    "openpyxl==3.1.5",    # bảng khối lượng và chi phí Excel
+    "numpy==2.4.6",       # đo hình học khối lượng (đã có sẵn, kéo theo ifcopenshell)
+    "shapely==2.2.0",     # giao mặt bằng tường với cột, dầm (đã có sẵn, kéo theo ifcopenshell)
 ]
 
 [dependency-groups]
