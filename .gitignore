@@ -34,3 +34,6 @@ Thumbs.db
 .agents/
 .claude/
 CLAUDE.md
+
+# Bộ chấm: thư mục từng lần chạy chỉ để trên máy, bảng điểm thì giữ lại để so sánh
+/eval/ket-qua/*/*/

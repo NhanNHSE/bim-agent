@@ -91,12 +91,13 @@ Mọi đầu ra đều sinh từ **một file IFC duy nhất của mỗi phiên 
 ```
 
 - Mỗi phát hiện thuộc một trong 3 mức: **lỗi** (phải sửa), **cảnh báo** (ghi vào báo cáo), **gợi ý**.
-- **5 điều kiện dừng:**
-  - đạt;
+- **6 điều kiện dừng:**
+  - đạt: không còn lỗi và điểm ảnh ≥ 7, chấm so với ảnh mốc là căn mẫu chủ dự án đã duyệt (quyết định 24);
   - mô tả mâu thuẫn: dừng và **hỏi lại người dùng**, kèm các cách xử lý để chọn;
   - bế tắc: cùng một lỗi lặp lại 3 vòng;
   - hết ngân sách: tối đa 8 vòng, hoặc hết lượt gọi AI;
-  - người dùng bấm dừng.
+  - người dùng bấm dừng;
+  - ảnh không lên điểm: chấm 3 lần liền không vượt mốc 0,3 điểm mà đã có bản đạt mọi luật; đưa ra bản đạt luật có điểm ảnh cao nhất (quyết định 25).
 - Agent chỉ dừng lại hỏi khi các yêu cầu mâu thuẫn nhau hoặc làm theo sẽ không an toàn. Mô tả chỉ thiếu thông tin thì agent tự quyết và ghi vào danh sách giả định.
 - **Người dùng tự chỉnh thông số thì agent tôn trọng.** Thay đổi vi phạm luật chỉ bị cảnh báo; agent không tự sửa ngược lại.
 
@@ -218,6 +219,12 @@ Cách làm mỗi đợt: Claude viết đặc tả và test nghiệm thu, khoá 
 | 17 | Kết cấu sơ bộ: máy tự sinh khung BTCT (cột, dầm, móng đơn, giằng móng) theo khối nhà, ghi vào IFC, nằm khuất trong tường | Chỉ kiểm nhịp trên bản thiết kế, bê tông và thép ước theo m² sàn | Kiểm được nhịp dầm, ô sàn, cột liên tục; khối lượng sát thực tế; IFC đủ phần kết cấu (chủ dự án chọn, 2026-12-04) |
 | 18 | Đơn giá tham khảo theo TP. Hồ Chí Minh, năm 2026; người dùng sửa được từng dòng | Hà Nội; một bảng chung cả nước | Chủ dự án chọn (2026-12-04) |
 | 19 | Bản vẽ dùng thẳng lõi vẽ `ifcopenshell.draw` (lõi mà Bonsai dùng) trong Python của dự án, rồi tự thêm chú thích và xuất DXF (ezdxf), PDF (matplotlib) | Điều khiển Bonsai trong Blender | Đã thử chạy ngầm được (3 mặt bằng, 4 mặt đứng, 2 mặt cắt, 70 s); ít khâu hơn; không cần Inkscape (chủ dự án chọn, 2026-12-04) |
+| 20 | Agent dùng model `gemini-3.8-flash` (đặt được trong cấu hình) | gemini-4-hydrogen; gemini-3.5-flash-lite; gemini-4-carbon | Chủ dự án chọn (2026-12-05) |
+| 21 | Chỉ dùng gói Gemini miễn phí: tự giãn nhịp gọi, đếm lượt, hết lượt thì lưu trạng thái; bộ chấm chạy tiếp được qua nhiều ngày | Trả phí khi chạy bộ chấm; trả phí từ đầu | Chủ dự án chọn (2026-12-05). Hệ quả: Google được dùng lời mô tả và ảnh xem trước gửi lên; bộ chấm 12 ca × 3 lần có thể mất nhiều ngày |
+| 22 | Đợt 3 làm agent và bộ chấm trên những gì đang dựng được; mô tả đòi thứ chưa có thì agent ghi rõ "chưa dựng được"; mở rộng từ vựng ở đợt 5 theo bảng điểm | Thêm từ vựng nhà hiện đại trước khi làm agent | Chủ dự án chọn (2026-12-05), giữ thứ tự roadmap |
+| 23 | Gọi Gemini bằng google-genai 3.7.0 (ghim); key trong `.env` đã gitignore, không in ra log | Key trong biến môi trường Windows | Chủ dự án chọn (2026-12-05) |
+| 24 | Tự chấm ảnh so với **ảnh mốc**: mỗi lần chấm gửi kèm ảnh xem trước của căn biệt thự mẫu đã duyệt, quy ước là 7/10; ngưỡng đạt giữ 7 | Hạ ngưỡng xuống 5; giữ cách chấm cũ | Chấm tuyệt đối thì chính căn mẫu đã duyệt chỉ được 5,2/10, agent không bao giờ đạt và tiêu hết 8 vòng. Chủ dự án chọn (2026-12-05) |
+| 25 | Thêm điều kiện dừng "ảnh không lên điểm": 3 lần chấm liền không vượt mốc 0,3 điểm, đã có bản đạt luật → dừng, đưa bản tốt nhất | Để agent dùng hết số vòng | Lần chạy thật đầu: điểm đứng yên 5,0–5,6 qua 5 lần render, tốn ~35–40 lượt gọi mỗi ca. Chủ dự án chọn (2026-12-05) |
 
 ## 6. Câu hỏi còn mở
 

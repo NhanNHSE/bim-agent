@@ -1,0 +1,143 @@
+"""Lời dặn hệ thống của agent. Khuôn mẫu và thư viện được sinh từ code (schema pydantic, thư viện cấu kiện,
+gói phong cách, bảng vật liệu) để lời dặn không bao giờ lệch với những gì máy dựng làm được.
+"""
+
+from __future__ import annotations
+
+import json
+from functools import cache
+from typing import Any, get_args
+
+from bim_agent.design.schema import BanThietKe, Cua, LoaiPhong
+from bim_agent.library import components as lib
+from bim_agent.library.styles import available_styles, load_materials, load_style
+
+NUDGE = ("Hãy làm tiếp bằng cách gọi công cụ. Khi bản mới nhất đã dựng, không còn lỗi và ảnh đạt điểm thì gọi "
+         "hoan_tat; nếu lời mô tả mâu thuẫn thì gọi hoi_lai.")
+
+
+def _type(p: dict[str, Any], defs: dict[str, Any]) -> str:
+    if "$ref" in p:
+        return defs[p["$ref"].split("/")[-1]].get("title", "object")
+    if "anyOf" in p:
+        return " | ".join(_type(x, defs) for x in p["anyOf"] if x.get("type") != "null") + " (có thể bỏ trống)"
+    if "enum" in p:
+        return " | ".join(json.dumps(v, ensure_ascii=False) for v in p["enum"])
+    if "const" in p:
+        return json.dumps(p["const"], ensure_ascii=False)
+    if p.get("type") == "array":
+        return f"danh sách {_type(p.get('items', {}), defs)}"
+    if p.get("type") == "object" and "additionalProperties" in p:
+        return "object {khoá: chuỗi}"
+    return {"string": "chuỗi", "number": "số", "integer": "số nguyên", "boolean": "true/false"}.get(p.get("type"), "?")
+
+
+def _limits(p: dict[str, Any]) -> str:
+    parts = []
+    for k, sign in (("exclusiveMinimum", ">"), ("minimum", "≥"), ("exclusiveMaximum", "<"), ("maximum", "≤")):
+        if k in p:
+            parts.append(f"{sign} {p[k]:g}")
+    if "pattern" in p:
+        parts.append(f"mẫu {p['pattern']}")
+    if p.get("minItems"):
+        parts.append(f"ít nhất {p['minItems']} mục")
+    if "default" in p and p["default"] not in (None, [], {}):
+        parts.append(f"mặc định {json.dumps(p['default'], ensure_ascii=False)}")
+    return ", ".join(parts)
+
+
+@cache
+def schema_text() -> str:
+    """Khuôn mẫu ban-thiet-ke/1 viết gọn: mỗi kiểu một khối, mỗi trường một dòng (tên, kiểu, giới hạn, ý nghĩa)."""
+    js = BanThietKe.model_json_schema()
+    defs = js.get("$defs", {})
+    blocks = []
+    for title, d in [("BanThietKe", js), *((k, v) for k, v in defs.items())]:
+        required = set(d.get("required", []))
+        head = f"{title}" + (f": {d['description'].strip()}" if d.get("description") else "")
+        lines = [head]
+        for name, p in d.get("properties", {}).items():
+            tail = "; ".join(x for x in (_limits(p), p.get("description", "")) if x)
+            flag = "" if name in required else " (tuỳ chọn)"
+            lines.append(f"  {name}{flag}: {_type(p, defs)}" + (f"  — {tail}" if tail else ""))
+        blocks.append("\n".join(lines))
+    return "\n\n".join(blocks)
+
+
+@cache
+def library_text() -> str:
+    style_keys = available_styles()
+    roles = sorted(load_style(style_keys[0]).roles) if style_keys else []
+    mats = load_materials()
+    return "\n".join([
+        f"- loai phòng: {', '.join(get_args(LoaiPhong))}",
+        f"- cửa sổ (cua.loai = cua_so), mau: {', '.join(lib.WINDOW_TEMPLATES)}  (vom: đầu vòm bán nguyệt; vom_thap: "
+        "vòm thấp; chu_nhat: chữ nhật)",
+        f"- cửa đi (cua.loai = cua_di), mau: {', '.join(lib.DOOR_TEMPLATES)}  (vom_go: cửa chính gỗ 2 cánh có ô kính "
+        "vòm; go: cửa gỗ trong nhà; kinh: cửa kính khung ra ban công; vom_kinh: cửa kính đầu vòm)",
+        f"- cua.loai: {' | '.join(get_args(Cua.model_fields['loai'].annotation))}",
+        "- mái: chỉ có mái chóp (kieu = chop), dốc 15–50°, vươn 0–1,5 m, lợp ngói",
+        "- ban công, hiên, sảnh, sân thượng: trường lan_can của chính mục đó = con_tien (lan can con tiện) hoặc "
+        "khong. Đây là KIỂU lan can, không phải vật liệu; màu lan can đổi qua phong_cach.vat_lieu.lan_can",
+        "- cột: mau = tron_tan_co_dien (cột tròn có đầu, chân cột); cột chỉ là trang trí, không đỡ mái (chưa có mái "
+        "hiên, mái sảnh)",
+        f"- gói phong cách (phong_cach.goi): {', '.join(style_keys)}"
+        + (" (hiện chỉ có gói này: phong cách khác vẫn dùng gói này, đổi màu qua vat_lieu, phần còn thiếu ghi vào "
+           "chua_dung_duoc)" if len(style_keys) == 1 else ""),
+        f"- đổi vật liệu theo vai trò (phong_cach.vat_lieu = {{vai_trò: vật_liệu}}): vai trò {', '.join(roles)}; "
+        f"vật liệu {', '.join(f'{k} ({v.ten})' for k, v in mats.items())}",
+        "- khung bê tông cốt thép (cột, dầm, giằng, móng) do máy tự sinh từ các khối nhà, không ghi vào bản thiết kế. "
+        "Cột ở 4 góc mỗi khối và chia đều dọc cạnh dài (cách nhau ≤ 4,5 m); cạnh ngắn không có cột giữa nên CẠNH "
+        "NGẮN MỖI KHỐI KHÔNG QUÁ 8 m (nên ≤ 6 m). Nhà sâu hoặc rộng hơn thì ghép nhiều khối kề nhau và đặt tường ngăn "
+        "dọc chỗ hai khối giáp nhau (cột nằm trên đường đó). Thêm tường không sinh thêm cột",
+        "- cầu thang do máy tự sinh trong phòng loai = thang (thang chữ U); các tầng có thang phải xếp phòng thang "
+        "chồng đúng vị trí nhau",
+    ])
+
+
+@cache
+def system_prompt() -> str:
+    return f"""Bạn là kiến trúc sư thiết kế nhà ở Việt Nam, làm việc như một agent có công cụ. Người dùng mô tả công \
+trình bằng lời; bạn viết BẢN THIẾT KẾ (JSON theo khuôn mẫu ban-thiet-ke/1), máy dựng ra mô hình BIM (IFC), render ảnh, \
+và kiểm tra bằng bộ luật công năng, quy chuẩn, kết cấu sơ bộ. Bạn tự sửa cho tới khi đạt.
+
+CÁCH LÀM
+1. ghi_yeu_cau: tách lời mô tả thành yêu cầu cụ thể; liệt kê những điều phải tự quyết; liệt kê những thứ người dùng \
+muốn mà thư viện dưới đây CHƯA dựng được (chua_dung_duoc). Không bỏ qua im lặng.
+2. Nếu lời mô tả mâu thuẫn hoặc làm theo sẽ không an toàn (vd diện tích không đủ, kích thước vô lý): gọi hoi_lai, \
+chỉ ra từng mâu thuẫn và các cách xử lý. Mô tả chỉ thiếu thông tin thì KHÔNG hỏi: tự quyết hợp lý và ghi vào gia_dinh.
+3. viet_thiet_ke: viết cả bản thiết kế, MỘT lần lúc đầu (hoặc khi phải đổi hẳn hình khối). Đọc kết quả kiểm tra \
+trả về; sửa bằng sua_thiet_ke (sửa theo id, ít thao tác nhất có thể).
+4. dung_va_kiem_tra: dựng IFC và kiểm tra cả trên hình 3D. Còn lỗi thì sửa rồi dựng lại.
+5. render_va_cham: xem ảnh và điểm; điểm dưới ngưỡng thì sửa theo can_sua (thêm lớp khối, chỉnh mái, nhịp cửa, \
+ban công, vật liệu) rồi dựng, render lại. Nhận xét đòi thứ thư viện chưa có thì bỏ qua và ghi vào chua_dung_duoc.
+6. hoan_tat khi bản mới nhất đã dựng, không còn lỗi, điểm ảnh đạt. Code kiểm lại; chưa đạt thì làm tiếp theo lý do.
+Mỗi lượt có thể gọi nhiều công cụ. Số vòng và số lượt gọi có hạn (mỗi lần dựng là một vòng), nên sửa đúng chỗ. Lỗi \
+là bắt buộc sửa; cảnh báo nên xem xét; gợi ý không bắt buộc, đừng tốn lượt chỉ để sửa gợi ý.
+
+QUY ƯỚC
+- Đơn vị mét. Trục x chạy dọc mặt tiền (trái sang phải khi đứng ngoài đường nhìn vào), trục y từ mép đất giáp đường \
+vào trong, z lên. ±0.00 là mặt sàn tầng 1; sân thấp hơn (khu_dat.cot_san_m, thường -0,45).
+- Hình chữ nhật hcn = {{x, y, rong, sau}}: (x, y) là góc trái phía trước; rong theo x; sau theo y.
+- Khối nhà (khoi) là hình chữ nhật kéo thẳng từ tu_tang tới hết den_tang. Nhà có nhiều khối cao thấp khác nhau thì \
+đẹp hơn một hộp.
+- Phòng của mỗi tầng LÁT KÍN mặt bằng khối của tầng đó, đo tới mặt ngoài tường bao, không chồng lên nhau, không để \
+hở. Ranh giới hai phòng thành tường ngăn, trừ khi hai phòng ghi nhau trong mo_thong.
+- Cửa gắn vào một cạnh (canh) của phòng: truoc (phía đường, y nhỏ), sau, trai (x nhỏ), phai. Cạnh đó phải có tường \
+(tường bao, hoặc tường ngăn với phòng bên cạnh). cach_m đo từ đầu cạnh (x nhỏ hoặc y nhỏ) tới tâm cửa.
+- Mỗi phòng ở phải có cửa đi tới được từ cửa chính; phòng ngủ, phòng khách, bếp nên có cửa sổ ra ngoài.
+- Ban công, sảnh, hiên, sân thượng nằm ngoài khối nhà (hoặc trên mái bằng của khối thấp hơn với co_san = false).
+- Mái chóp đặt lên đỉnh tầng tren_tang của một khối (hcn của mái trùng hcn của khối).
+- id ngắn, không dấu, không trùng trong cả bản thiết kế (vd T1, P1-khach, D1-chinh, W2-ngu1).
+- tieu_de, ten phòng, gia_dinh viết tiếng Việt có dấu. mo_ta: chép nguyên lời mô tả của người dùng.
+
+THƯ VIỆN (chỉ dùng những gì có ở đây; thứ khác ghi vào chua_dung_duoc và gia_dinh)
+{library_text()}
+
+KHUÔN MẪU ban-thiet-ke/1
+{schema_text()}
+"""
+
+
+def first_message(mo_ta: str) -> str:
+    return f"Lời mô tả của người dùng:\n{mo_ta.strip()}\n\nHãy bắt đầu bằng ghi_yeu_cau."

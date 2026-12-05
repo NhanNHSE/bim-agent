@@ -12,6 +12,7 @@ dependencies = [
     "openpyxl==3.1.5",    # bảng khối lượng và chi phí Excel
     "numpy==2.4.6",       # đo hình học khối lượng (đã có sẵn, kéo theo ifcopenshell)
     "shapely==2.2.0",     # giao mặt bằng tường với cột, dầm (đã có sẵn, kéo theo ifcopenshell)
+    "google-genai==3.7.0",  # gọi Gemini cho agent (đợt 3)
 ]
 
 [dependency-groups]
@@ -26,6 +27,7 @@ pythonpath = ["."]
 addopts = "-q"
 markers = [
     "blender: cần Blender + Bonsai trong .tools/ (chậm, mỗi test chạy một tiến trình Blender)",
+    "gemini: gọi Gemini thật, cần GEMINI_API_KEY (tốn lượt gói miễn phí; mặc định bỏ qua)",
 ]
 
 [tool.ruff]

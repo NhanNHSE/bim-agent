@@ -1,0 +1,292 @@
+"""Lớp giao tiếp AI: đọc key, giãn nhịp, thử lại, hết lượt, chuyển tin nhắn sang Gemini và ngược lại.
+
+Không gọi mạng: Gemini được thay bằng một client giả trả lời có sẵn.
+Test gọi Gemini thật đánh dấu `gemini`, mặc định bỏ qua (bật bằng BIM_GOI_GEMINI=1).
+"""
+
+from __future__ import annotations
+
+import json
+
+import pytest
+from google.genai import errors, types
+
+from bim_agent.ai import (
+    HetLuot,
+    LoiAI,
+    Message,
+    Settings,
+    ToolCall,
+    ToolResult,
+    ToolSpec,
+    load_settings,
+)
+from bim_agent.ai.base import Failure, Pacer, call_with_retry
+from bim_agent.ai.fake import ScriptedModel
+from bim_agent.ai.gemini import GeminiModel, classify
+
+# ───────────────────────── cấu hình, key ─────────────────────────
+
+
+def test_settings_read_dotenv_and_env_wins(tmp_path):
+    (tmp_path / ".env").write_text(
+        "# key lấy ở AI Studio\nexport GEMINI_API_KEY = \"abc123\"\nBIM_MODEL=gemini-x\nGEMINI_RPM='10'\n\n",
+        encoding="utf-8",
+    )
+    s = load_settings(tmp_path, env={})
+    assert (s.api_key, s.model, s.rpm) == ("abc123", "gemini-x", 10.0)
+    s = load_settings(tmp_path, env={"GEMINI_API_KEY": "from-env", "GEMINI_RPM": "2"})
+    assert (s.api_key, s.rpm) == ("from-env", 2.0)
+
+
+def test_missing_key_explains_without_leaking(tmp_path):
+    s = load_settings(tmp_path, env={})
+    assert s.api_key is None and s.model == "gemini-3.8-flash" and s.rpm == 5.0
+    with pytest.raises(LoiAI, match=r"\.env"):
+        s.require_key()
+    assert "abc" not in repr(Settings(api_key="abc"))  # key không lọt ra log qua repr
+
+
+# ───────────────────────── giãn nhịp, thử lại ─────────────────────────
+
+
+class Clock:
+    def __init__(self):
+        self.t = 0.0
+        self.slept: list[float] = []
+
+    def now(self) -> float:
+        return self.t
+
+    def sleep(self, d: float) -> None:
+        self.slept.append(round(d, 3))
+        self.t += d
+
+
+def test_pacer_spaces_calls_by_rpm():
+    c = Clock()
+    p = Pacer(6, c.now, c.sleep)  # 6 lượt/phút → cách nhau 10 s
+    p.wait()
+    c.t += 3.0  # lượt trước mất 3 s
+    p.wait()
+    p.wait()
+    assert c.slept == [7.0, 10.0]
+
+
+def _failing(results: list):
+    calls = {"n": 0}
+
+    def fn():
+        r = results[calls["n"]]
+        calls["n"] += 1
+        if isinstance(r, Exception):
+            raise r
+        return r
+
+    return fn, calls
+
+
+def _api_error(code: int, details: dict | None = None) -> errors.APIError:
+    body = {"error": {"code": code, "message": "m", "status": "S", **({"details": [details]} if details else {})}}
+    return (errors.ClientError if code < 500 else errors.ServerError)(code, body)
+
+
+def test_retry_transient_then_success_with_backoff():
+    c = Clock()
+    fn, calls = _failing([_api_error(503), _api_error(500), "ok"])
+    assert call_with_retry(fn, classify, c.sleep) == "ok"
+    assert calls["n"] == 3 and c.slept == [2.0, 4.0]
+
+
+def test_retry_honours_server_retry_delay():
+    c = Clock()
+    retry = {"@type": "type.googleapis.com/google.rpc.RetryInfo", "retryDelay": "37s"}
+    fn, _ = _failing([_api_error(429, retry), "ok"])
+    assert call_with_retry(fn, classify, c.sleep) == "ok"
+    assert c.slept == [37.0]
+
+
+def test_daily_quota_stops_at_once():
+    c = Clock()
+    quota = {"@type": "type.googleapis.com/google.rpc.QuotaFailure",
+             "violations": [{"quotaId": "GenerateRequestsPerDayPerProjectPerModel-FreeTier"}]}
+    fn, calls = _failing([_api_error(429, quota), "ok"])
+    with pytest.raises(HetLuot, match="chạy tiếp"):
+        call_with_retry(fn, classify, c.sleep)
+    assert calls["n"] == 1 and c.slept == []
+
+
+def test_bad_request_and_bad_key_are_not_retried():
+    c = Clock()
+    fn, calls = _failing([_api_error(400), "ok"])
+    with pytest.raises(LoiAI):
+        call_with_retry(fn, classify, c.sleep)
+    fn, calls2 = _failing([_api_error(403), "ok"])
+    with pytest.raises(LoiAI, match="GEMINI_API_KEY"):
+        call_with_retry(fn, classify, c.sleep)
+    assert calls["n"] == calls2["n"] == 1 and c.slept == []
+    # key sai: Google trả 400 kèm lý do API_KEY_INVALID, phải báo rõ là key
+    bad_key = {"@type": "type.googleapis.com/google.rpc.ErrorInfo", "reason": "API_KEY_INVALID"}
+    fn, _ = _failing([_api_error(400, bad_key)])
+    with pytest.raises(LoiAI, match="GEMINI_API_KEY"):
+        call_with_retry(fn, classify, c.sleep)
+
+
+def test_transient_errors_give_up_after_attempts():
+    c = Clock()
+    fn, calls = _failing([_api_error(503)] * 10)
+    with pytest.raises(LoiAI, match="5 lần"):
+        call_with_retry(fn, classify, c.sleep, attempts=5)
+    assert calls["n"] == 5 and c.slept == [2.0, 4.0, 8.0, 16.0]
+
+
+def test_network_error_is_transient():
+    assert classify(ConnectionResetError("reset")) == Failure("tam_thoi", None, "reset")
+    assert classify(ValueError("x")) is None  # lỗi lập trình: không nuốt
+
+
+# ───────────────────────── Gemini (client giả) ─────────────────────────
+
+
+class FakeModels:
+    def __init__(self, responses: list):
+        self.responses = responses
+        self.requests: list[dict] = []
+
+    def generate_content(self, *, model, contents, config):
+        self.requests.append({"model": model, "contents": contents, "config": config})
+        r = self.responses.pop(0)
+        if isinstance(r, Exception):
+            raise r
+        return r
+
+
+class FakeClient:
+    def __init__(self, responses: list):
+        self.models = FakeModels(responses)
+
+
+def _response(parts: list[types.Part], tokens=(120, 30)) -> types.GenerateContentResponse:
+    return types.GenerateContentResponse(
+        candidates=[types.Candidate(content=types.Content(role="model", parts=parts), finish_reason="STOP")],
+        usage_metadata=types.GenerateContentResponseUsageMetadata(
+            prompt_token_count=tokens[0], candidates_token_count=tokens[1]),
+    )
+
+
+def _model(responses: list, rpm: float = 0) -> tuple[GeminiModel, FakeClient, Clock]:
+    c = Clock()
+    client = FakeClient(responses)
+    m = GeminiModel(Settings(api_key="k", model="gemini-test", rpm=rpm), client=client, sleep=c.sleep, clock=c.now)
+    return m, client, c
+
+
+TOOLS = [ToolSpec("kiem_tra", "Kiểm tra bản thiết kế",
+                  {"type": "object", "properties": {"phien_ban": {"type": "integer"}}})]
+
+
+def test_chat_sends_tools_and_parses_calls_keeping_signature():
+    sig = b"\x01\x02chu-ky"
+    call = types.Part(function_call=types.FunctionCall(name="kiem_tra", args={"phien_ban": 2}, id="c1"),
+                      thought_signature=sig)
+    m, client, _ = _model([_response([types.Part(text="Tôi kiểm tra bản 2."), call])])
+    r = m.chat("hệ thống", [Message("user", text="Nhà cấp 4")], TOOLS)
+    assert r.text == "Tôi kiểm tra bản 2."
+    assert r.calls == [ToolCall("kiem_tra", {"phien_ban": 2}, "c1")]
+    assert (m.usage.calls, m.usage.tokens_in, m.usage.tokens_out) == (1, 120, 30)
+    req = client.models.requests[0]
+    assert req["model"] == "gemini-test"
+    cfg = req["config"]
+    assert cfg.system_instruction == "hệ thống"
+    assert cfg.automatic_function_calling.disable is True
+    decl = cfg.tools[0].function_declarations[0]
+    assert decl.name == "kiem_tra" and decl.parameters_json_schema == TOOLS[0].parameters
+    # tin nhắn của model lưu được ra JSON (để chạy tiếp) mà vẫn giữ chữ ký suy nghĩ khi gửi lại
+    saved = Message.from_dict(json.loads(json.dumps(r.message.to_dict())))
+    assert saved == r.message
+    content = m.to_content(saved)
+    assert content.parts[1].thought_signature == sig
+
+
+def test_history_with_tool_results_and_images(tmp_path):
+    img = tmp_path / "xem.png"
+    img.write_bytes(b"\x89PNG fake")
+    m, client, _ = _model([_response([types.Part(text="xong")])])
+    history = [
+        Message("user", text="mô tả", images=[str(img)]),
+        Message("model", calls=[ToolCall("kiem_tra", {"phien_ban": 1}, "c1")]),
+        Message("tool", results=[ToolResult("kiem_tra", {"loi": 2}, "c1")]),
+    ]
+    m.chat("s", history, TOOLS)
+    contents = client.models.requests[0]["contents"]
+    assert [c.role for c in contents] == ["user", "model", "user"]
+    assert contents[0].parts[1].inline_data.data == b"\x89PNG fake"
+    assert contents[0].parts[1].inline_data.mime_type == "image/png"
+    assert contents[1].parts[0].function_call.name == "kiem_tra"
+    fr = contents[2].parts[0].function_response
+    assert (fr.name, fr.response, fr.id) == ("kiem_tra", {"loi": 2}, "c1")
+
+
+def test_ask_json_uses_schema_and_rejects_bad_json(tmp_path):
+    schema = {"type": "object", "properties": {"diem": {"type": "integer"}}, "required": ["diem"]}
+    m, client, _ = _model([_response([types.Part(text='{"diem": 7}')]),
+                           _response([types.Part(text="không phải JSON")])])
+    assert m.ask_json("chấm ảnh", "Chấm", schema) == {"diem": 7}
+    cfg = client.models.requests[0]["config"]
+    assert cfg.response_mime_type == "application/json" and cfg.response_json_schema == schema
+    with pytest.raises(LoiAI, match="JSON"):
+        m.ask_json("chấm ảnh", "Chấm", schema)
+
+
+def test_empty_candidate_is_reported():
+    blocked = types.GenerateContentResponse(candidates=[types.Candidate(finish_reason="SAFETY")])
+    m, _, _ = _model([blocked])
+    with pytest.raises(LoiAI, match="SAFETY"):
+        m.chat("s", [Message("user", text="x")], [])
+
+
+def test_gemini_paces_and_counts_only_successful_calls():
+    m, client, c = _model([_api_error(503), _response([types.Part(text="a")]), _response([types.Part(text="b")])],
+                          rpm=6)
+    m.chat("s", [Message("user", text="x")], [])
+    m.chat("s", [Message("user", text="y")], [])
+    assert m.usage.calls == 2 and len(client.models.requests) == 3
+    assert c.slept == [2.0, 8.0, 10.0]  # chờ thử lại 2 s, rồi giãn nhịp tới đủ 10 s giữa hai lượt gửi
+
+
+# ───────────────────────── model giả theo kịch bản ─────────────────────────
+
+
+def test_scripted_model_replays_and_records():
+    m = ScriptedModel([
+        {"text": "bắt đầu", "calls": [("kiem_tra", {"phien_ban": 1})]},
+        lambda history: {"text": f"đã đọc {len(history)} tin"},
+    ], json_replies=[{"diem": 8}])
+    r1 = m.chat("s", [Message("user", text="a")], TOOLS)
+    assert r1.calls[0].name == "kiem_tra" and r1.calls[0].id
+    r2 = m.chat("s", [Message("user", text="a"), r1.message], TOOLS)
+    assert r2.text == "đã đọc 2 tin"
+    assert m.ask_json("s", "p", {}) == {"diem": 8}
+    assert m.usage.calls == 3 and len(m.requests) == 3
+    with pytest.raises(LoiAI, match="kịch bản"):
+        m.chat("s", [], TOOLS)
+
+
+def test_message_roundtrip_is_plain_json():
+    msg = Message("tool", results=[ToolResult("render_xem_truoc", {"anh": "v1.png"}, "c9", images=["a.png"])])
+    data = json.dumps(msg.to_dict())
+    assert Message.from_dict(json.loads(data)) == msg  # tin nhắn chỉ giữ đường dẫn ảnh, không giữ bytes
+
+
+# ───────────────────────── gọi thật (tốn lượt) ─────────────────────────
+
+
+@pytest.mark.gemini
+def test_live_gemini_answers():
+    s = load_settings()
+    if not s.api_key:
+        pytest.skip("chưa có GEMINI_API_KEY trong .env")
+    m = GeminiModel(s)
+    schema = {"type": "object", "properties": {"ket_qua": {"type": "integer"}}, "required": ["ket_qua"]}
+    r = m.ask_json("Trả lời ngắn.", "2 + 3 bằng mấy?", schema)
+    assert r["ket_qua"] == 5

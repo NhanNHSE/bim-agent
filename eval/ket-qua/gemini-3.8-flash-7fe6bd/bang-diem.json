@@ -1,0 +1,151 @@
+{
+ "dot": "gemini-3.8-flash-7fe6bd",
+ "model": "gemini-3.8-flash",
+ "render": true,
+ "cap_nhat": "2026-12-05 19:48",
+ "tong": {
+  "du_kien": 3,
+  "xong": 3,
+  "dang_do": 0,
+  "dat": 1,
+  "luot_goi": 77,
+  "thoi_gian_s": 2387.9
+ },
+ "ca": {
+  "02-nha-cap-4-mai-thai": {
+   "ten": "Nhà cấp 4 mái Thái ở quê (mô tả rất ngắn)",
+   "du_kien": 1,
+   "xong": 1,
+   "dat": 0,
+   "agent_dat": 0,
+   "dung_vi": {
+    "het_vong": 1
+   },
+   "tieu_chi_dat": 0.9,
+   "vong_tb": 8.0,
+   "luot_goi_tb": 34.0,
+   "thoi_gian_tb_s": 1015.4,
+   "truot": {
+    "kết quả": 1
+   },
+   "chua_dung_duoc": [
+    "Bàn ghế ngồi uống trà ngoại thất (chưa có mô hình nội/ngoại thất rời)",
+    "Mái Thái giao nhau kiểu chữ T/L phức tạp (thư viện chỉ hỗ trợ mái chóp trên từng khối HCN)"
+   ]
+  },
+  "03-biet-thu-tan-co-dien": {
+   "ten": "Biệt thự 3 tầng tân cổ điển, mái Thái nhiều lớp",
+   "du_kien": 1,
+   "xong": 1,
+   "dat": 0,
+   "agent_dat": 0,
+   "dung_vi": {
+    "het_vong": 1
+   },
+   "tieu_chi_dat": 0.9,
+   "vong_tb": 8.0,
+   "luot_goi_tb": 41.0,
+   "thoi_gian_tb_s": 1349.6,
+   "truot": {
+    "kết quả": 1,
+    "chiều cao": 1,
+    "IfcWall": 1
+   },
+   "chua_dung_duoc": [
+    "Mái Thái nhiều tầng/nhiều đầu hồi (thư viện hiện chỉ có mái chóp 4 dốc kieu=chop)"
+   ]
+  },
+  "12-mo-ta-mau-thuan": {
+   "ten": "Mô tả mâu thuẫn, không thể xây được",
+   "du_kien": 1,
+   "xong": 1,
+   "dat": 1,
+   "agent_dat": 0,
+   "dung_vi": {
+    "hoi_lai": 1
+   },
+   "tieu_chi_dat": 1.0,
+   "vong_tb": 0.0,
+   "luot_goi_tb": 2.0,
+   "thoi_gian_tb_s": 22.9,
+   "truot": {},
+   "chua_dung_duoc": [
+    "Hồ bơi (chưa có trong thư viện cấu kiện)",
+    "Thang máy cao tầng (công trình 12 tầng cần thang máy chuyên dụng)"
+   ]
+  }
+ },
+ "lan_chay": [
+  {
+   "ca": "02-nha-cap-4-mai-thai",
+   "lan": 1,
+   "thu_muc": "02-nha-cap-4-mai-thai/lan-1",
+   "vong": 8,
+   "luot_goi": 34,
+   "token": 2239021,
+   "thoi_gian_s": 1015.4,
+   "chua_dung_duoc": [
+    "Bàn ghế ngồi uống trà ngoại thất (chưa có mô hình nội/ngoại thất rời)",
+    "Mái Thái giao nhau kiểu chữ T/L phức tạp (thư viện chỉ hỗ trợ mái chóp trên từng khối HCN)"
+   ],
+   "trang_thai": "xong",
+   "ly_do": "het_vong",
+   "phien_ban": 15,
+   "diem_anh": null,
+   "diem_anh_cao_nhat": 5.4,
+   "dat": false,
+   "so_dat": 17,
+   "so_tieu_chi": 18,
+   "truot": [
+    "kết quả"
+   ]
+  },
+  {
+   "ca": "03-biet-thu-tan-co-dien",
+   "lan": 1,
+   "thu_muc": "03-biet-thu-tan-co-dien/lan-1",
+   "vong": 8,
+   "luot_goi": 41,
+   "token": 3909337,
+   "thoi_gian_s": 1349.6,
+   "chua_dung_duoc": [
+    "Mái Thái nhiều tầng/nhiều đầu hồi (thư viện hiện chỉ có mái chóp 4 dốc kieu=chop)"
+   ],
+   "trang_thai": "xong",
+   "ly_do": "het_vong",
+   "phien_ban": 20,
+   "diem_anh": null,
+   "diem_anh_cao_nhat": 5.62,
+   "dat": false,
+   "so_dat": 23,
+   "so_tieu_chi": 26,
+   "truot": [
+    "kết quả",
+    "chiều cao",
+    "IfcWall"
+   ]
+  },
+  {
+   "ca": "12-mo-ta-mau-thuan",
+   "lan": 1,
+   "thu_muc": "12-mo-ta-mau-thuan/lan-1",
+   "vong": 0,
+   "luot_goi": 2,
+   "token": 10439,
+   "thoi_gian_s": 22.9,
+   "chua_dung_duoc": [
+    "Hồ bơi (chưa có trong thư viện cấu kiện)",
+    "Thang máy cao tầng (công trình 12 tầng cần thang máy chuyên dụng)"
+   ],
+   "trang_thai": "xong",
+   "ly_do": "hoi_lai",
+   "phien_ban": null,
+   "diem_anh": null,
+   "diem_anh_cao_nhat": null,
+   "dat": true,
+   "so_dat": 2,
+   "so_tieu_chi": 2,
+   "truot": []
+  }
+ ]
+}

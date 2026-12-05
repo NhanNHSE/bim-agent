@@ -1,7 +1,7 @@
 # Kiến trúc bim-agent (bản xây lại)
 
 > Thiết kế sản phẩm đã duyệt: [docs/thiet-ke.md](docs/thiet-ke.md). File này ghi **cách dựng** phần mềm: công nghệ, thư mục, ranh giới giữa các phần, luồng dữ liệu. Cập nhật mỗi khi đổi một trong các mục đó.
-> Trạng thái: đợt 2 (kiểm tra và đầu ra, chưa dùng AI). Các phần của đợt sau ghi "(đợt N)".
+> Trạng thái: đợt 3 (agent Gemini và bộ chấm) đang làm. Các phần của đợt sau ghi "(đợt N)".
 
 ## 1. Công nghệ (phiên bản ghim)
 
@@ -16,7 +16,8 @@
 | Bảng chi phí | openpyxl 3.1.5 | `requirements.lock` | Excel có công thức |
 | Test, lint | pytest 9.2.0, ruff 0.17.6 | `requirements.lock` | |
 | Vật liệu có vân | Ảnh PBR CC0 (ambientCG) | `tools.json` | Tải vào `.tools/textures/`, có kiểm SHA-256 |
-| Web, hàng đợi, AI | (đợt 3–4) | | Chọn khi tới đợt đó |
+| AI (agent) | google-genai 3.7.0, model `gemini-3.8-flash`, gói miễn phí | `requirements.lock`, `bim_agent/ai/config.py` | Key trong `.env`; đổi model bằng `BIM_MODEL` |
+| Web, hàng đợi | (đợt 4) | | Chọn khi tới đợt đó |
 
 ## 2. Thư mục
 
@@ -35,11 +36,16 @@ bim_agent/
   drawings/    bản vẽ 2D: extract (lõi vẽ → nét theo mét), planes (chọn chỗ cắt), elements (phần tử dùng chung),
                plan_view (ghi chú mặt bằng), elevation_view (ghi chú mặt đứng, mặt cắt), sheet (dàn trang), pdf, dxf
   export.py    lệnh xuất trọn bộ và báo cáo bao-cao.md
+  ai/          lớp giao tiếp AI (đợt 3): kiểu tin nhắn chung (base.py), Gemini thật (gemini.py: giãn nhịp, thử lại,
+               hết lượt ngày), model giả theo kịch bản cho test (fake.py), đọc key và cài đặt (config.py)
+  agent/       agent (đợt 3): phiên làm việc trên đĩa (session.py), bộ công cụ (tools.py), lời dặn sinh từ schema
+               và thư viện (prompts.py), tự chấm ảnh so với ảnh mốc (cham_anh.py, anh_moc/), vòng lặp và 6 điều kiện dừng (loop.py)
+  eval/        bộ chấm (đợt 3): đo IFC và so với mong_doi (grader.py), chạy cả bộ và bảng điểm (runner.py)
   __main__.py  dòng lệnh: python -m bim_agent ...
 designs/       bản thiết kế viết tay (JSON), vd biet-thu-mau.json
 tests/         test nhanh (không cần Blender) và test đánh dấu `blender` (chậm)
 scripts/       cài môi trường, công cụ; kiểm tra ca thử
-eval/          12 ca "mô tả → mô hình" (đợt 3 chạy agent trên đó)
+eval/          12 ca "mô tả → mô hình" (cases.toml); ket-qua/<đợt chấm>/ bảng điểm (thư mục từng lần chạy gitignored)
 out/           kết quả sinh ra (gitignored)
 ```
 
@@ -52,6 +58,7 @@ design  ←  geometry  ←  structure  ←  library  ←  build  ←  render
 (chỉ dữ liệu)  (chỉ toán)   (khung BTCT)    (cấu kiện)   (lắp ráp, ghi IFC)  (Blender)
 
 build  ←  rules, quantities ← cost, drawings  ←  export
+ai  ←  agent (dùng design, build, rules, render)  ←  eval
 ```
 
 - `design` không biết gì về hình học hay IFC.
@@ -60,6 +67,8 @@ build  ←  rules, quantities ← cost, drawings  ←  export
 - `build` là nơi duy nhất ghi IFC. Mô hình trung gian (`build/model.py`) chỉ gồm dữ liệu thuần: cấu kiện, lớp IFC, vị trí, các khối hình học (đùn profile, lưới, bản sao). Nhờ vậy phần lớn được test mà không cần ghi file.
 - `render/scene.py` chạy **bên trong Blender** và chỉ đọc file IFC. Nó không import gì từ `bim_agent`, trừ bảng vật liệu dạng JSON.
 - `rules`, `quantities`, `drawings` chỉ đọc (bản thiết kế, mô hình đã lắp, file IFC); không sửa mô hình. Riêng `quantities.write_qto` ghi thêm bộ Qto vào file IFC (thay bộ cũ của chính nó nếu chạy lại).
+- `ai` không biết gì về nhà cửa: chỉ có tin nhắn, lời gọi công cụ, ảnh, JSON. `agent` chỉ gọi AI qua giao diện `Model`, nên mọi test của agent và bộ chấm chạy bằng model giả, không tốn lượt Gemini.
+- AI không bao giờ tự quyết là đạt: công cụ `hoan_tat` do code kiểm (0 lỗi, điểm ảnh ≥ 7 khi chấm so với ảnh mốc = 7), vòng lặp do code đếm. AI chỉ viết và sửa bản thiết kế qua công cụ; mỗi bản lưu thành phiên bản mới, không ghi đè.
 - Phần ghi chú và dàn trang (`elements`, `plan_view`, `elevation_view`, `sheet`) không biết định dạng file: chúng tạo các phần tử (nét, chữ, kích thước, cao độ) theo mét trên mặt phẳng nhìn; `pdf.py` và `dxf.py` vẽ lại cùng các phần tử đó. Chiều phụ thuộc: `elements` ← `plan_view`, `elevation_view` ← `sheet` ← `pdf`, `dxf`.
 
 ## 4. Luồng dữ liệu (đợt 1)
@@ -112,6 +121,39 @@ bản thiết kế ─► model.ifc ─► đo khối lượng (ifcopenshell.geo
 - Tỉ lệ chuẩn 1:100 (1:200, 1:500 khi không vừa); hai hình một tờ phải thu nhỏ thì tách mỗi hình một tờ. Khổ A3 ngang, khung tên dọc bên phải có câu "cần kiến trúc sư và kỹ sư có chứng chỉ kiểm tra".
 - DXF: mm thật 1:1 trong model space, mỗi tờ một hàng; lớp `CAT-<loại cấu kiện>`, `NHIN`, `TO-*` (hatch), `KICH-THUOC` (dimension thật), `CHU`, `CAO-DO`, `CUA-DI-MO`, `RANH-DAT`, `MAT-DAT`, `KY-HIEU`.
 
+### Agent (đợt 3)
+
+```
+lời mô tả ─► vòng lặp (loop.py) ─► Gemini (lời dặn + lịch sử + khai báo 8 công cụ)
+                 ▲                       │ gọi công cụ
+                 │                       ▼
+                 └── kết quả công cụ ◄── tools.py: ghi_yeu_cau, viet_thiet_ke / sua_thiet_ke (lưu vNNN.json),
+                                          dung_va_kiem_tra (IFC + bộ luật), render_va_cham (Blender + 1 lượt chấm ảnh),
+                                          xem_thiet_ke, hoi_lai, hoan_tat (code kiểm đạt)
+phiên: out/phien/<ngày-giờ>/  mo-ta.txt, vNNN.json, ifc/, xem/, nhat-ky.jsonl, state.json (lịch sử, vòng, lượt, kết thúc)
+```
+
+- Dừng khi: đạt, hỏi lại, bế tắc (cùng lỗi 3 vòng liền hoặc 3 lần liền không gọi công cụ), hết vòng (8) hoặc hết lượt (40), người dùng tạo file `dung`, ảnh không lên điểm (3 lần chấm liền không vượt mốc 0,3; đưa bản đạt luật có điểm cao nhất). Hết lượt ngày hoặc lỗi AI là **tạm dừng**: state.json đã lưu, `thiet-ke --tiep <phiên>` chạy tiếp từ đúng chỗ.
+- Gemini 3 đòi gửi lại `thought_signature` của lời gọi công cụ: lịch sử lưu nguyên `Content` (model_dump_json) để chạy tiếp vẫn hợp lệ. Chỉ giữ ảnh của lượt chấm mới nhất trong lịch sử cho đỡ token.
+- **Gói lịch sử:** chữ ký suy nghĩ chiếm phần lớn lịch sử (lần chạy thật đầu: ~60 nghìn token vào mỗi lượt gọi). Hết một vòng mà lịch sử dài quá 60 nghìn ký tự thì code thay cả lịch sử bằng một tin tóm tắt (lời mô tả, yêu cầu, số vòng, bản mới nhất đầy đủ, điểm ảnh các bản, kết quả công cụ vừa chạy, ảnh mới nhất). Tin của người dùng mở lượt mới nên chữ ký cũ không còn phải gửi.
+- **Ảnh mốc** `bim_agent/agent/anh_moc/biet-thu-mau.jpg`: ảnh xem trước của căn mẫu đã duyệt, gửi kèm mỗi lần chấm và quy ước là 7/10. Tạo lại bằng `python scripts/tao_anh_moc.py`.
+
+### Bộ chấm (đợt 3)
+
+```
+eval/cases.toml ─► mỗi ca × 3 lần: phiên agent ở eval/ket-qua/<đợt>/<ca>/lan-k/ ─► IFC bản cuối
+                   ─► grader.py: số tầng, chiều cao, hình bao, đếm lớp IFC, phòng, vật liệu ─► cham-ca.json
+                   ─► bang-diem.json, bang-diem.md (dựng lại từ các thư mục, chạy lại ra cùng kết quả)
+```
+
+- Tên đợt chấm = model + dấu vân tay của lời dặn, công cụ, tiêu chí ảnh, số vòng: đổi prompt là sang đợt mới để so sánh.
+- Thứ tự lần 1 mọi ca rồi lần 2, lần 3. Hết lượt ngày thì dừng cả bộ; chạy lại là bỏ qua lần đã xong, làm tiếp lần dở.
+- Kết quả chấm lưu kèm khoá (mong_doi, chuẩn, phiên bản máy chấm): đổi một trong số đó là tự chấm lại, không gọi AI.
+
+```bash
+.venv/Scripts/python -m bim_agent cham-ca [--ca 02,03,12] [--lan 3] [--khong-render]
+```
+
 ## 5. Quy ước hình học
 
 - Đơn vị **mét** ở mọi nơi: bản thiết kế, mô hình trung gian, IFC (`IfcSIUnit` LENGTHUNIT không tiền tố).
@@ -150,4 +192,6 @@ bản thiết kế ─► model.ifc ─► đo khối lượng (ifcopenshell.geo
 - Profile đặt trên mặt phẳng XZ để khoét qua tường: trục đùn phải là (0, −1, 0) thì trục Y cục bộ mới hướng lên.
 - ifcopenshell.draw 0.9.0.post1: `cells=True` văng lỗi (tắt, tự tô vùng cắt bằng shapely); `door_arcs` không vẽ gì với cửa của dự án (tự vẽ); không có `addDrawing` trong Python nên mặt cắt tự chọn phải đặt bằng IfcAnnotation `DRAWING`, và **nhiều camera trong một lượt làm mất cấu kiện**: cấu kiện nằm trước mặt phẳng của camera này cũng biến khỏi hình của camera kia. Mỗi camera một lượt.
 - Mặt bằng của lõi vẽ không có mặt đất: móng lộ ra quanh nhà. Bỏ IfcFooting khi vẽ.
+- google-genai: sai key trả **400** (`API_KEY_INVALID`), không phải 401/403. SDK mặc định không tự thử lại; thử lại do `ai/base.py` làm.
+- Đếm phòng theo từ khoá trong tên: "WC phòng ngủ 1" chứa chữ "ngủ". Tiếng Việt đặt danh từ chính lên đầu nên máy chấm tính mỗi phòng cho từ khoá xuất hiện sớm nhất.
 - Các bẫy của bản cũ: [docs/legacy-v1.md](docs/legacy-v1.md) mục 5.

@@ -1,0 +1,237 @@
+"""Bộ công cụ của agent và phiên làm việc: lưu phiên bản (không ghi đè), sửa theo id, dựng và kiểm tra,
+render và chấm ảnh, hỏi lại, hoàn tất do code quyết định. Không gọi Gemini, không chạy Blender (render giả).
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from pathlib import Path
+
+import pytest
+
+from bim_agent.agent.cham_anh import ANH_MOC
+from bim_agent.agent.session import Session
+from bim_agent.agent.tools import Toolbox
+from bim_agent.ai import ToolCall
+from bim_agent.ai.fake import ScriptedModel
+
+HOUSE = {
+    "khuon": "ban-thiet-ke/1", "ten": "nha-thu", "tieu_de": "Nhà thử", "khu_dat": {"rong_m": 12, "dai_m": 14},
+    "tang": [{"id": "T1", "ten": "Tầng 1", "cao_m": 3.3}],
+    "khoi": [{"id": "A", "hcn": {"x": 2, "y": 2, "rong": 8, "sau": 6}, "tu_tang": "T1", "den_tang": "T1"}],
+    "phong": [
+        {"id": "P1", "ten": "Phòng khách", "tang": "T1", "loai": "khach",
+         "hcn": {"x": 2, "y": 2, "rong": 4.5, "sau": 6}},
+        {"id": "P2", "ten": "Phòng ngủ", "tang": "T1", "loai": "ngu", "hcn": {"x": 6.5, "y": 2, "rong": 3.5, "sau": 6}},
+    ],
+    "cua": [
+        {"id": "D1", "loai": "cua_di", "mau": "go", "phong": "P1", "canh": "truoc", "rong_m": 1.6, "cao_m": 2.4},
+        {"id": "D2", "loai": "cua_di", "mau": "go", "phong": "P2", "canh": "trai", "cach_m": 1.0, "rong_m": 0.9,
+         "cao_m": 2.2},
+        {"id": "W1", "loai": "cua_so", "mau": "chu_nhat", "phong": "P2", "canh": "sau", "rong_m": 1.2, "cao_m": 1.4},
+        {"id": "W2", "loai": "cua_so", "mau": "chu_nhat", "phong": "P1", "canh": "trai", "rong_m": 1.2, "cao_m": 1.4},
+    ],
+    "mai": [{"id": "M1", "hcn": {"x": 2, "y": 2, "rong": 8, "sau": 6}, "tren_tang": "T1", "doc_deg": 30}],
+}
+
+
+def fake_render(ifc: Path, out_dir: Path) -> Path:
+    out_dir.mkdir(parents=True, exist_ok=True)
+    p = out_dir / "phoi_canh.png"
+    p.write_bytes(b"\x89PNG anh gia " + ifc.name.encode())
+    return p
+
+
+def score(diem: float):
+    return {"tieu_chi": [{"ten": "hình khối", "diem": diem, "nhan_xet": "ổn"}], "diem_chung": diem,
+            "can_sua": [] if diem >= 7 else ["mái quá phẳng"]}
+
+
+@pytest.fixture
+def box(tmp_path):
+    s = Session.create(tmp_path / "phien", "Nhà một tầng hai phòng, mái dốc.")
+    model = ScriptedModel([], json_replies=[score(8.0), score(5.0), score(8.5)])
+    return Toolbox(s, model, render=fake_render)
+
+
+def call(box: Toolbox, name: str, **args) -> dict:
+    return box.run(ToolCall(name, args, "c")).content
+
+
+# ───────────────────────── phiên làm việc ─────────────────────────
+
+
+def test_session_versions_never_overwrite(tmp_path):
+    s = Session.create(tmp_path / "phien", "mô tả")
+    assert re.fullmatch(r"\d{8}-\d{6}(-\d+)?", s.dir.name)
+    assert (s.dir / "mo-ta.txt").read_text(encoding="utf-8") == "mô tả"
+    assert s.latest is None
+    assert s.save_version(HOUSE) == 1 and s.save_version(HOUSE) == 2
+    assert sorted(p.name for p in s.dir.glob("v*.json")) == ["v001.json", "v002.json"]
+    assert s.version(1) == HOUSE and s.latest == 2
+    s.data["thu"] = 1
+    s.log("viet_thiet_ke", {"a": 1}, {"ok": True})
+    s.save()
+    again = Session.open(s.dir)
+    assert again.latest == 2 and again.data["thu"] == 1 and again.mo_ta == "mô tả"
+    assert again.save_version(HOUSE) == 3  # mở lại vẫn ghi tiếp, không đè
+    lines = (s.dir / "nhat-ky.jsonl").read_text(encoding="utf-8").splitlines()
+    assert json.loads(lines[0])["cong_cu"] == "viet_thiet_ke"
+    # hai phiên tạo cùng một giây không đè nhau
+    assert Session.create(tmp_path / "phien", "x").dir != Session.create(tmp_path / "phien", "y").dir
+
+
+# ───────────────────────── viết, sửa, xem ─────────────────────────
+
+
+def test_specs_are_plain_object_schemas(box):
+    names = [t.name for t in box.specs()]
+    assert names == ["ghi_yeu_cau", "viet_thiet_ke", "sua_thiet_ke", "xem_thiet_ke", "dung_va_kiem_tra",
+                     "render_va_cham", "hoi_lai", "hoan_tat"]
+    for t in box.specs():
+        assert t.parameters["type"] == "object" and t.description
+        assert "$ref" not in json.dumps(t.parameters)  # khuôn đối số đơn giản, model nào cũng đọc được
+
+
+def test_write_valid_design_saves_and_reports(box):
+    r = call(box, "viet_thiet_ke", ban_thiet_ke=HOUSE)
+    assert r["ok"] and r["phien_ban"] == 1
+    assert set(r["dem"]) == {"loi", "canh_bao", "goi_y"}
+    assert all(set(f) >= {"muc", "ma", "noi_dung"} for f in r["phat_hien"])
+    assert box.session.latest == 1
+
+
+def test_write_rejects_schema_errors_without_saving(box):
+    bad = json.loads(json.dumps(HOUSE))
+    bad["tang"][0]["cao_m"] = 12
+    bad["phong"][0]["loai"] = "ho_boi"
+    r = call(box, "viet_thiet_ke", ban_thiet_ke=bad)
+    assert not r["ok"] and box.session.latest is None
+    text = json.dumps(r["loi_khuon_mau"], ensure_ascii=False)
+    assert "tang.0.cao_m" in text and "phong.0.loai" in text
+
+
+def test_write_inconsistent_design_is_saved_with_errors(box):
+    bad = json.loads(json.dumps(HOUSE))
+    bad["cua"][0]["phong"] = "P9"  # cửa gắn vào phòng không có
+    r = call(box, "viet_thiet_ke", ban_thiet_ke=bad)
+    assert r["ok"] and r["phien_ban"] == 1 and r["dem"]["loi"] >= 1
+    assert any("P9" in f["noi_dung"] for f in r["phat_hien"])
+
+
+def test_edit_by_id_merges_adds_removes(box):
+    call(box, "viet_thiet_ke", ban_thiet_ke=HOUSE)
+    r = call(box, "sua_thiet_ke", thao_tac=[
+        {"lam": "sua", "muc": "phong", "id": "P2", "gia_tri": {"hcn": {"rong": 3.4}}},
+        {"lam": "sua", "muc": "cua", "id": "D2", "gia_tri": {"cach_m": None}},
+        {"lam": "them", "muc": "cua", "gia_tri": {"id": "W3", "loai": "cua_so", "mau": "vom", "phong": "P1",
+                                                   "canh": "sau", "rong_m": 1.0, "cao_m": 1.6}},
+        {"lam": "xoa", "muc": "cua", "id": "W2"},
+        {"lam": "sua", "muc": "khu_dat", "gia_tri": {"rong_m": 11.5}},
+        {"lam": "thay", "muc": "gia_dinh", "gia_tri": ["Nền cao 0,45 m."]},
+    ])
+    assert r["ok"] and r["phien_ban"] == 2
+    v1, v2 = box.session.version(1), box.session.version(2)
+    assert v1 == HOUSE  # bản cũ giữ nguyên
+    p2 = next(p for p in v2["phong"] if p["id"] == "P2")
+    assert p2["hcn"] == {"x": 6.5, "y": 2, "rong": 3.4, "sau": 6}
+    d2 = next(c for c in v2["cua"] if c["id"] == "D2")
+    assert "cach_m" not in d2
+    assert [c["id"] for c in v2["cua"]] == ["D1", "D2", "W1", "W3"]
+    assert v2["khu_dat"] == {"rong_m": 11.5, "dai_m": 14} and v2["gia_dinh"] == ["Nền cao 0,45 m."]
+
+
+@pytest.mark.parametrize("op, words", [
+    ({"lam": "sua", "muc": "phong", "id": "P9", "gia_tri": {"ten": "x"}}, "P9"),
+    ({"lam": "them", "muc": "phong", "gia_tri": {"id": "P1", "ten": "x"}}, "P1"),
+    ({"lam": "xoa", "muc": "mai_bang", "id": "M1"}, "mai_bang"),
+    ({"lam": "nhay", "muc": "phong", "id": "P1"}, "nhay"),
+])
+def test_bad_edit_changes_nothing(box, op, words):
+    call(box, "viet_thiet_ke", ban_thiet_ke=HOUSE)
+    r = call(box, "sua_thiet_ke", thao_tac=[{"lam": "thay", "muc": "tieu_de", "gia_tri": "Nhà mới"}, op])
+    assert not r["ok"] and words in json.dumps(r, ensure_ascii=False)
+    assert box.session.latest == 1  # cả lô thao tác bị bỏ, kể cả thao tác đúng đứng trước
+
+
+def test_edit_before_any_design(box):
+    r = call(box, "sua_thiet_ke", thao_tac=[{"lam": "thay", "muc": "tieu_de", "gia_tri": "x"}])
+    assert not r["ok"] and "viet_thiet_ke" in r["loi"]
+
+
+def test_view_design_section(box):
+    call(box, "viet_thiet_ke", ban_thiet_ke=HOUSE)
+    assert call(box, "xem_thiet_ke", muc="cua")["cua"] == HOUSE["cua"]
+    whole = call(box, "xem_thiet_ke")
+    assert whole["phien_ban"] == 1 and whole["ban_thiet_ke"] == HOUSE
+
+
+# ───────────────────────── dựng, render, hoàn tất ─────────────────────────
+
+
+def test_build_check_render_and_finish(box):
+    assert not call(box, "hoan_tat", tom_tat="xong")["dat"]  # chưa có gì
+    call(box, "viet_thiet_ke", ban_thiet_ke=HOUSE)
+    r = call(box, "render_va_cham")
+    assert not r["ok"] and "dung_va_kiem_tra" in r["loi"]  # phải dựng trước
+    done = call(box, "hoan_tat", tom_tat="xong")
+    assert not done["dat"] and any("dung_va_kiem_tra" in x for x in done["ly_do"])
+
+    k = call(box, "dung_va_kiem_tra")
+    assert k["ok"] and k["phien_ban"] == 1 and k["dem"]["loi"] == 0, k
+    assert (box.session.dir / "ifc" / "v001.ifc").exists()
+
+    res = box.run(ToolCall("render_va_cham", {}, "c"))
+    assert res.content["diem_chung"] == 8.0 and res.images and Path(res.images[0]).exists()
+    # lượt chấm riêng: ảnh mốc (căn mẫu người dùng đã duyệt = 7 điểm) trước, ảnh cần chấm sau (quyết định 24)
+    judge = box.model.requests[-1]
+    assert judge["images"] == [str(ANH_MOC), *res.images] and ANH_MOC.exists()
+    assert "ẢNH MỐC" in judge["system"] + judge["prompt"] and "7" in judge["prompt"]
+    assert call(box, "hoan_tat", tom_tat="Nhà một tầng hai phòng.")["dat"]
+    assert box.session.data["ket_thuc"]["ly_do"] == "dat"
+
+
+def test_finish_refuses_low_score_or_stale_check(box):
+    call(box, "viet_thiet_ke", ban_thiet_ke=HOUSE)
+    call(box, "dung_va_kiem_tra")
+    call(box, "render_va_cham")  # 8,0
+    call(box, "sua_thiet_ke", thao_tac=[{"lam": "thay", "muc": "tieu_de", "gia_tri": "Nhà thử 2"}])
+    r = call(box, "hoan_tat", tom_tat="xong")
+    assert not r["dat"] and any("v002" in x for x in r["ly_do"])  # bản mới chưa dựng, chưa chấm
+    call(box, "dung_va_kiem_tra")
+    call(box, "render_va_cham")  # 5,0 < ngưỡng
+    r = call(box, "hoan_tat", tom_tat="xong")
+    assert not r["dat"] and any("5" in x and "7" in x for x in r["ly_do"])
+    assert "ket_thuc" not in box.session.data
+
+
+def test_finish_without_render_when_disabled(tmp_path):
+    s = Session.create(tmp_path / "phien", "x")
+    b = Toolbox(s, ScriptedModel([]), render=None)
+    assert "render_va_cham" not in [t.name for t in b.specs()]
+    call(b, "viet_thiet_ke", ban_thiet_ke=HOUSE)
+    call(b, "dung_va_kiem_tra")
+    assert call(b, "hoan_tat", tom_tat="xong")["dat"]
+
+
+def test_ask_back_and_requirements_are_recorded(box):
+    r = call(box, "ghi_yeu_cau", yeu_cau=["2 phòng"], tu_quyet=["cao tầng 3,3 m"], chua_dung_duoc=["hồ bơi"])
+    assert r["ok"] and box.session.data["yeu_cau"]["chua_dung_duoc"] == ["hồ bơi"]
+    r = call(box, "hoi_lai", mau_thuan=[{"van_de": "Lô 15 m² không đủ 4 phòng ngủ", "cach_xu_ly": ["bớt phòng"]}])
+    assert r["ok"] and box.session.data["ket_thuc"]["ly_do"] == "hoi_lai"
+    assert box.session.data["ket_thuc"]["mau_thuan"][0]["van_de"].startswith("Lô 15")
+
+
+def test_unknown_tool_and_tool_crash_do_not_raise(box, monkeypatch):
+    assert "khong_co" in box.run(ToolCall("khong_co", {}, "c")).content["loi"]
+
+    def boom(*a, **k):
+        raise RuntimeError("hỏng bất ngờ")
+
+    call(box, "viet_thiet_ke", ban_thiet_ke=HOUSE)
+    monkeypatch.setattr("bim_agent.agent.tools.write_ifc", boom)
+    r = call(box, "dung_va_kiem_tra")
+    assert not r["ok"] and "hỏng bất ngờ" in r["loi"]
+    log = (box.session.dir / "nhat-ky.jsonl").read_text(encoding="utf-8")
+    assert "Traceback" in log  # chi tiết kỹ thuật vào nhật ký, agent chỉ thấy câu ngắn

@@ -14,13 +14,18 @@ from bim_agent.design.findings import Finding
 from bim_agent.design.schema import HCN, BanThietKe
 from bim_agent.geometry.plan import Grid, label_cells, rect_contains, rects_overlap, union_cells
 from bim_agent.library.components import DOOR_TEMPLATES, WINDOW_TEMPLATES
-from bim_agent.library.styles import available_styles, load_style
+from bim_agent.library.styles import load_style
 
 
 class DesignError(Exception):
     def __init__(self, findings: list[Finding]):
         self.findings = findings
         super().__init__("\n".join(str(f) for f in findings))
+
+
+def _vn(v: float) -> str:
+    """Số kiểu Việt Nam, tối đa 2 chữ số thập phân: 3.4 → '3,4'."""
+    return f"{round(v, 2):g}".replace(".", ",")
 
 
 def rect(h: HCN) -> tuple[float, float, float, float]:
@@ -90,7 +95,7 @@ def consistency(bt: BanThietKe) -> list[Finding]:
     try:
         style = load_style(bt.phong_cach.goi, bt.phong_cach.vat_lieu)
     except KeyError as e:
-        err("phong_cach", f"{e.args[0]} (có: {', '.join(available_styles())})")
+        err("phong_cach", e.args[0])
         style = None
 
     # phòng: thuộc tầng có thật, nằm trong khối của tầng, không chồng nhau, lát kín mặt bằng
@@ -131,8 +136,11 @@ def consistency(bt: BanThietKe) -> list[Finding]:
         edge_len = p.hcn.rong if c.canh in ("truoc", "sau") else p.hcn.sau
         centre = c.cach_m if c.cach_m is not None else edge_len / 2
         if centre - c.rong_m / 2 < 0.1 or centre + c.rong_m / 2 > edge_len - 0.1:
-            err("cua_ra_ngoai_canh", f"cửa {c.id} rộng {c.rong_m} m không nằm gọn trong cạnh {c.canh} "
-                f"({edge_len} m) của phòng {p.id}", c.id)
+            lo, hi = c.rong_m / 2 + 0.1, edge_len - c.rong_m / 2 - 0.1
+            fix = (f"cach_m phải từ {_vn(lo)} tới {_vn(hi)} m" if lo <= hi
+                   else f"cạnh quá ngắn cho cửa rộng {_vn(c.rong_m)} m, chọn cạnh khác hoặc cửa hẹp hơn")
+            err("cua_ra_ngoai_canh", f"cửa {c.id} rộng {_vn(c.rong_m)} m, tâm cách đầu cạnh {_vn(centre)} m, không "
+                f"nằm gọn trong cạnh {c.canh} dài {_vn(edge_len)} m của phòng {p.id}: {fix}", c.id)
         if p.tang in storeys and style is not None:
             h = next(t.cao_m for t in bt.tang if t.id == p.tang)
             if c.sill + c.cao_m > h - style.t_slab - 0.15:

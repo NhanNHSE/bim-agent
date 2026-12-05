@@ -31,6 +31,21 @@ python scripts/setup_env.py --relock  # sau khi sửa pyproject.toml: cài lại
 
 Gỡ: xoá thư mục `.venv/`.
 
+## Key Gemini (đợt 3)
+
+Agent gọi Gemini bằng key Google AI Studio, gói miễn phí (model mặc định `gemini-3.8-flash`).
+
+```bash
+cp .env.example .env                       # rồi dán key lấy ở https://aistudio.google.com/apikey vào GEMINI_API_KEY=
+.venv/Scripts/python -m bim_agent ai-thu   # thử key, model, mạng (tốn 1 lượt gọi)
+```
+
+- `.env` nằm trong `.gitignore`; key không bao giờ được in ra log.
+- Gói miễn phí giới hạn số lượt mỗi phút và mỗi ngày (xem số thật ở https://aistudio.google.com/rate-limit). Chương trình tự giãn nhịp
+  theo `GEMINI_RPM` (mặc định 5 lượt/phút); hết lượt trong ngày thì dừng, lưu trạng thái, chạy tiếp sau khi lượt được cấp lại.
+- Gói miễn phí: Google được dùng nội dung gửi lên để cải thiện sản phẩm. Chương trình chỉ gửi lời mô tả, bản thiết kế và ảnh xem trước.
+- Test gọi Gemini thật bị bỏ qua mặc định; chạy riêng bằng `BIM_GOI_GEMINI=1 .venv/Scripts/python -m pytest -m gemini`.
+
 ## Dựng và render căn biệt thự mẫu (đợt 1)
 
 ```bash
@@ -70,6 +85,19 @@ Mã thoát 1 khi bản thiết kế còn lỗi (vẫn xuất đủ file để xe
 ```bash
 python scripts/check_cases.py             # kiểm tra file ca thử (tên lớp IFC kiểm theo đúng schema)
 ```
+
+Bộ chấm agent (đợt 3) chạy agent trên các ca, đọc IFC sinh ra và so với `mong_doi` của từng ca:
+
+```bash
+.venv/Scripts/python -m bim_agent cham-ca                    # 12 ca × 3 lần, có render và chấm ảnh
+.venv/Scripts/python -m bim_agent cham-ca --ca 02,03,12 --lan 1 --khong-render   # thử nhanh, ít lượt gọi
+```
+
+- Kết quả ở `eval/ket-qua/<đợt chấm>/bang-diem.md` (đọc) và `bang-diem.json` (máy đọc). Tên đợt chấm mặc định là tên model
+  kèm dấu vân tay của lời dặn: đổi prompt hoặc model là sang đợt mới, giữ nguyên thì chạy lại là **làm tiếp**.
+- Gói miễn phí hết lượt trong ngày thì lệnh dừng (mã thoát 3) và in lệnh chạy tiếp; hôm sau chạy lại đúng lệnh đó,
+  lần nào đã xong thì bỏ qua. Lần chạy dở vì lỗi AI cũng được làm tiếp như vậy.
+- Thư mục từng lần chạy (bản thiết kế, IFC, ảnh, nhật ký) chỉ để trên máy; bảng điểm được giữ trong git để so sánh.
 
 ## Code cũ
 

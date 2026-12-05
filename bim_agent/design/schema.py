@@ -91,7 +91,7 @@ class Cua(_Model):
     loai: Literal["cua_so", "cua_di"]
     mau: str = Field(description="mẫu trong thư viện cấu kiện, vd 'vom', 'chu_nhat'")
     phong: Id
-    canh: Canh
+    canh: Canh = Field(description="BẮT BUỘC với mọi cửa: cạnh nào của phòng `phong` chứa cửa (truoc: phía đường)")
     cach_m: float | None = Field(
         default=None, description="từ đầu cạnh (x nhỏ hoặc y nhỏ) tới tâm cửa; bỏ trống là giữa cạnh"
     )

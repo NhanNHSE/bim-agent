@@ -52,12 +52,13 @@ def load_style(key: str, overrides: dict[str, str] | None = None) -> Style:
     roles = dict(d["vat_lieu"])
     for role, mat in (overrides or {}).items():
         if role not in roles:
-            raise KeyError(f"vai trò vật liệu '{role}' không có trong gói '{key}'")
+            raise KeyError(f"vai trò vật liệu '{role}' không có trong gói '{key}'; "
+                           f"các vai trò: {', '.join(sorted(roles))}")
         roles[role] = mat
     mats = load_materials()
     for role, mat in roles.items():
         if mat not in mats:
-            raise KeyError(f"vật liệu '{mat}' (vai trò '{role}') không có trong materials.json")
+            raise KeyError(f"vật liệu '{mat}' (vai trò '{role}') không có; các vật liệu: {', '.join(mats)}")
     return Style(
         key=key,
         ten=d["ten"],

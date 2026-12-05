@@ -5,6 +5,13 @@
     python -m bim_agent render <model.ifc> [--views ...]  # render ảnh + glTF bằng Blender chạy ngầm
     python -m bim_agent xuat <ban-thiet-ke.json> [--out] [--no-render] [--don-gia file.json]
                                                           # trọn bộ: IFC, kiểm tra, chi phí, bản vẽ, ảnh, báo cáo
+    python -m bim_agent ai-thu                            # thử key Gemini trong .env (tốn 1 lượt gọi)
+    python -m bim_agent thiet-ke "<mô tả>" [--khong-render] [--khong-xuat]
+                                                          # agent tự thiết kế, kiểm tra, sửa tới khi đạt rồi xuất
+    python -m bim_agent thiet-ke --tiep out/phien/<...>   # chạy tiếp phiên tạm dừng (hết lượt, lỗi mạng)
+    python -m bim_agent cham-ca [--ca 02,03] [--lan 3]    # bộ chấm: chạy agent trên các ca eval/cases.toml,
+                                                          # chấm IFC, bảng điểm eval/ket-qua/<đợt>/bang-diem.md;
+                                                          # chạy lại là làm tiếp (bỏ qua lần đã xong)
 """
 
 from __future__ import annotations
@@ -39,6 +46,23 @@ def main(argv: list[str] | None = None) -> int:
     x.add_argument("--no-render", action="store_true", help="bỏ bước render Blender (nhanh hơn)")
     x.add_argument("--don-gia", help="bảng đơn giá JSON (mặc định bim_agent/cost/don_gia_tphcm_2026.json)")
     x.add_argument("--samples", type=int, default=48)
+    sub.add_parser("ai-thu", help="thử key Gemini trong .env (tốn 1 lượt gọi)")
+    t = sub.add_parser("thiet-ke", help="agent tự thiết kế từ lời mô tả, kiểm tra, sửa tới khi đạt rồi xuất")
+    t.add_argument("mo_ta", nargs="?", help="lời mô tả công trình (hoặc dùng --file)")
+    t.add_argument("--file", help="đọc lời mô tả từ file văn bản")
+    t.add_argument("--tiep", help="thư mục phiên làm việc cần chạy tiếp")
+    t.add_argument("--out", help="thư mục chứa các phiên (mặc định out/phien)")
+    t.add_argument("--khong-render", action="store_true", help="không render và chấm ảnh (nhẹ máy, ít lượt gọi)")
+    t.add_argument("--khong-xuat", action="store_true", help="đạt rồi thì dừng, không xuất trọn bộ")
+    t.add_argument("--vong", type=int, default=8, help="số vòng tối đa (mặc định 8)")
+    c = sub.add_parser("cham-ca", help="bộ chấm: chạy agent trên các ca kiểm thử, chấm IFC, ghi bảng điểm")
+    c.add_argument("--ca", help="chỉ chạy các ca này, vd 02,03 (mặc định: tất cả)")
+    c.add_argument("--lan", type=int, default=3, help="số lần chạy mỗi ca (mặc định 3)")
+    c.add_argument("--ten", help="tên đợt chấm (mặc định: model + dấu vân tay prompt; cùng tên là chạy tiếp)")
+    c.add_argument("--khong-render", action="store_true", help="không render và chấm ảnh (nhẹ máy, ít lượt gọi)")
+    c.add_argument("--vong", type=int, default=8, help="số vòng tối đa mỗi lần (mặc định 8)")
+    c.add_argument("--file", help="file ca kiểm thử (mặc định eval/cases.toml)")
+    c.add_argument("--out", help="thư mục chứa các đợt chấm (mặc định eval/ket-qua)")
     a = ap.parse_args(argv)
 
     if a.cmd == "kiem":
@@ -47,6 +71,12 @@ def main(argv: list[str] | None = None) -> int:
         return cmd_build(a.design, a.out)
     if a.cmd == "xuat":
         return cmd_export(a.design, a.out, not a.no_render, a.don_gia, a.samples)
+    if a.cmd == "ai-thu":
+        return cmd_ai_check()
+    if a.cmd == "thiet-ke":
+        return cmd_design(a)
+    if a.cmd == "cham-ca":
+        return cmd_bench(a)
     return cmd_render(a.ifc, a.views, a.size, a.samples, not a.no_gltf)
 
 
@@ -136,6 +166,110 @@ def cmd_render(ifc: str, views: list[str] | None, size: str, samples: int, gltf:
         return 1
     for p in outputs:
         print(p)
+    return 0
+
+
+
+def cmd_ai_check() -> int:
+    """Gửi một câu hỏi rất ngắn để biết key, model và mạng đều dùng được."""
+    from bim_agent.ai import LoiAI, load_settings, make_model
+
+    s = load_settings()
+    print(f"Model: {s.model}; giãn nhịp {s.rpm:g} lượt/phút; key: {'có' if s.api_key else 'chưa có'}")
+    try:
+        m = make_model(s)
+        schema = {"type": "object", "required": ["so_tang", "loi_chao"],
+                  "properties": {"so_tang": {"type": "integer"}, "loi_chao": {"type": "string"}}}
+        r = m.ask_json("Trả lời ngắn gọn bằng tiếng Việt.",
+                       "Ngôi nhà ba tầng có mấy tầng? Kèm một câu chào ngắn.", schema)
+    except LoiAI as e:
+        print(f"Chưa gọi được Gemini: {e}")
+        return 1
+    print(f"Gemini trả lời: {r.get('loi_chao', '')} (số tầng: {r.get('so_tang')})")
+    print(f"Đã dùng {m.usage.calls} lượt, {m.usage.tokens_in} token vào, {m.usage.tokens_out} token ra.")
+    return 0 if r.get("so_tang") == 3 else 1
+
+
+def cmd_design(a: argparse.Namespace) -> int:
+    """Chạy agent. Mã thoát: 0 đạt, 1 dừng chưa đạt, 2 cần người dùng trả lời, 3 tạm dừng (chạy tiếp được)."""
+    from bim_agent import ai
+    from bim_agent.agent.loop import run_agent
+    from bim_agent.agent.session import Session
+    from bim_agent.agent.tools import Toolbox, render_preview
+
+    if a.tiep:
+        session = Session.open(Path(a.tiep))
+    else:
+        mo_ta = Path(a.file).read_text(encoding="utf-8") if a.file else (a.mo_ta or "")
+        if not mo_ta.strip():
+            print("Cần lời mô tả công trình: python -m bim_agent thiet-ke \"<mô tả>\" hoặc --file mo-ta.txt")
+            return 1
+        session = Session.create(Path(a.out) if a.out else ROOT / "out" / "phien", mo_ta.strip())
+    print(f"Phiên làm việc: {session.dir}")
+    try:
+        model = ai.make_model()
+    except ai.LoiAI as e:
+        print(e)
+        return 3
+    box = Toolbox(session, model, render=None if a.khong_render else render_preview)
+    r = run_agent(session, model, box, max_rounds=a.vong, log=lambda s: print(f"  {s}"))
+    print(r.thong_diep)
+    print(f"Đã dùng {r.usage.calls} lượt gọi AI ở lần chạy này ({r.usage.tokens_in + r.usage.tokens_out} token).")
+    if not r.xong:
+        print(f"Chạy tiếp: python -m bim_agent thiet-ke --tiep {session.dir}")
+        return 3
+    if r.ly_do == "hoi_lai":
+        print("Sửa lời mô tả theo một trong các cách trên rồi chạy lại.")
+        return 2
+    if r.ly_do != "dat":
+        if r.phien_ban:
+            which = "tốt nhất" if r.ly_do == "anh_chua_dat" else "mới nhất"
+            print(f"Xem hoặc xuất bản {which}: python -m bim_agent xuat {session.dir / f'v{r.phien_ban:03d}.json'}")
+        return 1
+    if not a.khong_xuat:
+        from bim_agent.export import export
+
+        design = session.dir / f"v{r.phien_ban:03d}.json"
+        k = export(design, session.dir / "xuat", render=not a.khong_render, log=lambda s: print(f"  {s}"))
+        print(f"Đã xuất trọn bộ: {k.out / 'bao-cao.md'}")
+    return 0
+
+
+def cmd_bench(a: argparse.Namespace) -> int:
+    """Bộ chấm. Mã thoát: 0 đã chạy xong mọi lần, 1 sai đối số, 3 còn lần dở (hết lượt, lỗi AI): chạy lại để tiếp."""
+    from bim_agent import ai
+    from bim_agent.agent.tools import render_preview
+    from bim_agent.eval.grader import CASES, chon_ca, load_cases
+    from bim_agent.eval.runner import ROOT_OUT, chay_bo_cham, ten_dot
+
+    try:
+        cases = chon_ca(load_cases(Path(a.file) if a.file else CASES), a.ca)
+    except (ValueError, OSError, KeyError) as e:
+        print(f"Không chọn được ca: {e}")
+        return 1
+    try:
+        model = ai.make_model()
+    except ai.LoiAI as e:
+        print(e)
+        return 3
+    render = None if a.khong_render else render_preview
+    ten = a.ten or ten_dot(model.name, render is not None, a.vong)
+    out = Path(a.out) if a.out else ROOT_OUT
+    print(f"Đợt chấm {ten}: {len(cases)} ca × {a.lan} lần, kết quả ở {out / ten}")
+    r = chay_bo_cham(cases, model, out / ten, lan=a.lan, render=render, max_rounds=a.vong, log=print)
+    t = r.bang["tong"]
+    print(f"Đã chạy xong {t['xong']}/{t['du_kien']} lần, máy chấm đạt {t['dat']}/{t['xong']}, "
+          f"{t['luot_goi']} lượt gọi AI. Bảng điểm: {r.out / 'bang-diem.md'}")
+    if r.tam_dung:
+        print("Hết lượt gọi Gemini trong ngày; trạng thái đã lưu." if r.het_luot
+              else "Có lần chạy bị lỗi AI; trạng thái đã lưu.")
+        again = [f"--ten {ten}", f"--lan {a.lan}", f"--vong {a.vong}"]
+        again += [f"--ca {a.ca}"] if a.ca else []
+        again += ["--khong-render"] if a.khong_render else []
+        again += [f"--file {a.file}"] if a.file else []
+        again += [f"--out {a.out}"] if a.out else []
+        print(f"Chạy tiếp: python -m bim_agent cham-ca {' '.join(again)}")
+        return 3
     return 0
 
 

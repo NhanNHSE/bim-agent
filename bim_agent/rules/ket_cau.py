@@ -22,8 +22,10 @@ def beam_spans(ctx: Context):
         if b.level == "mong":
             continue
         if b.span > BEAM_SPAN_ERR:
-            yield loi(f"dầm {b.id} nhịp {_m(b.span)}, quá lớn cho khung BTCT nhà ở; cần thêm cột hoặc tường chịu lực "
-                      "ở giữa", b.id)
+            yield loi(f"dầm {b.id} nhịp {_m(b.span)}, quá {_m(BEAM_SPAN_ERR)} cho khung BTCT nhà ở. Cột chỉ tự sinh ở "
+                      "4 góc mỗi khối và dọc cạnh dài của khối (cách nhau ≤ 4,5 m), cạnh ngắn không có cột giữa; thêm "
+                      "tường không thêm cột. Cách sửa: cạnh ngắn mỗi khối không quá 8 m; nhà sâu hoặc rộng hơn thì "
+                      "ghép từ nhiều khối kề nhau và đặt tường ngăn dọc chỗ hai khối giáp nhau", b.id)
         elif b.span > BEAM_SPAN_WARN:
             yield canh_bao(f"dầm {b.id} nhịp {_m(b.span)} (cao sơ bộ {round(b.depth * 1000)} mm): nhịp lớn, cần kỹ sư "
                            "tính kỹ", b.id)
