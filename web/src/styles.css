@@ -25,10 +25,21 @@
   background: var(--nen);
   font-size: 16px;
   line-height: 1.5;
+  text-wrap: pretty; /* không để một chữ rơi một mình xuống dòng cuối */
 }
 
 * {
   box-sizing: border-box;
+}
+
+::selection {
+  background: #cddcf5;
+  color: var(--chu);
+}
+
+input,
+textarea {
+  caret-color: var(--nhan);
 }
 
 body {
@@ -58,6 +69,12 @@ h2,
 h3,
 p {
   margin: 0;
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
 }
 
 /* ── Đầu trang ── */
@@ -167,7 +184,7 @@ p {
 .nut-vien-tron {
   border-radius: 999px;
   font-size: 14px;
-  padding: 0 14px;
+  padding: 6px 14px;
 }
 
 .nhan {
@@ -243,7 +260,7 @@ p {
   font-size: 17px;
   line-height: 1.55;
   color: var(--chu-phu);
-  max-width: 720px;
+  max-width: 38em; /* khoảng 75 ký tự mỗi dòng */
 }
 
 .o-mo-ta {
@@ -348,7 +365,7 @@ p {
   gap: 8px;
 }
 
-.buoc .so {
+.so-buoc {
   font-size: 13px;
   font-weight: 700;
   color: var(--nhan);
@@ -2053,7 +2070,7 @@ button.mo-nut:hover {
   gap: 2px;
 }
 
-.cot-ten h1 {
+.cot-ten h2 {
   font-size: 18px;
   font-weight: 700;
   line-height: 1.3;

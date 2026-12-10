@@ -628,7 +628,7 @@ function SuaMuc({
     <section className="the khoi sua-muc" aria-labelledby="ten-muc">
       <div className="dau-sua">
         <div className="cot-ten">
-          <h1 id="ten-muc">{ten}</h1>
+          <h2 id="ten-muc">{ten}</h2>
           {phu && <span className="chu-phu nho">{phu}</span>}
         </div>
         {json && (

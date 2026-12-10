@@ -31,7 +31,8 @@ from bim_agent.ai.base import (
 )
 from bim_agent.ai.config import Settings
 
-TIMEOUT_MS = 180_000
+# Thời hạn mỗi lượt gọi (gửi cả lên máy chủ). Bản thiết kế 2 tầng ~20 phòng mất hơn 3 phút để viết (2026-12-10).
+TIMEOUT_MS = 600_000
 MIME = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp"}
 
 
@@ -45,7 +46,9 @@ def classify(e: Exception) -> Failure | None:
                 return Failure("het_luot_ngay", None, msg)
             m = re.search(r'"retryDelay":\s*"(\d+(?:\.\d+)?)s"', detail)
             return Failure("tam_thoi", float(m.group(1)) if m else None, msg)
-        if e.code in (408, 500, 502, 503, 504):
+        if e.code in (408, 504):
+            return Failure("qua_gio", None, msg)
+        if e.code in (500, 502, 503):
             return Failure("tam_thoi", None, msg)
         if e.code in (401, 403) or "API_KEY_INVALID" in detail or "API key not valid" in detail:
             return Failure("loi", None, f"Key Gemini không hợp lệ hoặc không có quyền ({e.code}); kiểm tra "
@@ -53,8 +56,10 @@ def classify(e: Exception) -> Failure | None:
         if e.code == 404:
             return Failure("loi", None, f"Không có model này ({msg}); đổi BIM_MODEL trong .env.")
         return Failure("loi", None, f"Gemini từ chối yêu cầu ({e.code}): {msg}")
-    if isinstance(e, (ConnectionError, TimeoutError)) or type(e).__module__.split(".")[0] in ("httpx", "httpx2",
-                                                                                            "httpcore", "httpcore2"):
+    if isinstance(e, TimeoutError) or "Timeout" in type(e).__name__:
+        return Failure("qua_gio", None, str(e))
+    if isinstance(e, ConnectionError) or type(e).__module__.split(".")[0] in ("httpx", "httpx2",
+                                                                            "httpcore", "httpcore2"):
         return Failure("tam_thoi", None, str(e))
     return None
 
@@ -97,7 +102,7 @@ class GeminiModel:
             self._pacer.wait()
             return self._client.models.generate_content(model=self.name, contents=contents, config=config)
 
-        r = call_with_retry(once, classify, self._sleep)
+        r = call_with_retry(once, classify, self._sleep, deadline_min=TIMEOUT_MS // 60_000)
         um = r.usage_metadata
         if um is None:
             self.usage.add(0, 0)

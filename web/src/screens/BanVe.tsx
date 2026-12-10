@@ -86,7 +86,7 @@ function XemTo({ to }: { to: ToBanVe }) {
 
   const phongTo = muc > 0;
   return (
-    <section className="xem-to" aria-label={`Tờ ${to.so} · ${to.ten}`}>
+    <main className="xem-to" aria-label={`Tờ ${to.so} · ${to.ten}`}>
       <div
         ref={khung}
         className={`khung-to${phongTo ? " dang-phong" : ""}${dangKeo ? " dang-keo" : ""}`}
@@ -132,7 +132,7 @@ function XemTo({ to }: { to: ToBanVe }) {
           +
         </button>
       </div>
-    </section>
+    </main>
   );
 }
 

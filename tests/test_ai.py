@@ -86,8 +86,8 @@ def _failing(results: list):
     return fn, calls
 
 
-def _api_error(code: int, details: dict | None = None) -> errors.APIError:
-    body = {"error": {"code": code, "message": "m", "status": "S", **({"details": [details]} if details else {})}}
+def _api_error(code: int, details: dict | None = None, message: str = "m") -> errors.APIError:
+    body = {"error": {"code": code, "message": message, "status": "S", **({"details": [details]} if details else {})}}
     return (errors.ClientError if code < 500 else errors.ServerError)(code, body)
 
 
@@ -138,6 +138,30 @@ def test_transient_errors_give_up_after_attempts():
     with pytest.raises(LoiAI, match="5 lần"):
         call_with_retry(fn, classify, c.sleep, attempts=5)
     assert calls["n"] == 5 and c.slept == [2.0, 4.0, 8.0, 16.0]
+
+
+DEADLINE = "Deadline expired before operation could complete."
+
+
+def test_deadline_is_retried_only_once():
+    """Quá giờ (bản thiết kế lớn viết lâu): gửi lại y nguyên 5 lần chỉ phí 50 phút; thử lại đúng một lần rồi báo rõ."""
+    c = Clock()
+    fn, calls = _failing([_api_error(504, message=DEADLINE), "ok"])
+    assert call_with_retry(fn, classify, c.sleep) == "ok"
+    assert calls["n"] == 2
+    fn, calls = _failing([_api_error(504, message=DEADLINE)] * 5)
+    with pytest.raises(LoiAI, match="quá .* phút") as e:
+        call_with_retry(fn, classify, c.sleep)
+    assert calls["n"] == 2 and "Chạy tiếp" in str(e.value)
+    # hết giờ chờ phía mình (httpx) cũng là quá giờ
+    assert classify(TimeoutError("read timeout")).kind == "qua_gio"
+    assert classify(_api_error(504, message=DEADLINE)).kind == "qua_gio"
+
+
+def test_request_deadline_is_long_enough_for_large_designs():
+    """Gemini viết bản thiết kế 2 tầng ~20 phòng mất hơn 3 phút (2026-12-10); thời hạn mỗi lượt gọi phải đủ dài."""
+    from bim_agent.ai import gemini
+    assert gemini.TIMEOUT_MS >= 600_000
 
 
 def test_network_error_is_transient():

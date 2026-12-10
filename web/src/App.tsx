@@ -27,7 +27,7 @@ export function DauTrang({ path, duAn }: { path: string; duAn?: DuAnDauTrang }) 
           <span aria-hidden="true" className="gach">
             /
           </span>
-          <span className="ten-du-an">{duAn.tieuDe}</span>
+          <h1 className="ten-du-an">{duAn.tieuDe}</h1>
           {duAn.nhan && <span className={`nhan nhan-${duAn.kieu ?? "trung"}`}>{duAn.nhan}</span>}
           <div className="gian" />
           {duAn.phai ?? <span className="ghi-chu">Tiến độ được lưu sau mỗi bước</span>}

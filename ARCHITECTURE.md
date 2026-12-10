@@ -210,5 +210,6 @@ eval/cases.toml ─► mỗi ca × 3 lần: phiên agent ở eval/ket-qua/<đợ
 - ifcopenshell.draw 0.9.0.post1: `cells=True` văng lỗi (tắt, tự tô vùng cắt bằng shapely); `door_arcs` không vẽ gì với cửa của dự án (tự vẽ); không có `addDrawing` trong Python nên mặt cắt tự chọn phải đặt bằng IfcAnnotation `DRAWING`, và **nhiều camera trong một lượt làm mất cấu kiện**: cấu kiện nằm trước mặt phẳng của camera này cũng biến khỏi hình của camera kia. Mỗi camera một lượt.
 - Mặt bằng của lõi vẽ không có mặt đất: móng lộ ra quanh nhà. Bỏ IfcFooting khi vẽ.
 - google-genai: sai key trả **400** (`API_KEY_INVALID`), không phải 401/403. SDK mặc định không tự thử lại; thử lại do `ai/base.py` làm.
+- google-genai: `HttpOptions.timeout` được gửi lên máy chủ thành header `X-Server-Timeout`; quá hạn thì Gemini trả **504** "Deadline expired". Bản thiết kế lớn (2 tầng ~20 phòng) viết mất hơn 3 phút, nên thời hạn mỗi lượt là 10 phút và quá giờ chỉ gọi lại 1 lần (gửi lại y nguyên thường lại quá giờ).
 - Đếm phòng theo từ khoá trong tên: "WC phòng ngủ 1" chứa chữ "ngủ". Tiếng Việt đặt danh từ chính lên đầu nên máy chấm tính mỗi phòng cho từ khoá xuất hiện sớm nhất.
 - Các bẫy của bản cũ: [docs/legacy-v1.md](docs/legacy-v1.md) mục 5.

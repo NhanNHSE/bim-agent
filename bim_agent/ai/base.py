@@ -130,21 +130,28 @@ class Pacer:
 
 @dataclass(frozen=True)
 class Failure:
-    """Cách xử lý một lỗi: tam_thoi (chờ rồi thử lại), het_luot_ngay (dừng hẳn), loi (báo lỗi, không thử lại)."""
+    """Cách xử lý một lỗi: tam_thoi (chờ rồi thử lại), qua_gio (lượt gọi quá thời hạn: thử lại một lần),
+    het_luot_ngay (dừng hẳn), loi (báo lỗi, không thử lại)."""
 
-    kind: Literal["tam_thoi", "het_luot_ngay", "loi"]
+    kind: Literal["tam_thoi", "qua_gio", "het_luot_ngay", "loi"]
     delay: float | None  # giây phải chờ do máy chủ yêu cầu
     message: str
 
 
+QUA_GIO = ("Gemini trả lời quá {phut} phút {lan} lần liền (bản thiết kế lớn viết lâu). Trạng thái đã lưu; bấm "
+           "Chạy tiếp để thử lại, hoặc rút gọn mô tả.")
 HET_LUOT = ("Hết lượt gọi Gemini trong ngày (gói miễn phí). Trạng thái đã lưu; chạy tiếp được sau khi lượt được "
             "cấp lại lúc nửa đêm giờ Thái Bình Dương (khoảng 14–15 giờ chiều giờ Việt Nam).")
 
 
 def call_with_retry(fn: Callable[[], T], classify: Callable[[Exception], Failure | None],
                     sleep: Callable[[float], None], attempts: int = 5, base: float = 2.0,
-                    max_delay: float = 120.0) -> T:
-    """Gọi `fn`; lỗi tạm thời thì chờ tăng dần (2, 4, 8… giây, hoặc đúng thời gian máy chủ yêu cầu) rồi thử lại."""
+                    max_delay: float = 120.0, deadline_attempts: int = 2, deadline_min: int = 10) -> T:
+    """Gọi `fn`; lỗi tạm thời thì chờ tăng dần (2, 4, 8… giây, hoặc đúng thời gian máy chủ yêu cầu) rồi thử lại.
+
+    Quá thời hạn thì chỉ gọi tới `deadline_attempts` lần: gửi lại y nguyên một câu trả lời quá dài thường lại
+    quá giờ, mỗi lần mất cả thời hạn (`deadline_min` phút) và vẫn tốn lượt gọi."""
+    timeouts = 0
     for i in range(attempts):
         try:
             return fn()
@@ -156,6 +163,10 @@ def call_with_retry(fn: Callable[[], T], classify: Callable[[Exception], Failure
                 raise HetLuot(HET_LUOT) from e
             if f.kind == "loi":
                 raise LoiAI(f.message) from e
+            if f.kind == "qua_gio":
+                timeouts += 1
+                if timeouts >= deadline_attempts:
+                    raise LoiAI(QUA_GIO.format(phut=deadline_min, lan=timeouts)) from e
             if i == attempts - 1:
                 raise LoiAI(f"Gemini lỗi tạm thời {attempts} lần liền: {f.message}") from e
             sleep(min(max_delay, f.delay if f.delay is not None else base * 2**i))

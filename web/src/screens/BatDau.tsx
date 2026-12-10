@@ -166,7 +166,7 @@ export default function BatDau() {
         <ol className="danh-sach-buoc luoi-3">
           {BUOC.map(([tieuDe, ta], i) => (
             <li key={tieuDe} className="the buoc">
-              <span className="so">BƯỚC {i + 1}</span>
+              <span className="so-buoc">BƯỚC {i + 1}</span>
               <span className="tieu-de">{tieuDe}</span>
               <span className="ta">{ta}</span>
             </li>
