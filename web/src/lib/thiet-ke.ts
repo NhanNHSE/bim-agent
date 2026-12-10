@@ -269,7 +269,7 @@ export function docSo(s: string): number | null | undefined {
   return Number(t);
 }
 
-const voiDonVi = (x: number, dv?: string) => (dv ? `${so(x, 3)}${dv === "m" ? " " : ""}${dv}` : so(x, 3));
+const voiDonVi = (x: number, dv?: string) => (dv ? `${so(x, 3)}${dv === "°" ? "" : " "}${dv}` : so(x, 3));
 
 /** Lời báo khi số vượt giới hạn của khuôn mẫu, hoặc null nếu được. */
 export function kiemSo(v: number, f: Truong): string | null {

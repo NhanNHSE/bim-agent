@@ -161,6 +161,33 @@ def test_room_area():
     assert [f.muc for f in hits(d, "dien_tich_phong")] == ["goi_y"]
 
 
+def test_room_area_against_what_the_user_asked_for():
+    """Phòng ghi dt_yeu_cau_m2 (số người dùng nêu) được so với diện tích lọt lòng, lệch quá 15 % thì báo."""
+    d = nha()  # P2-ngu: hcn 6 × 5, lọt lòng ≈ 26,3 m²; P1-bep lọt lòng ≈ 13,7 m²
+    assert hits(d, "dien_tich_yeu_cau") == []  # không ghi yêu cầu thì không so
+    room_of = {p["id"]: p for p in d["phong"]}
+    room_of["P2-ngu"]["dt_yeu_cau_m2"] = 28  # thiếu 6 %: trong mức cho phép
+    room_of["P1-bep"]["dt_yeu_cau_m2"] = 12  # thừa 14 %: trong mức cho phép
+    assert hits(d, "dien_tich_yeu_cau") == []
+    room_of["P2-ngu"]["dt_yeu_cau_m2"] = 35  # thiếu 25 %
+    room_of["P1-bep"]["dt_yeu_cau_m2"] = 10  # thừa 37 %
+    found = {f.doi_tuong[0]: f for f in hits(d, "dien_tich_yeu_cau")}
+    assert set(found) == {"P2-ngu", "P1-bep"}
+    short, extra = found["P2-ngu"], found["P1-bep"]
+    assert short.muc == "canh_bao" and short.nhom == "cong_nang" and short.nguon == "yeu_cau_nguoi_dung"
+    assert short.thong_diep == ("Phòng ngủ 1 (P2-ngu) rộng 26,3 m² lọt lòng, người dùng yêu cầu 35,0 m² "
+                              "(thiếu 25 %)")
+    assert extra.muc == "goi_y" and extra.thong_diep == (
+        "Bếp (P1-bep) rộng 13,7 m² lọt lòng, người dùng yêu cầu 10,0 m² (thừa 37 %); có thể nhường chỗ cho phòng "
+        "đang thiếu")
+    # phòng thông với phòng khác vẫn so riêng phần của nó (người dùng nêu từng phòng)
+    room_of["P1-khach"]["dt_yeu_cau_m2"] = 26
+    assert [f.doi_tuong for f in hits(d, "dien_tich_yeu_cau") if f.doi_tuong == ("P1-khach",)] == []
+    with pytest.raises(ValueError):
+        room_of["P1-khach"]["dt_yeu_cau_m2"] = 0
+        bt(d)
+
+
 def test_kitchen_and_dining_together():
     d = nha()
     set_room(d, "P1-bep", sau=3.4)  # 3,125 × 3,29 ≈ 10,3 m² < 12

@@ -128,6 +128,9 @@ hở. Ranh giới hai phòng thành tường ngăn, trừ khi hai phòng ghi nha
 - Mỗi phòng ở phải có cửa đi tới được từ cửa chính; phòng ngủ, phòng khách, bếp nên có cửa sổ ra ngoài.
 - Ban công, sảnh, hiên, sân thượng nằm ngoài khối nhà (hoặc trên mái bằng của khối thấp hơn với co_san = false).
 - Mái chóp đặt lên đỉnh tầng tren_tang của một khối (hcn của mái trùng hcn của khối).
+- Mô tả nêu diện tích phòng nào thì chép đúng số đó vào dt_yeu_cau_m2 của phòng đó, không tự đổi số này. Đó là \
+diện tích lọt lòng (trừ tường, như ghi trên bản vẽ), nên hcn phải rộng hơn khoảng 10–15 %. Bộ luật báo khi phòng lệch \
+quá 15 %; không đủ chỗ để đạt thì ghi lý do vào gia_dinh (vd tổng diện tích yêu cầu vượt mặt bằng tầng).
 - id ngắn, không dấu, không trùng trong cả bản thiết kế (vd T1, P1-khach, D1-chinh, W2-ngu1).
 - tieu_de, ten phòng, gia_dinh viết tiếng Việt có dấu. mo_ta: chép nguyên lời mô tả của người dùng.
 

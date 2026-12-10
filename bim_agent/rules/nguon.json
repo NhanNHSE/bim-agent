@@ -66,6 +66,14 @@
     "url": "",
     "xac_nhan": true
   },
+  "yeu_cau_nguoi_dung": {
+    "van_ban": "Lời mô tả của người dùng",
+    "dieu": "",
+    "trich": "Bản thiết kế theo đúng những con số người dùng nêu; chỗ không theo được phải nói rõ lý do.",
+    "url": "",
+    "xac_nhan": true,
+    "ghi_chu": "Diện tích người dùng nêu được hiểu là diện tích lọt lòng (như ghi trên bản vẽ); lệch quá 15 % thì báo."
+  },
   "ifc4": {
     "van_ban": "IFC4 ADD2 TC1 (ISO 16739-1:2018), buildingSMART",
     "dieu": "",

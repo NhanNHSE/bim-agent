@@ -15,6 +15,7 @@ MIN_AREA = {"ngu": 9.0, "khach": 13.0, "sinh_hoat": 13.0, "wc": 3.0, "kho": 3.0}
 BED_DOUBLE = 12.0
 KITCHEN_DINING = 12.0
 LIVING = ("khach", "sinh_hoat")
+REQUEST_TOLERANCE = 0.15  # lệch quá 15 % so với diện tích người dùng nêu thì báo
 
 # TCVN 13967:2024 mục 5.9 (chiều cao thông thủy tối thiểu, m)
 CLEAR_HEIGHT = {
@@ -67,6 +68,23 @@ def room_area(ctx: Context):
         if area < KITCHEN_DINING - 1e-6:
             yield loi(f"bếp và chỗ ăn ở {t.ten.lower()} cộng lại {_m2(area)}, nhỏ hơn mức tối thiểu "
                       f"{_m2(KITCHEN_DINING)}", *(p.id for p in group))
+
+
+@rule("dien_tich_yeu_cau", "cong_nang", "Diện tích phòng theo yêu cầu của người dùng", "yeu_cau_nguoi_dung")
+def requested_area(ctx: Context):
+    """So diện tích lọt lòng của từng phòng (riêng phòng đó) với số người dùng nêu.
+
+    Thiếu quá mức thì cảnh báo; thừa quá mức thì gợi ý (chỗ thừa có thể nhường cho phòng đang thiếu)."""
+    for p in ctx.bt.phong:
+        if p.dt_yeu_cau_m2 is None:
+            continue
+        area, want = ctx.clear_area(p), p.dt_yeu_cau_m2
+        off = (area - want) / want
+        head = f"{p.ten} ({p.id}) rộng {_m2(area)} lọt lòng, người dùng yêu cầu {_m2(want)}"
+        if off < -REQUEST_TOLERANCE - 1e-9:
+            yield canh_bao(f"{head} (thiếu {round(-off * 100)} %)", p.id)
+        elif off > REQUEST_TOLERANCE + 1e-9:
+            yield goi_y(f"{head} (thừa {round(off * 100)} %); có thể nhường chỗ cho phòng đang thiếu", p.id)
 
 
 @rule("cao_thong_thuy", "cong_nang", "Chiều cao thông thủy tối thiểu", "tcvn13967_5.9")

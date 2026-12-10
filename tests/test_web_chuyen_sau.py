@@ -40,6 +40,8 @@ def test_field_table_covers_every_schema_field_with_limits_from_the_schema():
     phong = {f["khoa"]: f for f in k["muc"]["phong"]["truong"]}
     assert dict(phong["loai"]["lua_chon"])["ngu"] == "Phòng ngủ" and phong["hcn.rong"]["lon_hon"] == 0
     assert phong["mo_thong"]["kieu"] == "nhieu" and phong["mo_thong"]["tham_chieu"] == "phong_cung_tang"
+    yc = phong["dt_yeu_cau_m2"]
+    assert yc["kieu"] == "so" and yc["don_vi"] == "m²" and yc["trong"] == "chưa nêu" and yc["lon_hon"] == 0
     pc = k["phong_cach"]
     assert ["tan_co_dien", "Tân cổ điển"] in pc["goi"]
     assert pc["vai_tro"]["tan_co_dien"]["mai"] == "ngoi_nau_do" and dict(pc["vat_lieu"])["kinh"] == "Kính trong"
@@ -83,6 +85,15 @@ def test_quick_check_reports_new_problems_and_blocks_rebuild_on_data_errors(tmp_
     # sửa lại về đúng thì hết vấn đề và bản nháp trùng bản gốc tự bỏ
     t = cs.sua_nhap(s.dir, [{"lam": "sua", "muc": "cua", "id": "D1", "gia_tri": {"rong_m": 1.6}}])
     assert t["nhap"] is None and not (s.dir / cs.NHAP).exists() and t["kiem_tra"]["moi"] == []
+
+
+def test_requested_area_is_editable_and_checked_at_once(tmp_path):
+    s = three_rounds(tmp_path)
+    t = cs.sua_nhap(s.dir, [{"lam": "sua", "muc": "phong", "id": "P2", "gia_tri": {"dt_yeu_cau_m2": 25}}])
+    assert t["nhap"]["thay_doi"] == ["Phòng ngủ (P2): diện tích yêu cầu chưa nêu → 25 m²"]
+    assert [(f["muc"], f["ma"], f["doi_tuong"]) for f in t["kiem_tra"]["moi"]] == [
+        ("canh_bao", "dien_tich_yeu_cau", ["P2"])]
+    assert t["kiem_tra"]["dung_duoc"] is True  # cảnh báo không chặn dựng lại
 
 
 def test_schema_errors_are_refused_field_by_field_in_vietnamese(tmp_path):

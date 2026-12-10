@@ -82,6 +82,11 @@ class Phong(_Model):
     loai: LoaiPhong
     hcn: HCN
     mo_thong: list[Id] = Field(default_factory=list, description="các phòng thông với phòng này, không có tường")
+    dt_yeu_cau_m2: float | None = Field(
+        default=None, gt=0, le=1000,
+        description="diện tích người dùng nêu cho phòng này (m², lọt lòng); chép đúng số trong mô tả, "
+                    "không nêu thì bỏ trống",
+    )
 
 
 class Cua(_Model):

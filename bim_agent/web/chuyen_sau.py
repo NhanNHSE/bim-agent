@@ -57,7 +57,8 @@ TRUONG: dict[str, list[tuple[str, str]]] = {
                 ("cot_san_m", "Cao độ sân so với sàn tầng 1")],
     "tang": [("ten", "Tên"), ("cao_m", "Chiều cao tầng")],
     "khoi": [*O_HCN, ("tu_tang", "Từ tầng"), ("den_tang", "Đến tầng")],
-    "phong": [("ten", "Tên"), ("loai", "Công năng"), *O_HCN, ("mo_thong", "Thông với (không có tường ngăn)")],
+    "phong": [("ten", "Tên"), ("loai", "Công năng"), *O_HCN, ("mo_thong", "Thông với (không có tường ngăn)"),
+              ("dt_yeu_cau_m2", "Diện tích yêu cầu")],
     "cua": [("mau", "Kiểu cửa"), ("canh", "Nằm ở cạnh"), ("cach_m", "Tâm cửa cách đầu cạnh"), ("rong_m", "Rộng"),
             ("cao_m", "Cao, kể cả vòm"), ("be_cua_m", "Bệ cửa cách sàn")],
     "cot": [("x", "Cách mép trái khu đất (x)"), ("y", "Cách mép đường (y)"), ("duong_kinh_m", "Đường kính")],
@@ -69,9 +70,9 @@ TRUONG: dict[str, list[tuple[str, str]]] = {
 NHAN_AN = {"id": "Mã", "tang": "Tầng", "loai": "Loại", "phong": "Phòng", "mau": "Mẫu", "kieu": "Kiểu",
            "tren_tang": "Trên tầng"}
 TRONG = {("cua", "cach_m"): "giữa cạnh", ("cua", "be_cua_m"): "mặc định (cửa sổ 0,9 m, cửa đi 0)",
-         ("ban_cong", "canh_lan_can"): "mọi cạnh không giáp nhà"}
+         ("ban_cong", "canh_lan_can"): "mọi cạnh không giáp nhà", ("phong", "dt_yeu_cau_m2"): "chưa nêu"}
 THAM_CHIEU = {("khoi", "tu_tang"): "tang", ("khoi", "den_tang"): "tang", ("phong", "mo_thong"): "phong_cung_tang"}
-BUOC = {"doc_deg": 1, "cot_san_m": 0.05}
+BUOC = {"doc_deg": 1, "cot_san_m": 0.05, "dt_yeu_cau_m2": 0.5}
 
 LOAI_PHONG = {"khach": "Phòng khách", "an": "Phòng ăn", "bep": "Bếp", "ngu": "Phòng ngủ", "wc": "WC",
               "thang": "Cầu thang", "sanh": "Sảnh", "hanh_lang": "Hành lang", "tho": "Phòng thờ", "giat": "Giặt phơi",
@@ -131,7 +132,8 @@ def _truong(muc: str, khoa: str, nhan: str) -> dict[str, Any]:
         return {"khoa": khoa, "nhan": nhan, "kieu": "so", "don_vi": "m", "buoc": 0.05, **_gioi_han(HCN, sub)}
     f: dict[str, Any] = {"khoa": khoa, "nhan": nhan, "kieu": _kieu(muc, name), **_gioi_han(model, name)}
     if f["kieu"] == "so":
-        f["don_vi"] = "°" if name.endswith("_deg") else "m" if name.endswith("_m") or name in ("x", "y") else ""
+        f["don_vi"] = ("°" if name.endswith("_deg") else "m²" if name.endswith("_m2")
+                       else "m" if name.endswith("_m") or name in ("x", "y") else "")
         f["buoc"] = BUOC.get(name, 0.05)
     if vals := _literal(model.model_fields[name].annotation):
         labels = LUA_CHON[name]
@@ -204,7 +206,7 @@ def _gia_tri(muc: str, khoa: str, v: Any, don_vi: str) -> str:
     if isinstance(v, bool):
         return "có" if v else "không"
     if isinstance(v, (int, float)):
-        return _so(v) + (" " if don_vi == "m" else "") + don_vi if don_vi else _so(v)
+        return _so(v) + ("" if don_vi == "°" else " ") + don_vi if don_vi else _so(v)
     if isinstance(v, list):
         labels = LUA_CHON.get(name, {})
         return ", ".join(labels.get(x, str(x)).lower() if labels else str(x) for x in v)

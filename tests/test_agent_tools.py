@@ -283,3 +283,11 @@ def test_unknown_tool_and_tool_crash_do_not_raise(box, monkeypatch):
     assert not r["ok"] and "hỏng bất ngờ" in r["loi"]
     log = (box.session.dir / "nhat-ky.jsonl").read_text(encoding="utf-8")
     assert "Traceback" in log  # chi tiết kỹ thuật vào nhật ký, agent chỉ thấy câu ngắn
+
+
+def test_prompt_asks_agent_to_copy_requested_room_areas():
+    from bim_agent.agent.prompts import system_prompt
+
+    p = system_prompt()
+    rule = next(line for line in p.splitlines() if "dt_yeu_cau_m2" in line and line.startswith("- "))
+    assert "lọt lòng" in rule and "không tự đổi" in rule and "gia_dinh" in rule
