@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
-// Màn 1 → 2 → 3 (kết quả: 3D, ảnh, báo cáo, tải về, sửa bằng lời, hoàn tác), và màn 1 → 6 (hỏi lại) → trả lời → 2,
+// Màn 1 → 2 → 3 (kết quả: 3D, ảnh, báo cáo, tải về) → 4 (bản vẽ, khối lượng, sửa đơn giá) → sửa bằng lời, hoàn tác;
+// và màn 1 → 6 (hỏi lại) → trả lời → 2,
 // trên máy chủ thật với model giả (e2e/kich-ban.json). Chụp màn hình để so bằng mắt với bản phác.
 
 function batLoiConsole(page: Page): string[] {
@@ -10,7 +11,7 @@ function batLoiConsole(page: Page): string[] {
   return loi;
 }
 
-test("mô tả → agent làm từng bước, tự sửa lỗi → kết quả: 3D, báo cáo, tải về, sửa bằng lời, hoàn tác", async ({
+test("mô tả → agent làm từng bước, tự sửa lỗi → kết quả: 3D, báo cáo, bản vẽ, chi phí, sửa bằng lời, hoàn tác", async ({
   page,
 }) => {
   test.setTimeout(240_000);
@@ -37,7 +38,8 @@ test("mô tả → agent làm từng bước, tự sửa lỗi → kết quả: 
   await expect(page.getByText(/· phiên bản 2$/)).toBeVisible();
   await expect(page.getByText("0 lỗi")).toBeVisible();
   await expect(page.getByRole("link", { name: "Dự án mới" })).toBeVisible();
-  await expect(page.getByRole("tab", { name: "3D" })).toHaveAttribute("aria-selected", "true");
+  const the3D = page.getByRole("link", { name: "3D", exact: true });
+  await expect(the3D).toHaveAttribute("aria-current", "page");
 
   // 3D: tải xong glb thì hiện nút góc nhìn; bấm vào giữa hình chọn được một cấu kiện
   await expect(page.getByRole("group", { name: "Góc nhìn" })).toBeVisible({ timeout: 30_000 });
@@ -57,7 +59,9 @@ test("mô tả → agent làm từng bước, tự sửa lỗi → kết quả: 
 
   // Báo cáo kiểm tra: các nhóm và bảng các vòng
   await page.getByRole("button", { name: "Xem agent đã làm gì qua từng vòng" }).click();
-  await expect(page.getByRole("tab", { name: "Báo cáo kiểm tra" })).toHaveAttribute("aria-selected", "true");
+  await expect(page).toHaveURL(/\/bao-cao#cac-vong$/);
+  await expect(page.getByRole("link", { name: "Báo cáo kiểm tra" })).toHaveAttribute("aria-current", "page");
+  await expect(page.locator("#cac-vong")).toBeFocused();
   await expect(page.getByRole("heading", { name: "Kết quả kiểm tra phiên bản 2" })).toBeVisible();
   for (const ten of ["Yêu cầu trong mô tả", "Công năng", "Quy chuẩn", "Kết cấu sơ bộ", "Hình ảnh tự chấm"])
     await expect(page.locator(".ten-kiem", { hasText: ten })).toBeVisible();
@@ -72,12 +76,92 @@ test("mô tả → agent làm từng bước, tự sửa lỗi → kết quả: 
   for (const href of links) expect((await page.request.get(href)).status(), href).toBe(200);
   await page.screenshot({ path: "e2e/anh/man-3-bao-cao.png", fullPage: true });
 
-  await page.getByRole("tab", { name: "Ảnh render" }).click();
+  await page.getByRole("link", { name: "Ảnh render" }).click();
   await expect(page.locator(".anh-lon img")).toBeVisible();
   await page.screenshot({ path: "e2e/anh/man-3-anh.png", fullPage: true });
 
+  // ── Màn 4: bản vẽ 2D ──
+  await page.getByRole("link", { name: "Bản vẽ 2D" }).click();
+  await expect(page).toHaveURL(/\/ban-ve$/);
+  const dsTo = page.getByRole("navigation", { name: "Danh sách tờ bản vẽ" }).getByRole("button");
+  expect(await dsTo.count()).toBeGreaterThanOrEqual(3);
+  await expect(dsTo.first()).toHaveAttribute("aria-current", "true");
+  const anhTo = page.locator(".giay img");
+  await expect.poll(() => anhTo.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(1000);
+  await page.screenshot({ path: "e2e/anh/man-4-ban-ve.png", fullPage: true });
+
+  const to2 = dsTo.nth(1);
+  const tenTo2 = await to2.locator(".ten-to").innerText();
+  await to2.click();
+  await expect(to2).toHaveAttribute("aria-current", "true");
+  await expect(page.getByRole("heading", { name: `KT-02 · ${tenTo2}` })).toBeVisible();
+  await page.getByRole("button", { name: "Phóng to" }).click();
+  await page.getByRole("button", { name: "Phóng to" }).click();
+  await expect(page.getByRole("button", { name: /Đang phóng 200%/ })).toBeVisible();
+  expect(await page.locator(".khung-to").evaluate((e) => e.scrollWidth > e.clientWidth * 1.5)).toBe(true);
+  await page.screenshot({ path: "e2e/anh/man-4-phong-to.png" });
+  await page.getByRole("button", { name: /về vừa khung/ }).click();
+  await expect(page.getByRole("button", { name: "Đang vừa khung" })).toBeVisible();
+
+  // tải từng tờ và cả bộ, PDF và DXF
+  for (const ten of ["Tải tờ này (PDF)", "Tải tờ này (DXF)", /^Tải cả bộ \d+ tờ \(PDF\)$/, "Tải cả bộ (DXF)"]) {
+    const href = await page.getByRole("link", { name: ten }).getAttribute("href");
+    const r = await page.request.get(href!);
+    expect(r.status(), href!).toBe(200);
+    expect((await r.body()).length, href!).toBeGreaterThan(1000);
+  }
+  expect(await page.getByRole("link", { name: "Tải tờ này (PDF)" }).getAttribute("href")).toMatch(/KT-02\.pdf$/);
+
+  // ── Màn 4: khối lượng và chi phí; sửa đơn giá thì tổng đổi ngay, tải lại trang vẫn giữ ──
+  await page.getByRole("link", { name: "Xem bảng khối lượng" }).click();
+  await expect(page).toHaveURL(/\/khoi-luong$/);
+  await expect(page.getByRole("heading", { name: "Khối lượng và chi phí · phiên bản 2" })).toBeVisible();
+  await expect(page.getByRole("rowheader", { name: "Phần thân" })).toBeVisible();
+  const tong = page.locator(".dong-tong.cuoi .so");
+  const tongDau = await tong.innerText();
+  const oGia = page.locator("input.o-gia").first();
+  const giaDau = await oGia.inputValue();
+  await oGia.fill("9.999.000");
+  await oGia.press("Enter");
+  await expect(tong).not.toHaveText(tongDau);
+  await expect(oGia).toHaveValue("9.999.000");
+  await expect(oGia).toHaveClass(/da-sua/);
+  await expect(page.getByText("Bạn đã sửa 1 dòng.")).toBeVisible();
+
+  const oSai = page.locator("input.o-gia").nth(1);
+  await oSai.fill("rẻ");
+  await oSai.press("Enter");
+  await expect(page.getByText("Gõ số đồng, ví dụ 1.950.000")).toBeVisible();
+  await expect(oSai).toHaveAttribute("aria-invalid", "true");
+  await oSai.press("Escape");
+  await expect(page.getByText("Gõ số đồng, ví dụ 1.950.000")).toHaveCount(0);
+  await page.screenshot({ path: "e2e/anh/man-4-khoi-luong.png", fullPage: true });
+
+  await page.reload();
+  await expect(page.locator("input.o-gia").first()).toHaveValue("9.999.000");
+  await expect(tong).not.toHaveText(tongDau);
+  const xlsx = await page.getByRole("link", { name: "Tải bảng (.xlsx)" }).getAttribute("href");
+  expect((await page.request.get(xlsx!)).status()).toBe(200);
+
+  await page.getByRole("button", { name: "Về toàn bộ giá mẫu" }).click();
+  await page.getByRole("button", { name: "Bấm lần nữa để xoá giá đã sửa" }).click();
+  await expect(page.locator("input.o-gia").first()).toHaveValue(giaDau);
+  await expect(tong).toHaveText(tongDau);
+  await expect(page.getByText(/Bạn đã sửa/)).toHaveCount(0);
+
+  // nút lùi của trình duyệt đi qua các thẻ
+  await page.goBack();
+  await expect(page).toHaveURL(/\/ban-ve$/);
+  await page.goForward();
+  await expect(page).toHaveURL(/\/khoi-luong$/);
+
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.getByRole("tab", { name: "3D" }).click();
+  await page.screenshot({ path: "e2e/anh/man-4-dien-thoai-khoi-luong.png", fullPage: true });
+  await page.getByRole("link", { name: "Bản vẽ 2D" }).click();
+  await expect(anhTo).toBeVisible();
+  await page.screenshot({ path: "e2e/anh/man-4-dien-thoai-ban-ve.png", fullPage: true });
+  await the3D.click();
+  await expect(page.getByRole("group", { name: "Góc nhìn" })).toBeVisible({ timeout: 30_000 });
   await page.screenshot({ path: "e2e/anh/man-3-dien-thoai.png", fullPage: true });
   await page.setViewportSize({ width: 1440, height: 900 });
 
@@ -136,4 +220,6 @@ test("dự án không có thì báo rõ", async ({ page }) => {
   await page.goto("/du-an/khong-co-du-an-nay");
   await expect(page.getByRole("heading", { name: "Không mở được dự án" })).toBeVisible();
   await expect(page.getByText("Không có dự án này.")).toBeVisible();
+  await page.goto("/du-an/khong-co-du-an-nay/linh-tinh");
+  await expect(page.getByRole("heading", { name: "Không có trang này" })).toBeVisible();
 });

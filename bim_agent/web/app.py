@@ -16,6 +16,7 @@ import threading
 import time
 from contextlib import asynccontextmanager
 from pathlib import Path
+from typing import Any
 
 from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, StreamingResponse
@@ -23,6 +24,7 @@ from pydantic import BaseModel
 
 from bim_agent.eval.grader import load_cases
 from bim_agent.web import du_an as da
+from bim_agent.web.chi_phi import chi_phi, sua_don_gia
 from bim_agent.web.hang_doi import HangDoi
 from bim_agent.web.mo_hinh_3d import tao_glb
 
@@ -46,13 +48,17 @@ class LoiNhan(BaseModel):
     noi_dung: str
 
 
+class DonGia(BaseModel):
+    don_gia: dict[str, Any]  # kiểm ở chi_phi.sua_don_gia để báo lỗi bằng lời
+
+
 def _loi(msg: str, code: int) -> JSONResponse:
     return JSONResponse({"loi": msg}, status_code=code)
 
 
 def _chu_ky(d: Path) -> tuple:
     """Dấu thay đổi của dự án: đổi thì gửi ảnh chụp mới cho giao diện."""
-    files = [d / "state.json", d / "nhat-ky.jsonl", *sorted((d / "viec").glob("*.json")),
+    files = [d / "state.json", d / "nhat-ky.jsonl", d / "don_gia.json", *sorted((d / "viec").glob("*.json")),
              *sorted((d / "xuat").glob("v*/xuat.json"))]
     return tuple((f.name, f.stat().st_mtime_ns, f.stat().st_size) for f in files if f.exists())
 
@@ -165,6 +171,20 @@ def create_app(du_an: Path = DU_AN, dist: Path = DIST, chay_nen: bool = True) ->
                 if not glb.exists():
                     tao_glb(ifc, glb)
         return FileResponse(glb, media_type="model/gltf-binary", headers={"Cache-Control": "no-cache"})
+
+    @app.get("/api/du-an/{ma}/chi-phi/{n}", response_model=None)
+    def xem_chi_phi(ma: str, n: int) -> dict | JSONResponse:
+        k = chi_phi(kho.dir(ma), n)
+        return k if k else _loi("Bản này chưa xuất bảng khối lượng.", 404)
+
+    @app.put("/api/du-an/{ma}/don-gia", response_model=None)
+    def sua_gia(ma: str, body: DonGia, phien_ban: int | None = None) -> dict | JSONResponse:
+        d = kho.dir(ma)
+        try:
+            canh_bao = sua_don_gia(d, body.don_gia)
+        except ValueError as e:
+            return _loi(str(e), 400)
+        return {**(chi_phi(d, phien_ban) or {} if phien_ban else {}), "canh_bao": canh_bao}
 
     @app.get("/api/du-an/{ma}/su-kien")
     async def su_kien(ma: str, request: Request) -> StreamingResponse:

@@ -143,3 +143,26 @@ def test_requirement_row_lists_what_the_library_cannot_build_briefly(tmp_path):
     row = ket_qua(s.dir, s, [])["nhom"][0]
     assert row == {"ten": "Yêu cầu trong mô tả", "muc": "canh_bao", "chi_tiet": "Agent ghi 2 yêu cầu từ mô tả; "
                    "thư viện chưa dựng được: Mái Thái kiểu đầu hồi chữ A; Cổng và tường rào khu đất"}
+
+
+def test_exported_drawings_are_listed_sheet_by_sheet(tmp_path):
+    s = three_rounds(tmp_path)
+    base = f"/api/du-an/{s.dir.name}/file/xuat/v003"
+    assert ket_qua(s.dir, s, [])["ban_ve"] is None  # chưa xuất thì chưa có bản vẽ
+    out = s.dir / "xuat" / "v003"
+    (out / "ban-ve").mkdir(parents=True)
+    for name in ("ban-ve.pdf", "ban-ve.dxf", "ban-ve/KT-01.png", "ban-ve/KT-01.pdf", "ban-ve/KT-01.dxf",
+                 "ban-ve/KT-02.png"):
+        (out / name).write_bytes(b"x")
+    manifest = {"ngay": "04/12/2026", "kiem_tra": {"loi": 0, "canh_bao": 0, "goi_y": 0}, "chi_phi": None,
+                "ban_ve": [{"so": "KT-01", "ten": "Mặt bằng tầng 1", "ti_le": 100},
+                           {"so": "KT-02", "ten": "Mặt đứng trước và sau", "ti_le": 100}]}
+    (out / "xuat.json").write_text(json.dumps(manifest, ensure_ascii=False), encoding="utf-8")
+    bv = ket_qua(s.dir, s, [])["ban_ve"]
+    assert bv == {
+        "ngay": "04/12/2026", "kho": "A3 ngang", "pdf": f"{base}/ban-ve.pdf", "dxf": f"{base}/ban-ve.dxf",
+        "to": [{"so": "KT-01", "ten": "Mặt bằng tầng 1", "ti_le": 100, "anh": f"{base}/ban-ve/KT-01.png",
+                "pdf": f"{base}/ban-ve/KT-01.pdf", "dxf": f"{base}/ban-ve/KT-01.dxf"},
+               # bản xuất cũ chưa có file từng tờ: chỉ có ảnh, giao diện ẩn nút tải tờ
+               {"so": "KT-02", "ten": "Mặt đứng trước và sau", "ti_le": 100, "anh": f"{base}/ban-ve/KT-02.png",
+                "pdf": None, "dxf": None}]}

@@ -41,7 +41,8 @@ def exported(tmp_path_factory):
 def test_all_outputs_written(exported):
     out = exported.out
     for name in ("model.ifc", "kiem-tra.txt", "kiem-tra.json", "chi-phi.xlsx", "chi-phi.csv", "ban-ve.pdf",
-                 "ban-ve.dxf", "ban-ve/KT-01.png", "bao-cao.md", "xuat.json"):
+                 "ban-ve.dxf", "ban-ve/KT-01.png", "ban-ve/KT-01.pdf", "ban-ve/KT-01.dxf", "bao-cao.md", "xuat.json",
+                 "khoi-luong.json"):
         assert (out / name).exists(), name
     f = ifcopenshell.open(str(out / "model.ifc"))
     assert any(q.Name == "Qto_WallBaseQuantities" for q in f.by_type("IfcElementQuantity"))
@@ -50,6 +51,13 @@ def test_all_outputs_written(exported):
     assert [s["so"] for s in manifest["ban_ve"]] == ["KT-01", "KT-02", "KT-03", "KT-04"]
     assert "Bỏ bước render (--no-render)." in manifest["ghi_chu"]
     assert manifest["file"]["ban_ve_pdf"] == "ban-ve.pdf"  # đường dẫn tương đối, chép cả thư mục đi vẫn đúng
+
+
+def test_quantities_saved_for_recosting(exported):
+    """khoi-luong.json giữ đủ số đo để tính lại chi phí khi người dùng sửa đơn giá (không cần dựng lại)."""
+    rows = json.loads((exported.out / "khoi-luong.json").read_text(encoding="utf-8"))
+    assert rows == [{"ma": i.ma, "phan": i.phan, "ten": i.ten, "don_vi": i.don_vi, "khoi_luong": i.khoi_luong,
+                     "cach_tinh": i.cach_tinh} for i in exported.items]
 
 
 def test_report_reads_plainly(exported):

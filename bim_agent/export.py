@@ -5,8 +5,8 @@ Các bước, mỗi bước ghi file vào out/<ten>/ (chạy lại thì ghi đè
     1. dựng mô hình, ghi model.ifc (IFC4)
     2. đo khối lượng từ IFC, ghi Qto vào model.ifc
     3. kiểm tra bằng bộ luật (cả luật đọc IFC)       → kiem-tra.txt, kiem-tra.json
-    4. ước tính chi phí                             → chi-phi.xlsx, chi-phi.csv
-    5. bản vẽ 2D                                    → ban-ve.pdf, ban-ve.dxf, ban-ve/KT-xx.png
+    4. ước tính chi phí                             → chi-phi.xlsx, chi-phi.csv, khoi-luong.json
+    5. bản vẽ 2D                                    → ban-ve.pdf, ban-ve.dxf, ban-ve/KT-xx.{png,pdf,dxf}
     6. render ảnh và glTF (Blender chạy ngầm; bỏ được) → render/*.png, model.glb
     7. báo cáo                                      → bao-cao.md (mở bằng trình xem Markdown), xuat.json
 
@@ -57,7 +57,8 @@ def floor_area_total(bt: BanThietKe) -> float:
     return round(sum(floor_area(bt, t.id) for t in bt.tang), 2)
 
 
-def export(design: str | Path, out: str | Path | None = None, render: bool = True, prices: str | Path | None = None,
+def export(design: str | Path, out: str | Path | None = None, render: bool = True,
+           prices: str | Path | dict | None = None,
            samples: int = 48, date: str | None = None, log: Callable[[str], None] = print) -> KetQua:
     bt = load(design)
     out_dir = (Path(out) if out else ROOT / "out" / bt.ten).resolve()
@@ -101,7 +102,12 @@ def export(design: str | Path, out: str | Path | None = None, render: bool = Tru
     step("Kiểm tra theo bộ luật", rules)
 
     def cost() -> None:
-        r.cost = estimate(r.items, floor_area_total(bt), bt.tieu_de, load_prices(prices))
+        # khối lượng đủ độ chính xác: giao diện tính lại chi phí khi người dùng sửa đơn giá, không phải dựng lại
+        rows = [{"ma": i.ma, "phan": i.phan, "ten": i.ten, "don_vi": i.don_vi, "khoi_luong": i.khoi_luong,
+                 "cach_tinh": i.cach_tinh} for i in r.items]
+        (out_dir / "khoi-luong.json").write_text(json.dumps(rows, ensure_ascii=False, indent=1), encoding="utf-8")
+        table = prices if isinstance(prices, dict) else load_prices(prices)
+        r.cost = estimate(r.items, floor_area_total(bt), bt.tieu_de, table)
         r.files["chi_phi_xlsx"] = write_xlsx(r.cost, out_dir / "chi-phi.xlsx")
         r.files["chi_phi_csv"] = write_csv(r.cost, out_dir / "chi-phi.csv")
 

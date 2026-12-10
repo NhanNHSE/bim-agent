@@ -40,7 +40,7 @@ def draw_bounds(asm: Assembly) -> Bounds:
 
 def make_drawings(asm: Assembly, ifc_path: str | Path, out_dir: str | Path, svg_cache: str | Path | None = None,
                   date: str | None = None, png: bool = True) -> BoBanVe:
-    """Tạo `ban-ve.pdf`, `ban-ve.dxf` (và ảnh `ban-ve/KT-xx.png`) trong out_dir."""
+    """Tạo `ban-ve.pdf`, `ban-ve.dxf` trong out_dir, và từng tờ riêng `ban-ve/KT-xx.{png,pdf,dxf}`."""
     from bim_agent.drawings.dxf import write_dxf
     from bim_agent.drawings.pdf import write_pdf
 
@@ -51,9 +51,12 @@ def make_drawings(asm: Assembly, ifc_path: str | Path, out_dir: str | Path, svg_
     date = date or datetime.date.today().strftime("%d/%m/%Y")
     png_dir = out / "ban-ve" if png else None
     if png_dir is not None and png_dir.exists():
-        for old in png_dir.glob("KT-*.png"):  # số tờ có thể ít đi so với lần trước
+        for old in png_dir.glob("KT-*.*"):  # số tờ có thể ít đi so với lần trước
             old.unlink()
     pdf = write_pdf(sheets, out / "ban-ve.pdf", asm.bt.tieu_de, date, png_dir)
     dxf = write_dxf(sheets, out / "ban-ve.dxf", asm.bt.tieu_de)
+    if png_dir is not None:
+        for sh in sheets:
+            write_dxf([sh], png_dir / f"{sh.number}.dxf", asm.bt.tieu_de)
     pngs = sorted(png_dir.glob("KT-*.png")) if png_dir else None
     return BoBanVe(sheets, views, pdf, dxf, pngs)

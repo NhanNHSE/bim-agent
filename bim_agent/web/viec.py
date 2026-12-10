@@ -118,15 +118,17 @@ def hoan_tac(du_an: Path, job: dict[str, Any]) -> dict[str, Any]:
 
 def xuat(du_an: Path, job: dict[str, Any]) -> dict[str, Any]:
     from bim_agent.export import export
+    from bim_agent.web.chi_phi import bang_gia, ghi_lai
     from bim_agent.web.mo_hinh_3d import tao_glb
 
     n = int(job["tham_so"]["phien_ban"])
     glb = du_an / "xem" / f"v{n:03d}" / "mo-hinh.glb"
     if not glb.exists() and (du_an / "ifc" / f"v{n:03d}.ifc").exists():
         tao_glb(du_an / "ifc" / f"v{n:03d}.ifc", glb)
-    prices = du_an / "don_gia.json"
     k = export(du_an / f"v{n:03d}.json", du_an / "xuat" / f"v{n:03d}", render=_render_that(),
-               prices=prices if prices.exists() else None, log=lambda s: print(s, flush=True))
+               prices=bang_gia(du_an), log=lambda s: print(s, flush=True))
+    for s in ghi_lai(du_an, n):  # người dùng sửa đơn giá trong lúc đang xuất: ghi lại theo giá mới nhất
+        print(s, flush=True)
     return {"trang_thai": "xong", "thong_diep": f"Đã xuất hồ sơ bản v{n:03d}.",
             "ket_qua": {"phien_ban": n, "giay": k.seconds}}
 

@@ -56,7 +56,8 @@ def build_sheets(views: list[View], asm: Assembly) -> list[Sheet]:
     for pair in (("md_truoc", "md_sau"), ("md_trai", "md_phai")):
         panels = [elevation_panel(by_key[k], asm, ELEVATION_TITLES[k]) for k in pair if k in by_key]
         if panels:
-            add(" và ".join(ELEVATION_TITLES[k].split(" (")[0].capitalize() for k in pair if k in by_key), panels)
+            ten = " và ".join(ELEVATION_TITLES[k].split(" (")[0].lower() for k in pair if k in by_key)
+            add(ten[:1].upper() + ten[1:], panels)  # "Mặt đứng chính và mặt đứng sau"
     secs = [section_panel(sec, asm, f"MẶT CẮT {lab}-{lab}") for lab, (_, sec) in labels.items()]
     if secs:
         add("Mặt cắt A-A và B-B", secs)

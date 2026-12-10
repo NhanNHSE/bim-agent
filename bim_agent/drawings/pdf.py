@@ -207,7 +207,7 @@ def sheet_figure(sh: Sheet, project: str, date: str, total: int) -> Figure:
 
 def write_pdf(sheets: list[Sheet], path: str | Path, project: str, date: str,
               png_dir: str | Path | None = None, dpi: int = 150) -> Path:
-    """Một trang A3 cho mỗi tờ; kèm ảnh PNG từng tờ nếu có `png_dir`."""
+    """Một trang A3 cho mỗi tờ; kèm ảnh PNG và PDF một trang của từng tờ nếu có `png_dir` (giao diện tải riêng tờ)."""
     import matplotlib
 
     matplotlib.rcParams["pdf.fonttype"] = 42  # nhúng TrueType để chữ tiếng Việt chọn/chép được
@@ -221,4 +221,6 @@ def write_pdf(sheets: list[Sheet], path: str | Path, project: str, date: str,
             pdf.savefig(fig)
             if png is not None:
                 fig.savefig(png / f"{sh.number}.png", dpi=dpi)
+                fig.savefig(png / f"{sh.number}.pdf", metadata={"Title": f"{sh.number} {sh.title} ({project})",
+                                                                "Creator": "bim_agent"})
     return path

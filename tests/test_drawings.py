@@ -176,6 +176,18 @@ def test_pdf_and_png(drawn):
     assert [p.name for p in r.png] == ["KT-01.png", "KT-02.png", "KT-03.png", "KT-04.png"]
 
 
+def test_each_sheet_also_has_its_own_pdf_and_dxf(drawn):
+    """Giao diện cho tải riêng từng tờ: ban-ve/KT-xx.pdf (một trang) và ban-ve/KT-xx.dxf (chỉ tờ đó)."""
+    _, r, out = drawn
+    names = [f"KT-0{i}" for i in range(1, 5)]
+    for n in names:
+        pdf = (out / "ban-ve" / f"{n}.pdf").read_bytes()
+        assert pdf.startswith(b"%PDF") and len(re.findall(rb"/Type\s*/Page\b(?!s)", pdf)) == 1, n
+        dxf = ezdxf.readfile(out / "ban-ve" / f"{n}.dxf")
+        titles = [t.dxf.text for t in dxf.modelspace().query("TEXT") if t.dxf.text.startswith("KT-")]
+        assert len(titles) == 1 and titles[0].startswith(n), n
+
+
 def test_dxf_layers_units_and_dimensions(drawn):
     _, r, _ = drawn
     doc = ezdxf.readfile(r.dxf)

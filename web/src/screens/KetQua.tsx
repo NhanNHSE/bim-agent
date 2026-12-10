@@ -16,16 +16,11 @@ import {
 } from "../lib/du-an";
 import { so } from "../lib/so";
 import { useHanhDong } from "../lib/useHanhDong";
+import { navigate } from "../router";
 import { BongMoTa } from "./DangLam";
+import ThanhThe, { duongThe } from "./ThanhThe";
 
 const Xem3D = lazy(() => import("./Xem3D"));
-
-type The = "3d" | "anh" | "bc";
-const THE: [The, string][] = [
-  ["3d", "3D"],
-  ["anh", "Ảnh render"],
-  ["bc", "Báo cáo kiểm tra"],
-];
 
 function ChipDem({ k }: { k: KQ }) {
   return (
@@ -199,7 +194,7 @@ function AnhRender({ k }: { k: KQ }) {
   );
 }
 
-function BaoCao({ k, vongRef }: { k: KQ; vongRef: RefObject<HTMLElement | null> }) {
+function BaoCao({ k }: { k: KQ }) {
   return (
     <div className="cot-anh">
       <section className="the khoi">
@@ -241,7 +236,7 @@ function BaoCao({ k, vongRef }: { k: KQ; vongRef: RefObject<HTMLElement | null> 
           </p>
         )}
       </section>
-      <section className="the khoi" ref={vongRef} tabIndex={-1} aria-labelledby="tieu-de-vong">
+      <section className="the khoi" id="cac-vong" tabIndex={-1} aria-labelledby="tieu-de-vong">
         <h2 id="tieu-de-vong">Agent đã sửa gì qua từng vòng</h2>
         {k.cac_vong.map((l, i) => (
           <div key={i} className="luot-sua">
@@ -338,7 +333,7 @@ function TaiVe({ d, k }: { d: DuAn; k: KQ }) {
       </div>
       {k.dang_xuat ? (
         <p className="dang-xuat" role="status">
-          Đang xuất bản vẽ, bảng khối lượng và ảnh render, khoảng một phút…
+          Đang xuất bản vẽ, bảng khối lượng và ảnh render, mất vài phút…
         </p>
       ) : !k.da_xuat && xuat?.trang_thai === "loi" ? (
         <p className="bao-loi">Xuất file gặp lỗi: {xuat.thong_diep ?? "không rõ"}</p>
@@ -348,21 +343,13 @@ function TaiVe({ d, k }: { d: DuAn; k: KQ }) {
   );
 }
 
-export default function KetQua({ d }: { d: DuAn }) {
+export default function KetQua({ d, the }: { d: DuAn; the: "" | "anh" | "bao-cao" }) {
   const k = d.ket_qua!;
-  const [the, setThe] = useState<The>("3d");
   const [chon, setChon] = useState<CauKien | null>(null);
   const [noiDung, setNoiDung] = useState("");
   const oNhap = useRef<HTMLTextAreaElement>(null);
-  const vongRef = useRef<HTMLElement>(null);
 
-  const xemVong = () => {
-    setThe("bc");
-    requestAnimationFrame(() => {
-      vongRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-      vongRef.current?.focus({ preventScroll: true });
-    });
-  };
+  const xemVong = () => navigate(`${duongThe(d.ma, "bao-cao")}#cac-vong`);
   const nhoAgent = (c: CauKien) => {
     setNoiDung(nhoSua(c));
     oNhap.current?.focus();
@@ -376,37 +363,19 @@ export default function KetQua({ d }: { d: DuAn }) {
       </aside>
 
       <main className="cot-giua" aria-label="Kết quả">
-        <div role="tablist" aria-label="Các loại kết quả" className="thanh-the">
-          {THE.map(([t, ten]) => (
-            <button
-              key={t}
-              type="button"
-              role="tab"
-              id={`the-${t}`}
-              aria-selected={the === t}
-              aria-controls={`bang-${t}`}
-              onClick={() => setThe(t)}
-            >
-              {ten}
-            </button>
-          ))}
-        </div>
-        {/* thẻ 3D luôn giữ trình xem (đổi thẻ không tải lại, giữ góc nhìn); hai thẻ kia chỉ dựng khi mở */}
-        <div role="tabpanel" id="bang-3d" aria-labelledby="the-3d" hidden={the !== "3d"}>
+        <ThanhThe ma={d.ma} the={the} />
+        {/* trình xem 3D giữ nguyên khi đổi giữa 3D, ảnh và báo cáo (không tải lại, giữ góc nhìn) */}
+        <div hidden={the !== ""}>
           <Suspense fallback={<div className="xem-3d"><p className="phu-giua">Đang tải trình xem 3D…</p></div>}>
             <Xem3D url={k.mo_hinh_3d} phienBan={k.phien_ban} onChon={setChon} />
           </Suspense>
         </div>
-        <div role="tabpanel" id="bang-anh" aria-labelledby="the-anh" hidden={the !== "anh"}>
-          {the === "anh" && <AnhRender k={k} />}
-        </div>
-        <div role="tabpanel" id="bang-bc" aria-labelledby="the-bc" hidden={the !== "bc"}>
-          {the === "bc" && <BaoCao k={k} vongRef={vongRef} />}
-        </div>
+        {the === "anh" && <AnhRender k={k} />}
+        {the === "bao-cao" && <BaoCao k={k} />}
       </main>
 
       <aside className="cot-phai hep" aria-label="Thông tin">
-        {the === "3d" && <DangChon c={chon} nhoAgent={nhoAgent} />}
+        {the === "" && <DangChon c={chon} nhoAgent={nhoAgent} />}
         <DanhSachVanDe tieuDe="Lỗi" ds={k.loi} muc="loi" />
         <DanhSachVanDe tieuDe="Cảnh báo" ds={k.canh_bao} muc="canh-bao" />
         <TaiVe d={d} k={k} />

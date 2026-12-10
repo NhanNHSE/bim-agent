@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   chonMan,
+  docGia,
+  donVi,
+  nhomPhan,
+  theHopLe,
   goiYNhanh,
   hienTheoTang,
   hoaDau,
@@ -14,6 +18,7 @@ import {
   tienDo,
   tieuDeKetQua,
   type Buoc,
+  type DongChiPhi,
   type KetQua,
   type MauThuan,
   type Viec,
@@ -134,5 +139,38 @@ describe("màn kết quả", () => {
   it("tên file khi tải", () => {
     expect(tenTai("/api/du-an/nha-a/file/xuat/v003/model.ifc", "nha-a")).toBe("nha-a-model.ifc");
     expect(tenTai("/api/du-an/nha-a/mo-hinh/3", "nha-a")).toBe("nha-a-mo-hinh.glb");
+  });
+});
+
+describe("màn bản vẽ, khối lượng", () => {
+  it("thẻ là một phần đường dẫn", () => {
+    expect(theHopLe(undefined)).toBe("");
+    for (const t of ["anh", "bao-cao", "ban-ve", "khoi-luong"]) expect(theHopLe(t)).toBe(t);
+    expect(theHopLe("linh-tinh")).toBeNull();
+  });
+
+  it("đơn vị viết như người đọc", () => {
+    expect(donVi("m3")).toBe("m³");
+    expect(donVi("m2")).toBe("m²");
+    expect(donVi("tấn")).toBe("tấn");
+  });
+
+  it("đọc đơn giá người dùng gõ", () => {
+    expect(docGia("1.950.000")).toBe(1950000);
+    expect(docGia(" 2 000 000 đ ")).toBe(2000000);
+    expect(docGia("450000")).toBe(450000);
+    expect(docGia("")).toBeNull(); // xoá trắng = về giá mẫu
+    expect(docGia("rẻ")).toBeUndefined();
+    expect(docGia("-5")).toBeUndefined();
+    expect(docGia("1,5")).toBeUndefined(); // đồng không có phần lẻ; dấu phẩy dễ là gõ nhầm
+  });
+
+  it("gom dòng theo phần, giữ thứ tự, cộng thành tiền", () => {
+    const d = (phan: string, thanh_tien: number) => ({ phan, thanh_tien }) as DongChiPhi;
+    const g = nhomPhan([d("Phần ngầm", 10), d("Phần ngầm", 5), d("Phần thân", 7)]);
+    expect(g.map((x) => [x.phan, x.dong.length, x.cong])).toEqual([
+      ["Phần ngầm", 2, 15],
+      ["Phần thân", 1, 7],
+    ]);
   });
 });

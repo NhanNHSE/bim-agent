@@ -1,11 +1,12 @@
 // Một dự án ở /du-an/<mã>: chọn màn theo trạng thái (đang làm / hỏi lại / kết quả), cập nhật trực tiếp qua SSE.
 import { DauTrang, KhongCo } from "../App";
-import { chonMan, nhanDauTrang, type DuAn } from "../lib/du-an";
+import { chonMan, nhanDauTrang, theHopLe, type DuAn } from "../lib/du-an";
 import { useDuAn } from "../lib/useDuAn";
 import { Link } from "../router";
 import DangLam from "./DangLam";
 import HoiLai from "./HoiLai";
 import KetQua from "./KetQua";
+import ManBanVe from "./BanVe";
 
 function kieuNhan(d: DuAn): string {
   if (d.trang_thai === "dang_lam") return "dang";
@@ -13,9 +14,19 @@ function kieuNhan(d: DuAn): string {
   return d.muc.replace("_", "-");
 }
 
-export default function DuAnMan({ ma }: { ma: string }) {
+export default function DuAnMan({ ma, the }: { ma: string; the?: string }) {
   const { duAn, loi, matKetNoi } = useDuAn(ma);
   const path = `/du-an/${ma}`;
+  const t = theHopLe(the);
+
+  if (t === null) {
+    return (
+      <>
+        <DauTrang path={path} />
+        <KhongCo />
+      </>
+    );
+  }
 
   if (loi) {
     return (
@@ -53,7 +64,15 @@ export default function DuAnMan({ ma }: { ma: string }) {
           Mất kết nối với máy chủ, đang thử lại… Việc của agent vẫn chạy tiếp trên máy.
         </p>
       )}
-      {man === "hoi_lai" ? <HoiLai d={duAn} /> : man === "ket_qua" ? <KetQua d={duAn} /> : <DangLam d={duAn} />}
+      {man === "hoi_lai" ? (
+        <HoiLai d={duAn} />
+      ) : man !== "ket_qua" ? (
+        <DangLam d={duAn} />
+      ) : t === "ban-ve" || t === "khoi-luong" ? (
+        <ManBanVe d={duAn} the={t} />
+      ) : (
+        <KetQua d={duAn} the={t} />
+      )}
     </>
   );
 }

@@ -8,8 +8,13 @@ export function navigate(to: string, replace = false): void {
   else history.pushState(null, "", to);
   window.dispatchEvent(new Event(SU_KIEN));
   const hash = to.split("#")[1];
-  // Đợi React vẽ màn mới rồi mới cuộn tới mục (vd "/#du-an").
-  if (hash) setTimeout(() => document.getElementById(hash)?.scrollIntoView({ behavior: "smooth" }), 50);
+  // Đợi React vẽ màn mới rồi mới cuộn tới mục (vd "/#du-an"); mục có tabIndex thì đưa tiêu điểm vào luôn.
+  if (hash)
+    setTimeout(() => {
+      const el = document.getElementById(hash);
+      el?.scrollIntoView({ behavior: "smooth" });
+      if (el?.hasAttribute("tabindex")) el.focus({ preventScroll: true });
+    }, 50);
   else window.scrollTo(0, 0);
 }
 

@@ -53,6 +53,41 @@ export type TinHoiThoai =
 export type LuotSua = { tieu_de: string; vong: { vong: number; tim_thay: string; da_sua: string }[] };
 export type AnhRender = { goc: string; ten: string; url: string; nhe: boolean };
 export type FileTai = { ten: string; dinh_dang: string; url: string };
+export type ToBanVe = { so: string; ten: string; ti_le: number; anh: string | null; pdf: string | null; dxf: string | null };
+export type BanVe = { ngay: string; kho: string; pdf: string | null; dxf: string | null; to: ToBanVe[] };
+
+/** Một dòng bảng khối lượng và chi phí (GET /api/du-an/<mã>/chi-phi/<n>). Tiền tính ở máy chủ. */
+export type DongChiPhi = {
+  ma: string;
+  phan: string;
+  ten: string;
+  don_vi: string;
+  khoi_luong: number;
+  cach_tinh: string;
+  don_gia: number | null;
+  don_gia_mau: number | null;
+  da_sua: boolean;
+  thanh_tien: number;
+  nguon: string;
+};
+
+export type ChiPhi = {
+  phien_ban: number;
+  dong: DongChiPhi[];
+  truoc_thue: number;
+  vat: number;
+  thue: number;
+  tong: number;
+  dien_tich_san: number;
+  tren_m2: number;
+  thieu_gia: string[];
+  bang_gia: string;
+  ghi_chu: string;
+  so_da_sua: number;
+  doi_chieu: { van_ban: string; chi_phi_m2: number | null; ti_le: number | null } | null;
+  xlsx: string;
+  canh_bao?: string[];
+};
 
 export type KetQua = {
   phien_ban: number;
@@ -67,6 +102,7 @@ export type KetQua = {
   goi_y: string[];
   anh_render: AnhRender[];
   tai_ve: FileTai[];
+  ban_ve: BanVe | null;
   chi_phi: { tong: number; tren_m2: number; dien_tich_san: number } | null;
   da_xuat: boolean;
   dang_xuat: boolean;
@@ -133,6 +169,39 @@ export function tieuDeKetQua(k: Pick<KetQua, "ly_do" | "so_vong">): string {
   if (k.ly_do === "hoan_tac") return "Đã quay lại bản trước";
   const vong = k.so_vong ? ` sau ${k.so_vong} vòng` : "";
   return k.ly_do === "dat" ? `Đã xong${vong}` : `Agent dừng${vong}`;
+}
+
+/** Thẻ kết quả nằm trong đường dẫn (/du-an/<mã>/<thẻ>): nút lùi của trình duyệt đi qua các thẻ. "" = 3D. */
+export type The = "" | "anh" | "bao-cao" | "ban-ve" | "khoi-luong";
+export function theHopLe(t: string | undefined): The | null {
+  if (!t) return "";
+  return (["anh", "bao-cao", "ban-ve", "khoi-luong"] as const).find((x) => x === t) ?? null;
+}
+
+/** "m3" → "m³", "m2" → "m²". */
+export function donVi(u: string): string {
+  return u.replace(/^m3$/, "m³").replace(/^m2$/, "m²");
+}
+
+/** Đơn giá người dùng gõ ("1.950.000", "2 000 000 đ") → số đồng; ô trống → null (về giá mẫu); sai → undefined. */
+export function docGia(s: string): number | null | undefined {
+  const t = s.replace(/đ|đồng/gi, "").trim();
+  if (!t) return null;
+  if (!/^\d{1,3}([.\s]\d{3})*$|^\d+$/.test(t)) return undefined;
+  return Number(t.replace(/[.\s]/g, ""));
+}
+
+/** Gom các dòng liền nhau cùng phần (máy chủ đã xếp theo phần), kèm tổng thành tiền của phần. */
+export function nhomPhan(dong: DongChiPhi[]): { phan: string; dong: DongChiPhi[]; cong: number }[] {
+  const out: { phan: string; dong: DongChiPhi[]; cong: number }[] = [];
+  for (const d of dong) {
+    const cuoi = out[out.length - 1];
+    if (cuoi && cuoi.phan === d.phan) {
+      cuoi.dong.push(d);
+      cuoi.cong += d.thanh_tien;
+    } else out.push({ phan: d.phan, dong: [d], cong: d.thanh_tien });
+  }
+  return out;
 }
 
 /** Chữ trên nhãn đầu mục kiểm tra ở báo cáo. */

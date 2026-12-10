@@ -45,7 +45,8 @@ Kiểm thử giao diện: `cd web && npm test` (logic) và `npm run e2e` (Playwr
 Windows, máy chủ riêng ở cổng 8766, dự án thử ở `out/e2e/`, ảnh chụp từng màn ở `web/e2e/anh/`). E2E dùng model giả
 theo kịch bản `web/e2e/kich-ban.json` và render giả (chép ảnh `web/e2e/phoi-canh-mau.png`): không tốn lượt Gemini, không
 chạy Blender (việc xuất vẫn chạy thật nhưng bỏ render). Luồng e2e đi: mô tả → agent làm → màn kết quả (3D, bấm chọn cấu
-kiện, báo cáo, tải về) → sửa bằng lời → hoàn tác. Muốn thử giao diện bằng tay theo cách đó:
+kiện, báo cáo, tải về) → bản vẽ (đổi tờ, phóng to, tải PDF/DXF) → khối lượng (sửa đơn giá, tổng đổi ngay, tải lại trang
+vẫn giữ, về giá mẫu) → sửa bằng lời → hoàn tác. Muốn thử giao diện bằng tay theo cách đó:
 
 ```bash
 BIM_AI=gia:web/e2e/kich-ban.json BIM_RENDER=gia:web/e2e/phoi-canh-mau.png BIM_TU_XUAT=0 python -m bim_agent web --du-an out/thu

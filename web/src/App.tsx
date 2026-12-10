@@ -71,7 +71,9 @@ export default function App() {
       </>
     );
   }
-  if ((p = match("/du-an/:ma", path))) return <DuAnMan key={p.ma} ma={p.ma} />;
+  // cùng một DuAnMan (cùng key) cho mọi thẻ của dự án: đổi thẻ không mở lại kết nối hay tải lại hình 3D
+  if ((p = match("/du-an/:ma", path) ?? match("/du-an/:ma/:the", path)))
+    return <DuAnMan key={p.ma} ma={p.ma} the={p.the} />;
   return (
     <>
       <DauTrang path={path} />

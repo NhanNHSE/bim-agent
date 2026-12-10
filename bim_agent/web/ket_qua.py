@@ -19,6 +19,7 @@ from bim_agent.web.tien_trinh import NHOM_TEN_MO_HINH, cac_luot, cac_vong, so_vo
 NHOM = ("cong_nang", "quy_chuan", "ket_cau", "mo_hinh")
 GOC = {"phoi_canh": "Phối cảnh 3/4", "tam_mat": "Tầm mắt người đứng trước nhà"}
 ANH_TAI = {"phoi_canh": "Ảnh phối cảnh", "tam_mat": "Ảnh tầm mắt"}
+KHO_GIAY = "A3 ngang"  # bim_agent.drawings.sheet.PAPER
 
 
 def _so(x: float) -> str:
@@ -143,6 +144,18 @@ def ket_qua(d: Path, s: Session, viec: list[dict[str, Any]], nguong: float = 7.0
                   if (out_dir / name).exists()]
         files += [{"ten": ANH_TAI[r["goc"]], "dinh_dang": ".png", "url": r["url"]} for r in renders if not r["nhe"]]
 
+    ban_ve = None
+    if exported and summary.get("ban_ve"):
+        def co(p: Path) -> str | None:
+            return url(p) if p.exists() else None
+
+        ban_ve = {"ngay": summary.get("ngay", ""), "kho": KHO_GIAY, "pdf": co(out_dir / "ban-ve.pdf"),
+                  "dxf": co(out_dir / "ban-ve.dxf"),
+                  "to": [{"so": t["so"], "ten": t.get("ten", ""), "ti_le": t.get("ti_le", 100),
+                          **{k: co(out_dir / "ban-ve" / f"{t['so']}.{e}") for k, e in
+                             (("anh", "png"), ("pdf", "pdf"), ("dxf", "dxf"))}}
+                         for t in summary["ban_ve"] if isinstance(t, dict) and t.get("so")]}
+
     exporting = any(v.get("loai") == "xuat" and v.get("trang_thai") in HOAT_DONG
                     and int((v.get("tham_so") or {}).get("phien_ban", 0)) == n for v in viec)
     runs = cac_luot(s)
@@ -170,6 +183,7 @@ def ket_qua(d: Path, s: Session, viec: list[dict[str, Any]], nguong: float = 7.0
         "goi_y": [f["thong_diep"] for f in findings if f.get("muc") == "goi_y"][:6],
         "anh_render": renders,
         "tai_ve": files,
+        "ban_ve": ban_ve,
         "chi_phi": summary.get("chi_phi") if exported else None,
         "da_xuat": exported,
         "dang_xuat": exporting,
