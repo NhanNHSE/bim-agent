@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  boBanSao,
   cayThietKe,
   cuaCungKieu,
   docSo,
@@ -137,6 +138,17 @@ describe("cấu kiện bấm trong hình 3D → mục để sửa", () => {
     expect(mucTuCauKien("D-T2-01", BT)).toBe("_ket_cau");
     expect(mucTuCauKien("C-03-T1", BT)).toBe("_ket_cau");
     expect(mucTuCauKien("la", BT)).toBeNull();
+  });
+  it("bản sao ở tầng điển hình (<id>~<tầng>) về mục gốc ở tầng mẫu", () => {
+    const bt: BanThietKe = { ...BT, tang: [...BT.tang, { id: "T10", ten: "Tầng 10", cao_m: 3.1, giong_tang: "T2" }] };
+    expect(boBanSao("P3~T10", bt)).toBe("P3");
+    expect(boBanSao("BC1~T10-LC", bt)).toBe("BC1-LC");
+    expect(boBanSao("CHI-W1~T10", bt)).toBe("CHI-W1");
+    expect(boBanSao("P3~T1x", bt)).toBe("P3~T1x"); // không phải tầng nào: giữ nguyên
+    expect(mucTuCauKien("P3~T10", bt)).toBe("P3");
+    expect(mucTuCauKien("BC1~T10-LC", bt)).toBe("BC1");
+    expect(mucTuCauKien("CHI-W1~T10", bt)).toBe("W1");
+    expect(nhan(cayThietKe(bt, KH))).toContain("Tầng 10|3,1 m · giống tầng 2");
   });
 });
 

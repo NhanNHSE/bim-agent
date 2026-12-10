@@ -29,7 +29,7 @@ from bim_agent.design.check import consistency, floor_area, load
 from bim_agent.design.findings import Finding
 from bim_agent.design.schema import BanThietKe
 from bim_agent.quantities import HangMuc, take_off, write_qto
-from bim_agent.rules import check, load_sources, text_report
+from bim_agent.rules import NHAN_CHUA_KIEM, check, chua_kiem, load_sources, skipped_text, text_report
 
 ROOT = Path(__file__).resolve().parents[1]
 MUC_TEN = {"loi": "lỗi", "canh_bao": "cảnh báo", "goi_y": "gợi ý"}
@@ -93,7 +93,11 @@ def export(design: str | Path, out: str | Path | None = None, render: bool = Tru
 
     def rules() -> None:
         r.findings = [*consistency(bt), *check(bt, asm, r.files["ifc"])]
-        (out_dir / "kiem-tra.txt").write_text(f"Kiểm tra: {bt.tieu_de}\n{text_report(r.findings)}\n", encoding="utf-8")
+        head = [f"Kiểm tra: {bt.tieu_de}"]
+        why = chua_kiem(bt.loai_cong_trinh)
+        if why:
+            head += [f"{NHAN_CHUA_KIEM}. {why}", skipped_text(bt) or ""]
+        (out_dir / "kiem-tra.txt").write_text("\n".join([*head, text_report(r.findings)]) + "\n", encoding="utf-8")
         rows = [{"muc": f.muc, "ma": f.ma, "nhom": f.nhom, "thong_diep": f.thong_diep, "doi_tuong": list(f.doi_tuong),
                  "nguon": f.nguon} for f in r.findings]
         (out_dir / "kiem-tra.json").write_text(json.dumps(rows, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -173,9 +177,14 @@ KEY_QUANTITIES = [
 def report_markdown(r: KetQua, date: str) -> str:
     bt, n = r.bt, r.counts
     lines = [f"# {bt.tieu_de}", "", f"Xuất ngày {date} bằng bim_agent, từ bản thiết kế `{bt.ten}`.", ""]
+    why = chua_kiem(bt.loai_cong_trinh)
+    if why:
+        lines += [f"> **{NHAN_CHUA_KIEM}.** {why}", ""]
     verdict = ("**Có lỗi phải sửa trước khi dùng.**" if n["loi"] else
                "Không có lỗi." + (" Có cảnh báo nên xem." if n["canh_bao"] else ""))
     lines += ["## Kiểm tra", "", f"{n['loi']} lỗi, {n['canh_bao']} cảnh báo, {n['goi_y']} gợi ý. {verdict}", ""]
+    if why:
+        lines += [skipped_text(bt) or "", ""]
     sources = load_sources()
     for muc in MUC_TEN:
         for f in (f for f in r.findings if f.muc == muc):
@@ -227,7 +236,7 @@ def report_markdown(r: KetQua, date: str) -> str:
 def _write_report(r: KetQua, date: str) -> None:
     (r.out / "bao-cao.md").write_text(report_markdown(r, date), encoding="utf-8")
     manifest = {
-        "ten": r.bt.ten, "ngay": date, "kiem_tra": r.counts,
+        "ten": r.bt.ten, "ngay": date, "kiem_tra": r.counts, "loai_cong_trinh": r.bt.loai_cong_trinh,
         "chi_phi": None if r.cost is None else {"tong": round(r.cost.tong), "tren_m2": round(r.cost.tren_m2),
                                                 "dien_tich_san": r.cost.dien_tich_san},
         "ban_ve": [{"so": s.number, "ten": s.title, "ti_le": s.denom} for s in r.sheets],

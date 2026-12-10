@@ -141,7 +141,7 @@ def _level(ax, sh: Sheet, j: int, lv: Level) -> None:
     _text(ax, x + 2.0, y + 0.7, text, 1.8, "left", "bottom")
 
 
-def _title_block(ax, sh: Sheet, project: str, date: str, total: int) -> None:
+def _title_block(ax, sh: Sheet, project: str, date: str, total: int, note: str | None = None) -> None:
     W, H = PAPER
     x1, y1 = W - MARGIN, H - MARGIN
     ax.add_patch(Rectangle((MARGIN_L, MARGIN), x1 - MARGIN_L, y1 - MARGIN, fill=False, linewidth=0.7 * PT,
@@ -174,6 +174,8 @@ def _title_block(ax, sh: Sheet, project: str, date: str, total: int) -> None:
     block("ĐƠN VỊ", "Kích thước: mm. Cao độ: m, so với ±0.000 là mặt sàn tầng 1.", 1.8, bold=False)
     block("NGÀY", date, 2.0, bold=False)
     block("NGƯỜI LẬP", "bim_agent (tự động)", 2.0, bold=False)
+    if note:
+        block("KIỂM TRA", note, 2.0, color="#9c2a1a")
     # ô cảnh báo và số hiệu ở chân khung tên
     yb = MARGIN + 24
     _lines(ax, [[(xs, yb), (x1, yb)]], "marker", 8)
@@ -188,7 +190,7 @@ def _title_block(ax, sh: Sheet, project: str, date: str, total: int) -> None:
         yy -= 1.9 * 1.65
 
 
-def sheet_figure(sh: Sheet, project: str, date: str, total: int) -> Figure:
+def sheet_figure(sh: Sheet, project: str, date: str, total: int, note: str | None = None) -> Figure:
     fig = Figure(figsize=(PAPER[0] / 25.4, PAPER[1] / 25.4))
     FigureCanvasAgg(fig)
     ax = fig.add_axes((0, 0, 1, 1))
@@ -201,13 +203,16 @@ def sheet_figure(sh: Sheet, project: str, date: str, total: int) -> Figure:
         x, y = panel_title_pos(sh, j)
         _text(ax, x, y + 1.0, p.title, 3.0, "center", "bottom", bold=True)
         _text(ax, x, y - 1.2, f"TỈ LỆ 1:{sh.denom}", 1.9, "center", "top")
-    _title_block(ax, sh, project, date, total)
+    _title_block(ax, sh, project, date, total, note)
     return fig
 
 
 def write_pdf(sheets: list[Sheet], path: str | Path, project: str, date: str,
-              png_dir: str | Path | None = None, dpi: int = 150) -> Path:
-    """Một trang A3 cho mỗi tờ; kèm ảnh PNG và PDF một trang của từng tờ nếu có `png_dir` (giao diện tải riêng tờ)."""
+              png_dir: str | Path | None = None, dpi: int = 150, note: str | None = None) -> Path:
+    """Một trang A3 cho mỗi tờ; kèm ảnh PNG và PDF một trang của từng tờ nếu có `png_dir` (giao diện tải riêng tờ).
+
+    `note`: dòng ghi thêm ở khung tên, vd "Chưa kiểm quy chuẩn và kết cấu" với công trình không phải nhà ở.
+    """
     import matplotlib
 
     matplotlib.rcParams["pdf.fonttype"] = 42  # nhúng TrueType để chữ tiếng Việt chọn/chép được
@@ -217,7 +222,7 @@ def write_pdf(sheets: list[Sheet], path: str | Path, project: str, date: str,
         png.mkdir(parents=True, exist_ok=True)
     with PdfPages(path, metadata={"Title": project, "Creator": "bim_agent"}) as pdf:
         for sh in sheets:
-            fig = sheet_figure(sh, project, date, len(sheets))
+            fig = sheet_figure(sh, project, date, len(sheets), note)
             pdf.savefig(fig)
             if png is not None:
                 fig.savefig(png / f"{sh.number}.png", dpi=dpi)

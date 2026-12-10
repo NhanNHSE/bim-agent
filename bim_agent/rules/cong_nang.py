@@ -43,7 +43,7 @@ def _m(v: float) -> str:
     return f"{v:.2f}".replace(".", ",") + " m"
 
 
-@rule("dien_tich_phong", "cong_nang", "Diện tích sử dụng tối thiểu của phòng", "tcvn13967_5.10")
+@rule("dien_tich_phong", "cong_nang", "Diện tích sử dụng tối thiểu của phòng", "tcvn13967_5.10", chi_nha_o=True)
 def room_area(ctx: Context):
     rooms = {p.id: p for p in ctx.bt.phong}
     for p in ctx.bt.phong:
@@ -87,7 +87,7 @@ def requested_area(ctx: Context):
             yield goi_y(f"{head} (thừa {round(off * 100)} %); có thể nhường chỗ cho phòng đang thiếu", p.id)
 
 
-@rule("cao_thong_thuy", "cong_nang", "Chiều cao thông thủy tối thiểu", "tcvn13967_5.9")
+@rule("cao_thong_thuy", "cong_nang", "Chiều cao thông thủy tối thiểu", "tcvn13967_5.9", chi_nha_o=True)
 def clear_height(ctx: Context):
     for p in ctx.bt.phong:
         need = CLEAR_HEIGHT.get(p.loai)
@@ -184,7 +184,8 @@ def reachability(ctx: Context):
             yield canh_bao(f"{b.ten} ({b.id}) không có cửa đi nào ra", b.id)
 
 
-@rule("anh_sang_tu_nhien", "cong_nang", "Phòng ở, bếp, phòng ăn có cửa trên tường ngoài", "tcvn13967_5.8")
+@rule("anh_sang_tu_nhien", "cong_nang", "Phòng ở, bếp, phòng ăn có cửa trên tường ngoài", "tcvn13967_5.8",
+      chi_nha_o=True)
 def daylight(ctx: Context):
     rooms = {p.id: p for p in ctx.bt.phong}
     lit = {c.phong for c in ctx.bt.cua
@@ -203,7 +204,7 @@ def daylight(ctx: Context):
                            "thông gió tự nhiên", p.id)
 
 
-@rule("cot_trong_phong", "cong_nang", "Cột khung nằm trong tường, không lộ giữa phòng", "so_bo_ket_cau")
+@rule("cot_trong_phong", "cong_nang", "Cột khung nằm trong tường, không lộ giữa phòng", "so_bo_ket_cau", chi_nha_o=True)
 def column_in_room(ctx: Context):
     st = ctx.style
     for c in ctx.frame.columns:

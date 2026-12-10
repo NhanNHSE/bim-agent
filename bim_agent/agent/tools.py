@@ -16,7 +16,7 @@ from typing import Any
 
 from pydantic import ValidationError
 
-from bim_agent.agent.cham_anh import cham_anh
+from bim_agent.agent.cham_anh import anh_moc_cho, cham_anh
 from bim_agent.agent.session import Session
 from bim_agent.ai import Model, ToolCall, ToolResult, ToolSpec
 from bim_agent.build.assemble import Assembly
@@ -28,7 +28,7 @@ from bim_agent.design.schema import BanThietKe
 Renderer = Callable[[Path, Path], Path]  # (file IFC, thư mục ảnh) → ảnh phối cảnh
 
 LIST_SECTIONS = ("tang", "khoi", "phong", "cua", "cot", "ban_cong", "mai", "bac")
-VALUE_SECTIONS = ("ten", "tieu_de", "mo_ta", "khu_dat", "phong_cach", "gia_dinh")
+VALUE_SECTIONS = ("ten", "tieu_de", "loai_cong_trinh", "mo_ta", "khu_dat", "phong_cach", "gia_dinh")
 SCORE_PASS = 7.0  # điểm ảnh tối thiểu (thang 10) để được hoàn tất
 SHOW = {"loi": 30, "canh_bao": 10, "goi_y": 5}  # số phát hiện tối đa gửi cho agent mỗi mức
 LOAI_MAU_THUAN = {"khong_du_cho": "Không đủ chỗ", "nguoc_nhau": "Hai yêu cầu ngược nhau",
@@ -300,8 +300,11 @@ class Toolbox:
         if not built:
             return {"ok": False, "loi": "Bản mới nhất chưa dựng; gọi dung_va_kiem_tra trước."}
         png = self.render(Path(built["ifc"]), self.session.dir / "xem" / f"v{n:03d}")
-        result = cham_anh(self.model, png, self.session.mo_ta, self.session.data.get("yeu_cau"))
-        self.session.data["cham"][str(n)] = {**result, "anh": str(png)}
+        loai = self.session.version(n).get("loai_cong_trinh") or "nha_o"
+        moc, rieng = anh_moc_cho(loai)
+        result = cham_anh(self.model, png, self.session.mo_ta, self.session.data.get("yeu_cau"), anh_moc=moc)
+        self.session.data["cham"][str(n)] = {**result, "anh": str(png), "anh_moc": moc.name,
+                                             **({} if rieng else {"ghi_chu": f"chưa có ảnh mốc cho loại {loai}"})}
         return ToolResult("render_va_cham", {"ok": True, "phien_ban": n, **result, "nguong_dat": self.score_pass},
                           images=[str(png)])
 

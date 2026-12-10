@@ -28,7 +28,7 @@
   - **ưu tiên ổn định và nhẹ máy hơn tốc độ**;
   - chi phí AI có giới hạn.
 - **Không làm trong bản đầu:**
-  - mái cong;
+  - mái cong (trừ mái chùa ở đợt 5, quyết định 29);
   - đăng nhập và nhiều người dùng;
   - chạy trên máy chủ;
   - thay thế dự toán chính thức hay việc kiểm tra của kỹ sư có chứng chỉ.
@@ -67,6 +67,7 @@
 ### 3.3 Bản thiết kế
 
 Đây là dữ liệu trung tâm. Bản thiết kế **ghi ý đồ chứ không ghi hình học**, gồm:
+- loại công trình (nhà ở, trường học, chung cư, văn phòng, chùa, nhà xưởng; quyết định 30);
 - khu đất;
 - khối nhà;
 - tầng;
@@ -80,6 +81,9 @@ Tính chất:
 - Có khuôn mẫu (schema) để code kiểm tra trước khi dựng.
 - Lưu theo **phiên bản**; không bao giờ ghi đè bản cũ.
 - **Dựng tất định:** cùng một bản thiết kế luôn ra cùng một file IFC.
+- **Tầng điển hình** (quyết định 31): tầng ghi `giong_tang` nhận lại phòng, cửa, ban công, cột của tầng mẫu. Bản lưu chỉ có
+  tầng mẫu; dựng, kiểm tra, vẽ đều chạy trên bản đã nở. Bản sao mang id `<id gốc>~<id tầng>`, nên từ hình 3D hay một phát
+  hiện luôn lần được về mục gốc.
 
 Mọi đầu ra đều sinh từ **một file IFC duy nhất của mỗi phiên bản**.
 
@@ -179,7 +183,8 @@ Việc nặng chạy nền. Giao diện tiếng Việt. Bản đầu không cầ
 | 2. Kiểm tra và đầu ra | Luật công năng, QCVN/TCVN, kết cấu sơ bộ; bản vẽ PDF/DXF; khối lượng và chi phí | Bộ bản vẽ và bảng chi phí của căn mẫu; cố tình làm sai một chỗ để thấy luật bắt được |
 | 3. Agent | Gemini và bộ công cụ; vòng lặp tự sửa; tự chấm ảnh; bộ chấm 12 ca | Gõ mô tả là ra mô hình; bảng điểm 12 ca |
 | 4. Giao diện web | 6 màn như bản phác, nối vào agent; chạy nền, lưu trạng thái | Dùng trọn luồng trên trình duyệt |
-| 5. Mở rộng và portfolio | Nhà phố, nhà cấp 4, villa đạt đủ 4 mức; loại khác dựng hình kèm nhãn; README, video demo, bảng điểm | Sản phẩm để giới thiệu |
+| 5. Công trình dạng nhà ngoài nhà ở | Trường học, chung cư, văn phòng, chùa, nhà xưởng dựng trông đúng loại, kèm nhãn "chưa kiểm"; mỗi loại một căn mẫu và ảnh mốc | Ảnh mỗi loại đặt cạnh ảnh mẫu ★; bảng điểm 12 ca |
+| 6. Nhà ở đủ 4 mức và portfolio | Nhà phố, nhà cấp 4, villa đạt đủ 4 mức; README, video demo, bảng điểm | Sản phẩm để giới thiệu |
 
 Đợt 1 đi trước vì nguyên nhân thất bại lớn nhất là **trông kém**. Lõi dựng hình chưa đẹp thì agent hay giao diện tốt đến đâu cũng vô ích.
 
@@ -228,6 +233,11 @@ Cách làm mỗi đợt: Claude viết đặc tả và test nghiệm thu, khoá 
 | 26 | Giao diện: FastAPI + uvicorn phía sau; React + TypeScript + Vite + three.js phía trước; Node chỉ dùng để build | Mẫu HTML do máy chủ sinh, không cần build | Màn chuyên sâu nhiều tương tác (cây thiết kế, sửa thông số, so sánh phiên bản). Chủ dự án chọn (2026-12-10) |
 | 27 | Màn 1 ẩn ô Tỉnh/thành và Phong cách tới khi có thật (đợt 5) | Hiện nhưng làm mờ "sắp có" | Không hứa thứ chưa làm được. Chủ dự án chọn (2026-12-10) |
 | 28 | Ảnh cắt bổ thấy nội thất để đợt 5 | Làm trong đợt 4 | Đợt 4 chỉ nối giao diện vào những gì lõi đã có. Chủ dự án chọn (2026-12-10) |
+| 29 | Đợt 5 làm **công trình dạng nhà ngoài nhà ở** (trường học → chung cư → văn phòng → chùa → nhà xưởng, gần đạt trước, khó sau), kể cả mái chùa cong; nhà ở đủ 4 mức và portfolio sang đợt 6; cầu, đường để sau | Nhà ở trước như thứ tự chốt 2026-12-04 | Chủ dự án chọn (2026-12-11) |
+| 30 | Bản thiết kế thêm trường `loai_cong_trinh` (mặc định `nha_o`); khuôn vẫn là `ban-thiet-ke/1` | Khuôn riêng cho từng loại | Mọi bản cũ vẫn đọc được; một cách làm cho mọi loại. Duyệt cùng kế hoạch đợt 5 (2026-12-11) |
+| 31 | **Tầng điển hình** `giong_tang`: bản lưu gọn, mọi bước dựng, kiểm, vẽ chạy trên bản đã nở; phát hiện lặp ở các tầng giống nhau gộp về mục gốc | Agent viết đủ mọi tầng; nhân tầng ngầm lúc dựng | Trường 15 phòng đã làm Gemini quá giờ 5 lần (đợt 3); bản ngắn tốn ít token; sửa tầng mẫu là sửa mọi tầng. Duyệt cùng kế hoạch đợt 5 |
+| 32 | **Luật theo loại:** luật viết cho nhà ở riêng lẻ (TCVN 13967, mật độ xây dựng, kết cấu sơ bộ BTCT) chỉ chạy với nhà ở. Loại khác chạy luật nguyên tắc (lối đi, ranh đất), luật mô hình 3D và diện tích người dùng nêu; kết quả mang nhãn "Chưa kiểm quy chuẩn và kết cấu" ở màn kết quả, báo cáo và khung tên bản vẽ, kèm danh sách luật không áp dụng | Chạy luật nhà ở cho mọi loại; tự đặt số cho loại chưa có nguồn | Luật nhà ở áp vào trường học cho kết quả sai; không có nguồn thì không kiểm và nói rõ là chưa kiểm. Duyệt cùng kế hoạch đợt 5 |
+| 33 | **Ảnh mốc theo loại:** mỗi loại một căn mẫu viết tay (khác công trình trong ca chấm) dựa vào ảnh ★; chủ dự án duyệt render của nó, ảnh đó thành ảnh mốc 7/10 của loại (`agent/anh_moc/<loai>.jpg`). Loại chưa có ảnh mốc thì chấm theo ảnh mốc biệt thự và ghi chú lại | Một ảnh mốc biệt thự cho mọi loại | So trường học với biệt thự thì điểm không nói lên gì; căn mẫu khác ca chấm để ảnh mốc không khớp sẵn đáp án. Duyệt cùng kế hoạch đợt 5 |
 
 ## 6. Câu hỏi còn mở
 

@@ -20,45 +20,51 @@ MAX_STOREYS = 6
 MAX_VOLUME = 5000.0
 
 
-def _mm(v: float) -> str:
-    return f"{round(v * 1000)} mm"
+def _mm(v: float, limit: float | None = None) -> str:
+    """Số mm để in; có `limit` thì thêm chữ số lẻ tới khi khác số giới hạn (tránh "250 mm nhỏ hơn 250 mm")."""
+    x, d = v * 1000, 0
+    while limit is not None and d < 2 and round(x, d) == round(limit * 1000, d):
+        d += 1
+    return f"{round(x)} mm" if d == 0 else f"{x:.{d}f} mm".replace(".", ",")
 
 
-@rule("bac_thang", "quy_chuan", "Kích thước bậc thang", "tcvn13967_5.11")
+@rule("bac_thang", "quy_chuan", "Kích thước bậc thang", "tcvn13967_5.11", chi_nha_o=True)
 def stair_steps(ctx: Context):
     for e in ctx.model.by_class("IfcStair"):
         if "cao_bac_m" not in e.props:  # bậc tam cấp ngoài nhà không có thông số này
             continue
         r, t = float(e.props["cao_bac_m"]), float(e.props["rong_bac_m"])
         if not RISER_MIN <= r <= RISER_MAX:
-            yield loi(f"{e.name} {e.id}: bậc cao {_mm(r)}, ngoài khoảng cho phép "
+            near = RISER_MAX if r > RISER_MAX else RISER_MIN
+            yield loi(f"{e.name} {e.id}: bậc cao {_mm(r, near)}, ngoài khoảng cho phép "
                       f"{_mm(RISER_MIN)}–{_mm(RISER_MAX)}", e.id)
         elif r > RISER_ADVISED + 1e-9:
-            yield goi_y(f"{e.name} {e.id}: bậc cao {_mm(r)}, nên không quá {_mm(RISER_ADVISED)}", e.id)
+            yield goi_y(f"{e.name} {e.id}: bậc cao {_mm(r, RISER_ADVISED)}, nên không quá {_mm(RISER_ADVISED)}", e.id)
         if t < TREAD_MIN - 1e-9:
-            yield loi(f"{e.name} {e.id}: mặt bậc rộng {_mm(t)}, nhỏ hơn mức tối thiểu {_mm(TREAD_MIN)}; "
+            yield loi(f"{e.name} {e.id}: mặt bậc rộng {_mm(t, TREAD_MIN)}, nhỏ hơn mức tối thiểu {_mm(TREAD_MIN)}; "
                       "cần phòng thang dài hơn", e.id)
         k = 2 * r + t
         if not STEP_RULE[0] - 1e-9 <= k <= STEP_RULE[1] + 1e-9:
-            yield loi(f"{e.name} {e.id}: 2 × cao bậc + rộng bậc = {_mm(k)}, ngoài khoảng "
+            near = STEP_RULE[1] if k > STEP_RULE[1] else STEP_RULE[0]
+            yield loi(f"{e.name} {e.id}: 2 × cao bậc + rộng bậc = {_mm(k, near)}, ngoài khoảng "
                       f"{_mm(STEP_RULE[0])}–{_mm(STEP_RULE[1])}", e.id)
 
 
-@rule("ve_thang", "quy_chuan", "Bề rộng vế thang và chiếu nghỉ", "tcvn13967_5.11")
+@rule("ve_thang", "quy_chuan", "Bề rộng vế thang và chiếu nghỉ", "tcvn13967_5.11", chi_nha_o=True)
 def stair_flights(ctx: Context):
     for e in ctx.model.by_class("IfcStair"):
         if "rong_ve_m" not in e.props:
             continue
         w = float(e.props["rong_ve_m"])
         if w < FLIGHT_MIN - 1e-9:
-            yield loi(f"{e.name} {e.id}: vế thang rộng {_mm(w)}, nhỏ hơn mức tối thiểu {_mm(FLIGHT_MIN)}; "
+            yield loi(f"{e.name} {e.id}: vế thang rộng {_mm(w, FLIGHT_MIN)}, nhỏ hơn mức tối thiểu {_mm(FLIGHT_MIN)}; "
                       "cần phòng thang rộng hơn", e.id)
         landing = float(e.props.get("sau_chieu_nghi_m", w))
         if landing < w - 1e-9:
             yield loi(f"{e.name} {e.id}: chiếu nghỉ sâu {_mm(landing)}, hẹp hơn vế thang {_mm(w)}", e.id)
 
 
-@rule("lan_can", "quy_chuan", "Chiều cao và khe hở lan can", "tcvn13967_5.11")
+@rule("lan_can", "quy_chuan", "Chiều cao và khe hở lan can", "tcvn13967_5.11", chi_nha_o=True)
 def railings(ctx: Context):
     for e in ctx.model.by_class("IfcRailing"):
         h = e.props.get("cao_m")
@@ -81,7 +87,7 @@ def max_density(site_area: float) -> float:
     return pts[-1][1]
 
 
-@rule("mat_do_xay_dung", "quy_chuan", "Mật độ xây dựng tối đa của lô đất", "qcvn01_2021_2.8")
+@rule("mat_do_xay_dung", "quy_chuan", "Mật độ xây dựng tối đa của lô đất", "qcvn01_2021_2.8", chi_nha_o=True)
 def density(ctx: Context):
     site = ctx.bt.khu_dat.rong_m * ctx.bt.khu_dat.dai_m
     built = ctx.footprint_area(ctx.bt.tang[0].id)
@@ -107,7 +113,7 @@ def site_boundary(ctx: Context):
             yield loi(f"{e.name} {e.id} vượt ra ngoài ranh đất: {', '.join(sides)}", e.id)
 
 
-@rule("pham_vi_ap_dung", "quy_chuan", "Nhà nằm trong phạm vi bộ luật kiểm được", "tcvn13967_1.3")
+@rule("pham_vi_ap_dung", "quy_chuan", "Nhà nằm trong phạm vi bộ luật kiểm được", "tcvn13967_1.3", chi_nha_o=True)
 def scope(ctx: Context):
     n = len(ctx.bt.tang)
     volume = sum(ctx.footprint_area(t.id) * t.cao_m for t in ctx.bt.tang)

@@ -13,10 +13,14 @@ from pathlib import Path
 from typing import Any
 
 from bim_agent.agent.session import Session
+from bim_agent.design.schema import NHAN_CHUA_KIEM, TEN_LOAI_CONG_TRINH
 from bim_agent.web.hang_doi import HOAT_DONG
 from bim_agent.web.tien_trinh import NHOM_TEN_MO_HINH, cac_luot, cac_vong, so_vong
 
 NHOM = ("cong_nang", "quy_chuan", "ket_cau", "mo_hinh")
+# loại khác nhà ở: nhóm luật chỉ còn vài luật chung (thiết kế mục 1, kế hoạch đợt 5) → báo "chưa kiểm", không báo "đạt"
+CHUA_KIEM_NHOM = {"quy_chuan": "Chỉ kiểm ranh đất; quy chuẩn riêng của {loai} chưa kiểm",
+                  "ket_cau": "Chưa kiểm kết cấu: bộ luật mới có khung bê tông của nhà ở thấp tầng"}
 GOC = {"phoi_canh": "Phối cảnh 3/4", "tam_mat": "Tầm mắt người đứng trước nhà"}
 ANH_TAI = {"phoi_canh": "Ảnh phối cảnh", "tam_mat": "Ảnh tầm mắt"}
 KHO_GIAY = "A3 ngang"  # bim_agent.drawings.sheet.PAPER
@@ -65,7 +69,8 @@ def hoi_thoai(d: Path, s: Session) -> list[dict[str, Any]]:
     return out
 
 
-def _nhom(findings: list[dict[str, Any]], s: Session, n: int, nguong: float) -> list[dict[str, Any]]:
+def _nhom(findings: list[dict[str, Any]], s: Session, n: int, nguong: float,
+          loai: str = "nha_o") -> list[dict[str, Any]]:
     from bim_agent.rules import NHOM_TEN
 
     rows = []
@@ -83,6 +88,8 @@ def _nhom(findings: list[dict[str, Any]], s: Session, n: int, nguong: float) -> 
             text, muc = f"{len(loi)} lỗi: {loi[0]['thong_diep']}", "loi"
         elif cb:
             text, muc = f"{len(cb)} cảnh báo: {cb[0]['thong_diep']}", "canh_bao"
+        elif loai != "nha_o" and key in CHUA_KIEM_NHOM:
+            text, muc = CHUA_KIEM_NHOM[key].format(loai=TEN_LOAI_CONG_TRINH.get(loai, loai)), "chua_kiem"
         else:
             text, muc = "Không thấy vấn đề", "dat"
         rows.append({"ten": NHOM_TEN[key], "chi_tiet": text, "muc": muc})
@@ -110,6 +117,11 @@ def ket_qua(d: Path, s: Session, viec: list[dict[str, Any]], nguong: float = 7.0
     base = f"/api/du-an/{d.name}"
     end = s.data.get("ket_thuc") or {}
     built = s.data["kiem_tra"][str(n)]
+    try:
+        version = s.version(n)
+    except (OSError, json.JSONDecodeError):
+        version = {}
+    loai = str(version.get("loai_cong_trinh") or "nha_o")
     out_dir = d / "xuat" / f"v{n:03d}"
     summary = _doc_json(out_dir / "xuat.json")
     exported = isinstance(summary, dict)
@@ -164,18 +176,18 @@ def ket_qua(d: Path, s: Session, viec: list[dict[str, Any]], nguong: float = 7.0
     before = (lan[-1].get("truoc") or {}) if lan else {}
     m = before.get("phien_ban")
     undo = {"ve_ban": m} if m and m != n and str(m) in s.data.get("kiem_tra", {}) else None
+    from bim_agent.rules import chua_kiem
+
     score = s.data.get("cham", {}).get(str(n))
-    try:
-        assumptions = len(s.version(n).get("gia_dinh", []))
-    except (OSError, json.JSONDecodeError):
-        assumptions = 0
+    why = chua_kiem(loai)
     return {
         "phien_ban": n,
         "ly_do": end.get("ly_do"),
         "dem": dem,
         "so_vong": so_vong(d, start, stop),
-        "tu_quyet": assumptions,
-        "nhom": _nhom(findings, s, n, nguong),
+        "tu_quyet": len(version.get("gia_dinh", [])),
+        "chua_kiem": {"nhan": NHAN_CHUA_KIEM, "chi_tiet": why} if why else None,
+        "nhom": _nhom(findings, s, n, nguong, loai),
         "anh": {"diem": float(score["diem_chung"]), "tieu_chi": score.get("tieu_chi", []),
                 "can_sua": score.get("can_sua", [])} if score else None,
         "loi": _ds(findings, "loi"),

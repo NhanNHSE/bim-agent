@@ -291,3 +291,42 @@ def test_prompt_asks_agent_to_copy_requested_room_areas():
     p = system_prompt()
     rule = next(line for line in p.splitlines() if "dt_yeu_cau_m2" in line and line.startswith("- "))
     assert "lọt lòng" in rule and "không tự đổi" in rule and "gia_dinh" in rule
+
+
+def test_anchor_image_follows_building_type(tmp_path, monkeypatch):
+    """Ảnh mốc chấm ảnh theo loại công trình (quyết định 31); loại chưa có ảnh mốc riêng thì dùng căn biệt thự và ghi
+    chú lại."""
+    import shutil
+
+    from bim_agent.agent import cham_anh
+
+    folder = tmp_path / "anh_moc"
+    folder.mkdir()
+    shutil.copy(ANH_MOC, folder / ANH_MOC.name)
+    monkeypatch.setattr(cham_anh, "ANH_MOC_DIR", folder)
+    assert cham_anh.anh_moc_cho("nha_o") == (folder / ANH_MOC.name, True)
+    assert cham_anh.anh_moc_cho("truong_hoc") == (folder / ANH_MOC.name, False)
+
+    s = Session.create(tmp_path / "phien", "Trường học một tầng.")
+    box = Toolbox(s, ScriptedModel([], json_replies=[score(7.5), score(7.5)]), render=fake_render)
+    call(box, "viet_thiet_ke", ban_thiet_ke={**HOUSE, "loai_cong_trinh": "truong_hoc"})
+    call(box, "dung_va_kiem_tra")
+    call(box, "render_va_cham")
+    assert box.model.requests[-1]["images"][0] == str(folder / ANH_MOC.name)
+    assert s.data["cham"]["1"]["ghi_chu"] == "chưa có ảnh mốc cho loại truong_hoc"
+
+    (folder / "truong_hoc.jpg").write_bytes(ANH_MOC.read_bytes())
+    assert cham_anh.anh_moc_cho("truong_hoc") == (folder / "truong_hoc.jpg", True)
+    call(box, "render_va_cham")
+    assert box.model.requests[-1]["images"][0] == str(folder / "truong_hoc.jpg")
+    assert s.data["cham"]["1"]["anh_moc"] == "truong_hoc.jpg" and "ghi_chu" not in s.data["cham"]["1"]
+
+
+def test_prompt_explains_building_types_and_typical_storeys():
+    from bim_agent.agent.prompts import system_prompt
+
+    p = system_prompt()
+    for word in ("loai_cong_trinh", "truong_hoc", "chung_cu", "van_phong", "nha_xuong", "giong_tang", "~"):
+        assert word in p, word
+    rule = next(line for line in p.splitlines() if "giong_tang" in line and line.startswith("- "))
+    assert "tầng mẫu" in rule

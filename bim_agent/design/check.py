@@ -48,6 +48,19 @@ def load(path: str | Path) -> BanThietKe:
 
 
 def consistency(bt: BanThietKe) -> list[Finding]:
+    """Kiểm nhất quán trên bản đã nở tầng điển hình; phát hiện lặp ở các tầng điển hình gộp về mục gốc.
+
+    Khai báo tầng điển hình sai thì báo lỗi đó và kiểm phần còn lại trên bản gọn (chưa nở được).
+    """
+    from bim_agent.design.typical import expand, merge_copies, template_errors
+
+    errs = template_errors(bt)
+    if errs:
+        return [*errs, *_consistency(bt)]
+    return merge_copies(_consistency(expand(bt)), [t.id for t in bt.tang])
+
+
+def _consistency(bt: BanThietKe) -> list[Finding]:
     out: list[Finding] = []
 
     def err(ma: str, msg: str, *ids: str) -> None:

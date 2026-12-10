@@ -27,7 +27,20 @@ from pydantic import BaseModel, ValidationError
 from bim_agent.agent.session import Session, replace_file
 from bim_agent.agent.tools import LIST_SECTIONS, EditError, apply_ops
 from bim_agent.design.check import consistency
-from bim_agent.design.schema import HCN, Bac, BanCong, BanThietKe, Cot, Cua, Khoi, KhuDat, Mai, Phong, Tang
+from bim_agent.design.schema import (
+    HCN,
+    TEN_LOAI_CONG_TRINH,
+    Bac,
+    BanCong,
+    BanThietKe,
+    Cot,
+    Cua,
+    Khoi,
+    KhuDat,
+    Mai,
+    Phong,
+    Tang,
+)
 from bim_agent.library.components import DOOR_TEMPLATES, WINDOW_TEMPLATES
 from bim_agent.library.styles import HERE as LIBRARY
 from bim_agent.library.styles import available_styles, load_materials
@@ -55,7 +68,7 @@ O_HCN = [("hcn.x", "Cách mép trái khu đất (x)"), ("hcn.y", "Cách mép đ�
 TRUONG: dict[str, list[tuple[str, str]]] = {
     "khu_dat": [("rong_m", "Cạnh giáp đường"), ("dai_m", "Chiều sâu lô"),
                 ("cot_san_m", "Cao độ sân so với sàn tầng 1")],
-    "tang": [("ten", "Tên"), ("cao_m", "Chiều cao tầng")],
+    "tang": [("ten", "Tên"), ("cao_m", "Chiều cao tầng"), ("giong_tang", "Giống tầng (tầng điển hình)")],
     "khoi": [*O_HCN, ("tu_tang", "Từ tầng"), ("den_tang", "Đến tầng")],
     "phong": [("ten", "Tên"), ("loai", "Công năng"), *O_HCN, ("mo_thong", "Thông với (không có tường ngăn)"),
               ("dt_yeu_cau_m2", "Diện tích yêu cầu")],
@@ -70,8 +83,10 @@ TRUONG: dict[str, list[tuple[str, str]]] = {
 NHAN_AN = {"id": "Mã", "tang": "Tầng", "loai": "Loại", "phong": "Phòng", "mau": "Mẫu", "kieu": "Kiểu",
            "tren_tang": "Trên tầng"}
 TRONG = {("cua", "cach_m"): "giữa cạnh", ("cua", "be_cua_m"): "mặc định (cửa sổ 0,9 m, cửa đi 0)",
-         ("ban_cong", "canh_lan_can"): "mọi cạnh không giáp nhà", ("phong", "dt_yeu_cau_m2"): "chưa nêu"}
-THAM_CHIEU = {("khoi", "tu_tang"): "tang", ("khoi", "den_tang"): "tang", ("phong", "mo_thong"): "phong_cung_tang"}
+         ("ban_cong", "canh_lan_can"): "mọi cạnh không giáp nhà", ("phong", "dt_yeu_cau_m2"): "chưa nêu",
+         ("tang", "giong_tang"): "không (tầng có phòng riêng)"}
+THAM_CHIEU = {("khoi", "tu_tang"): "tang", ("khoi", "den_tang"): "tang", ("phong", "mo_thong"): "phong_cung_tang",
+              ("tang", "giong_tang"): "tang"}
 BUOC = {"doc_deg": 1, "cot_san_m": 0.05, "dt_yeu_cau_m2": 0.5}
 
 LOAI_PHONG = {"khach": "Phòng khách", "an": "Phòng ăn", "bep": "Bếp", "ngu": "Phòng ngủ", "wc": "WC",
@@ -262,6 +277,9 @@ def so_sanh(a: dict[str, Any], b: dict[str, Any]) -> list[str]:
         out.append(f"Tiêu đề: “{a.get('tieu_de', '')}” → “{b.get('tieu_de', '')}”")
     if a.get("mo_ta", "") != b.get("mo_ta", ""):
         out.append("Sửa lời mô tả lưu trong bản thiết kế")
+    la, lb = a.get("loai_cong_trinh") or "nha_o", b.get("loai_cong_trinh") or "nha_o"
+    if la != lb:
+        out.append(f"Loại công trình: {TEN_LOAI_CONG_TRINH.get(la, la)} → {TEN_LOAI_CONG_TRINH.get(lb, lb)}")
     if parts := _cau_sua("khu_dat", a.get("khu_dat") or {}, b.get("khu_dat") or {}):
         out.append(f"Khu đất: {'; '.join(parts)}")
     (ga, ra), (gb, rb) = _vat_lieu(a.get("phong_cach")), _vat_lieu(b.get("phong_cach"))

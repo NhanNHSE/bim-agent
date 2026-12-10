@@ -18,6 +18,12 @@ KHUON = "ban-thiet-ke/1"
 Id = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9][A-Za-z0-9_-]*$", max_length=40)]
 Slug = Annotated[str, StringConstraints(pattern=r"^[a-z0-9]+(-[a-z0-9]+)*$", max_length=60)]
 Canh = Literal["truoc", "sau", "trai", "phai"]
+LoaiCongTrinh = Literal["nha_o", "truong_hoc", "chung_cu", "van_phong", "chua", "nha_xuong"]
+TEN_LOAI_CONG_TRINH: dict[str, str] = {
+    "nha_o": "nhà ở", "truong_hoc": "trường học", "chung_cu": "chung cư", "van_phong": "văn phòng", "chua": "chùa",
+    "nha_xuong": "nhà xưởng",
+}
+NHAN_CHUA_KIEM = "Chưa kiểm quy chuẩn và kết cấu"  # nhãn gắn trên kết quả của loại khác nhà ở (thiết kế mục 1)
 LoaiPhong = Literal[
     "khach", "an", "bep", "ngu", "wc", "thang", "sanh", "hanh_lang", "tho", "giat", "sinh_hoat",
     "lam_viec", "kho", "khac",
@@ -59,6 +65,12 @@ class Tang(_Model):
     id: Id
     ten: str
     cao_m: float = Field(ge=2.6, le=6.0, description="chiều cao tầng, từ mặt sàn tới mặt sàn tầng trên")
+    giong_tang: Id | None = Field(
+        default=None,
+        description="tầng điển hình: ghi id của tầng mẫu thì tầng này nhận lại y nguyên phòng, cửa, ban công, cột "
+                    "của tầng mẫu (id bản sao có dạng <id gốc>~<id tầng này>); khi đó KHÔNG viết phòng, cửa, ban "
+                    "công, cột riêng cho tầng này. Tầng mẫu phải là tầng có phòng riêng và cùng khối nhà",
+    )
 
 
 class Khoi(_Model):
@@ -168,6 +180,11 @@ class BanThietKe(_Model):
     khuon: Literal["ban-thiet-ke/1"] = KHUON
     ten: Slug = Field(description="tên ngắn, dùng làm tên thư mục kết quả")
     tieu_de: str
+    loai_cong_trinh: LoaiCongTrinh = Field(
+        default="nha_o",
+        description="loại công trình; khác nha_o thì kết quả ghi 'chưa kiểm quy chuẩn và kết cấu' vì bộ luật hiện "
+                    "mới có điều khoản cho nhà ở riêng lẻ",
+    )
     mo_ta: str = Field(default="", description="lời mô tả gốc của người dùng")
     khu_dat: KhuDat
     phong_cach: PhongCach = Field(default_factory=PhongCach)

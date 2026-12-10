@@ -58,6 +58,9 @@ class Assembly:
     """Lắp mô hình từ bản thiết kế. Sau `run()`, các bước kiểm tra đọc lại tường, đường bao và khung ở đây."""
 
     def __init__(self, bt: BanThietKe):
+        from bim_agent.design.typical import expand
+
+        bt = expand(bt)  # tầng điển hình: dựng trên bản đã nở; các bước sau đọc lại self.bt
         self.bt = bt
         self.st: Style = load_style(bt.phong_cach.goi, bt.phong_cach.vat_lieu)
         self.model = Model(

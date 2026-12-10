@@ -45,7 +45,7 @@ export type Viec = {
   thong_diep?: string | null;
 };
 
-export type DongKiem = { ten: string; chi_tiet: string; muc: "dat" | "canh_bao" | "loi" };
+export type DongKiem = { ten: string; chi_tiet: string; muc: "dat" | "canh_bao" | "loi" | "chua_kiem" };
 export type VanDeCon = { nhom_ten: string; noi_dung: string; doi_tuong: string[] };
 export type TinHoiThoai =
   | { ai: "nguoi"; noi_dung: string }
@@ -95,6 +95,8 @@ export type KetQua = {
   dem: { loi: number; canh_bao: number; goi_y: number };
   so_vong: number;
   tu_quyet: number;
+  /** Công trình không phải nhà ở: bộ luật mới có điều khoản cho nhà ở nên kết quả mang nhãn "chưa kiểm". */
+  chua_kiem?: { nhan: string; chi_tiet: string } | null;
   nhom: DongKiem[];
   anh: { diem: number; tieu_chi: { ten: string; diem: number; nhan_xet: string }[]; can_sua: string[] } | null;
   loi: VanDeCon[];
@@ -209,7 +211,7 @@ export function nhomPhan(dong: DongChiPhi[]): { phan: string; dong: DongChiPhi[]
 
 /** Chữ trên nhãn đầu mục kiểm tra ở báo cáo. */
 export function nhanMuc(muc: DongKiem["muc"]): string {
-  return muc === "dat" ? "Đạt" : muc === "canh_bao" ? "Đạt, có cảnh báo" : "Có lỗi";
+  return muc === "dat" ? "Đạt" : muc === "canh_bao" ? "Đạt, có cảnh báo" : muc === "chua_kiem" ? "Chưa kiểm" : "Có lỗi";
 }
 
 /** Gợi ý sửa nhanh: gợi ý của bộ luật (sau khi xuất) rồi điều ảnh tự chấm còn chê; bỏ trùng, tối đa 4. */

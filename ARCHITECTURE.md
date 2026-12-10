@@ -25,7 +25,8 @@
 
 ```
 bim_agent/
-  design/      bản thiết kế: khuôn mẫu (schema.py), đọc file, kiểm tra tính nhất quán
+  design/      bản thiết kế: khuôn mẫu (schema.py), đọc file, kiểm tra tính nhất quán (check.py),
+               tầng điển hình (typical.py: nở bản thiết kế, gộp phát hiện lặp về mục gốc)
   geometry/    hình học thuần Python: ghép hình chữ nhật, suy ra tường, mái chóp, quét profile, tiện tròn
   library/     thư viện cấu kiện (cửa vòm, cột tròn, lan can con tiện, phào chỉ, cầu thang…),
                gói phong cách (styles/*.json), bảng vật liệu (materials.json)
@@ -155,6 +156,22 @@ phiên: out/phien/<ngày-giờ>/  mo-ta.txt, vNNN.json, ifc/, xem/, nhat-ky.json
 - **Gói lịch sử:** chữ ký suy nghĩ chiếm phần lớn lịch sử (lần chạy thật đầu: ~60 nghìn token vào mỗi lượt gọi). Hết một vòng mà lịch sử dài quá 60 nghìn ký tự thì code thay cả lịch sử bằng một tin tóm tắt (lời mô tả, yêu cầu, số vòng, bản mới nhất đầy đủ, điểm ảnh các bản, kết quả công cụ vừa chạy, ảnh mới nhất). Tin của người dùng mở lượt mới nên chữ ký cũ không còn phải gửi.
 - **Theo đúng số người dùng nêu:** phòng có `dt_yeu_cau_m2` (agent chép từ mô tả, không tự đổi; người dùng sửa được ở chế độ chuyên sâu). Luật `dien_tich_yeu_cau` so với diện tích lọt lòng: thiếu quá 15 % là cảnh báo, thừa quá 15 % là gợi ý. Lý do: lần chạy thật đầu (2026-12-10) agent thu phòng ngủ 15 m² còn 10,4 m² mà không báo; tiêu chí "khớp mô tả" của lượt chấm ảnh chỉ nhìn ngoài nhà.
 - **Ảnh mốc** `bim_agent/agent/anh_moc/biet-thu-mau.jpg`: ảnh xem trước của căn mẫu đã duyệt, gửi kèm mỗi lần chấm và quy ước là 7/10. Tạo lại bằng `python scripts/tao_anh_moc.py`.
+  Từ đợt 5 mỗi loại công trình có ảnh mốc riêng `anh_moc/<loai>.jpg` (vd `truong_hoc.jpg`), tạo từ căn mẫu
+  `designs/<loai>-mau.json` bằng `python scripts/tao_anh_moc.py --loai truong_hoc` sau khi chủ dự án duyệt render.
+  `cham_anh.anh_moc_cho(loai)` chọn ảnh; loại chưa có ảnh riêng thì dùng ảnh biệt thự và state.json ghi chú lại.
+
+### Loại công trình, tầng điển hình (đợt 5)
+
+- `loai_cong_trinh` (mặc định `nha_o`) chọn ảnh mốc và bộ luật. Luật đánh dấu `chi_nha_o=True` (TCVN 13967, mật độ xây
+  dựng, kết cấu sơ bộ BTCT) chỉ chạy với nhà ở; `rules.skipped_rules(bt)` liệt kê luật bị bỏ. Loại khác mang nhãn
+  `NHAN_CHUA_KIEM` ("Chưa kiểm quy chuẩn và kết cấu") ở màn kết quả, `bao-cao.md`, `kiem-tra.txt` và khung tên bản vẽ.
+- Tầng điển hình: `Tang.giong_tang` trỏ tới tầng mẫu. Bản thiết kế lưu (và agent đọc, người dùng sửa) ở dạng gọn.
+  `design.typical.expand(bt)` chép phòng, cửa, cột, ban công của tầng mẫu sang từng tầng giống nó, id bản sao là
+  `<id gốc>~<id tầng>` (khuôn mẫu cấm `~` trong id, nên bản sao luôn nhận ra được). Ba chỗ nở: `Assembly.__init__`
+  (nên IFC, khối lượng, bản vẽ thấy đủ tầng qua `asm.bt`), `rules.Context` và `design.check.consistency`.
+  Không có tầng điển hình thì `expand` trả lại đúng đối tượng cũ: IFC giống từng byte.
+- `typical.merge_copies` gộp phát hiện lặp lại ở các bản sao về mục gốc (tầng mẫu cũng có thì bỏ; chỉ bản sao có thì
+  giữ một dòng, ghi "lặp lại ở tầng …"). Ở giao diện, bấm vào bản sao trong hình 3D (`P2-ngu~T5`) mở mục gốc ở tầng mẫu.
 
 ### Bộ chấm (đợt 3)
 

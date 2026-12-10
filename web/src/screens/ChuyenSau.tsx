@@ -6,6 +6,7 @@ import type { DuAn } from "../lib/du-an";
 import { hoaDau } from "../lib/du-an";
 import { so } from "../lib/so";
 import {
+  boBanSao,
   cayThietKe,
   cuaCungKieu,
   docSo,
@@ -245,9 +246,10 @@ function OChon({
         value={String(v ?? "")}
         aria-invalid={baoLoi ? true : undefined}
         aria-describedby={baoLoi ? `${id}-loi` : undefined}
-        onChange={async (e) => setLoiCuc(await luu(e.target.value))}
+        onChange={async (e) => setLoiCuc(await luu(e.target.value === "" && f.trong ? null : e.target.value))}
       >
-        {!lua.some(([k]) => k === v) && <option value={String(v ?? "")}>{String(v ?? "")}</option>}
+        {f.trong && <option value="">{hoaDau(f.trong)}</option>}
+        {!lua.some(([k]) => k === v) && !(f.trong && v == null) && <option value={String(v ?? "")}>{String(v ?? "")}</option>}
         {lua.map(([k, n]) => (
           <option key={k} value={k}>
             {n}
@@ -330,7 +332,7 @@ function OBat({ f, v, id, luu }: { f: Truong; v: unknown; id: string; luu: (x: u
 function luaChon(f: Truong, it: Record<string, unknown>, bt: BanThietKe): [string, string][] {
   if (f.lua_chon_theo) return f.lua_chon_theo[String(it.loai)] ?? [];
   if (f.lua_chon) return f.lua_chon;
-  if (f.tham_chieu === "tang") return bt.tang.map((t) => [t.id, t.ten]);
+  if (f.tham_chieu === "tang") return bt.tang.filter((t) => t.id !== it.id).map((t) => [t.id, t.ten]);
   if (f.tham_chieu === "phong_cung_tang")
     return bt.phong.filter((p) => p.tang === it.tang && p.id !== it.id).map((p) => [p.id, p.ten]);
   return [];
@@ -980,7 +982,9 @@ export default function ChuyenSau({ d }: { d: DuAn }) {
     if (!bt || !chonUrl || timChon(chonUrl, bt)) return;
     const k = mucTuCauKien(chonUrl, bt);
     setGhiChu(
-      k
+      k && boBanSao(chonUrl, bt) !== chonUrl
+        ? `${chonUrl} là bản sao ở tầng điển hình; đang mở mục gốc ở tầng mẫu. Sửa mục này là sửa mọi tầng giống tầng mẫu.`
+        : k
         ? `${chonUrl} do máy tự sinh từ bản thiết kế nên không sửa trực tiếp; đang mở mục sinh ra nó.`
         : `Không tìm thấy ${chonUrl} trong bản thiết kế (có thể là cấu kiện máy tự sinh). Chọn mục ở cây bên trái.`,
     );

@@ -80,27 +80,38 @@ class Rule:
     nguon: str
     check: Callable[[Context], Iterable[Hit]]
     can_ifc: bool = False  # cần file IFC đã ghi; bỏ qua khi kiểm nhanh không có IFC
+    chi_nha_o: bool = False  # điều khoản chỉ viết cho nhà ở riêng lẻ (hoặc khung BTCT nhà thấp tầng)
 
 
 RULES: dict[str, Rule] = {}
 
 
-def rule(ma: str, nhom: Nhom, ten: str, nguon: str, can_ifc: bool = False):
+def rule(ma: str, nhom: Nhom, ten: str, nguon: str, can_ifc: bool = False, chi_nha_o: bool = False):
     def deco(fn: Callable[[Context], Iterable[Hit]]):
         if ma in RULES:
             raise ValueError(f"mã luật '{ma}' đăng ký hai lần")
-        RULES[ma] = Rule(ma, nhom, ten, nguon, fn, can_ifc)
+        RULES[ma] = Rule(ma, nhom, ten, nguon, fn, can_ifc, chi_nha_o)
         return fn
 
     return deco
+
+
+def applies(r: Rule, bt: BanThietKe) -> bool:
+    """Luật có áp dụng cho loại công trình này không (luật nhà ở không chạy cho trường học, chung cư…)."""
+    return not r.chi_nha_o or bt.loai_cong_trinh == "nha_o"
+
+
+def skipped_rules(bt: BanThietKe) -> list[Rule]:
+    """Các luật không chạy vì không áp dụng cho loại công trình của bản thiết kế."""
+    return [r for r in RULES.values() if not applies(r, bt)]
 
 
 class Context:
     """Những gì luật cần đọc. Lắp mô hình một lần, các luật dùng chung."""
 
     def __init__(self, bt: BanThietKe, asm: Assembly | None = None, ifc_path: str | Path | None = None):
-        self.bt = bt
         self.asm = asm if asm is not None else Assembly(bt).run()
+        self.bt = self.asm.bt  # bản đã nở tầng điển hình, khớp với mô hình đã lắp
         self.ifc_path = Path(ifc_path) if ifc_path is not None else None
 
     @property
@@ -180,6 +191,8 @@ def run_rules(ctx: Context, groups: Iterable[str] | None = None) -> list[Finding
         if wanted is not None and r.nhom not in wanted:
             continue
         if r.can_ifc and ctx.ifc_path is None:
+            continue
+        if not applies(r, ctx.bt):
             continue
         for muc, msg, ids in r.check(ctx):
             out.append(Finding(muc, r.ma, msg, tuple(ids), r.nhom, r.nguon))

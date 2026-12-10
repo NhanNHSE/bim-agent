@@ -280,6 +280,10 @@ def test_stair_numbers():
     stair.props["sau_chieu_nghi_m"] = 0.6
     msgs = [f.thong_diep for f in _run(ctx, "ve_thang")]
     assert len(msgs) == 2 and "vế thang" in msgs[0] and "chiếu nghỉ" in msgs[1]
+    # sát mức giới hạn thì in thêm số lẻ, không ra câu "rộng 250 mm, nhỏ hơn mức tối thiểu 250 mm"
+    stair.props["cao_bac_m"], stair.props["rong_bac_m"] = 0.17, 0.2496
+    (tread,) = [f.thong_diep for f in _run(ctx, "bac_thang") if "mặt bậc" in f.thong_diep]
+    assert "mặt bậc rộng 249,6 mm, nhỏ hơn mức tối thiểu 250 mm" in tread
 
 
 def test_railing():
@@ -423,3 +427,35 @@ def test_deliberately_wrong_villa_is_caught():
         ("vuot_ranh_dat", "M-C-04"), ("vuot_ranh_dat", "M-C-10"), ("vuot_ranh_dat", "M-C-14"),
         ("vuot_ranh_dat", "M-C-18"),
     }
+
+
+# ───────────────────────── loại công trình ─────────────────────────
+
+
+def test_house_only_rules_do_not_run_for_other_building_types():
+    """Luật viết cho nhà ở riêng lẻ không chạy với trường học…; luật chung (lối đi, ranh đất, diện tích người dùng nêu,
+    mô hình 3D) vẫn chạy (quyết định 32)."""
+    from bim_agent.rules import chua_kiem, skipped_rules, skipped_text
+
+    d = nha()
+    set_room(d, "P2-ngu2", sau=2.4)  # phòng ngủ nhỏ hơn mức nhà ở
+    set_room(d, "P2-wc", y=11.4, sau=4.6)
+    next(p for p in d["phong"] if p["id"] == "P2-ngu")["dt_yeu_cau_m2"] = 35
+    assert hits(d, "dien_tich_phong", "loi")
+    house = {r.ma for r in RULES.values() if r.chi_nha_o}
+    assert {"dien_tich_phong", "cao_thong_thuy", "nhip_dam", "ban_cong_dua", "pham_vi_ap_dung",
+            "mat_do_xay_dung"} <= house
+    assert {"dien_tich_yeu_cau", "loi_di", "vuot_ranh_dat", "mai_xuyen_khoi", "ifc_hop_le"}.isdisjoint(house)
+
+    d["loai_cong_trinh"] = "truong_hoc"
+    b = bt(d)
+    found = check(b)
+    assert not any(f.ma in house for f in found), "\n".join(map(str, found))
+    assert [f.doi_tuong for f in found if f.ma == "dien_tich_yeu_cau"] == [("P2-ngu",)]
+    assert {r.ma for r in skipped_rules(b)} == house
+    assert skipped_text(b).startswith("Không áp dụng cho trường học (chưa kiểm): ")
+    assert "diện tích sử dụng tối thiểu của phòng" in skipped_text(b)
+    assert chua_kiem("truong_hoc").startswith("Bộ luật hiện mới có điều khoản cho nhà ở riêng lẻ; với trường học")
+
+    house_bt = bt(nha())
+    assert skipped_rules(house_bt) == [] and skipped_text(house_bt) is None and chua_kiem("nha_o") is None

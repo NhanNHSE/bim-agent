@@ -202,3 +202,16 @@ def test_dxf_layers_units_and_dimensions(drawn):
     assert 8000 in measured and 6000 in measured  # mm, tỉ lệ 1:1
     texts = {e.dxf.text for e in msp if e.dxftype() == "TEXT"}
     assert "Phòng khách" in texts
+
+
+def test_title_block_note_for_unchecked_building_types(drawn):
+    from bim_agent.drawings.pdf import sheet_figure
+
+    _, r, _ = drawn
+
+    def texts(fig) -> str:
+        return " ".join(t.get_text() for t in fig.axes[0].texts)
+
+    assert "KIỂM TRA" not in texts(sheet_figure(r.sheets[0], "Nhà", "04/12/2026", 4))
+    t = texts(sheet_figure(r.sheets[0], "Trường", "04/12/2026", 4, note="Chưa kiểm quy chuẩn và kết cấu"))
+    assert "KIỂM TRA" in t and "Chưa kiểm" in t

@@ -28,6 +28,7 @@ function ChipDem({ k }: { k: KQ }) {
       <span className={`nhan ${k.dem.loi ? "nhan-loi" : "nhan-dat"}`}>{k.dem.loi} lỗi</span>
       <span className={`nhan ${k.dem.canh_bao ? "nhan-canh-bao" : "nhan-dat"}`}>{k.dem.canh_bao} cảnh báo</span>
       {k.tu_quyet > 0 && <span className="nhan nhan-trung">{k.tu_quyet} điều tự quyết</span>}
+      {k.chua_kiem && <span className="nhan nhan-chua-kiem">{k.chua_kiem.nhan}</span>}
     </div>
   );
 }
@@ -199,6 +200,11 @@ function BaoCao({ k }: { k: KQ }) {
     <div className="cot-anh">
       <section className="the khoi">
         <h2>Kết quả kiểm tra phiên bản {k.phien_ban}</h2>
+        {k.chua_kiem && (
+          <p className="luu-y">
+            <strong>{k.chua_kiem.nhan}.</strong> {k.chua_kiem.chi_tiet}
+          </p>
+        )}
         <div className="bang-kiem">
           {k.nhom.map((n) => (
             <div key={n.ten} className="dong-kiem">

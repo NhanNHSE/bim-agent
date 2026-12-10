@@ -5,6 +5,9 @@ AI chỉ cho điểm từng tiêu chí; điểm chung do code tính (trung bình
 Ảnh mốc (quyết định 24): chấm "tuyệt đối" thì Gemini cho căn biệt thự mẫu người dùng đã duyệt 5,2/10, nên ngưỡng 7
 không bao giờ đạt. Mỗi lần chấm gửi kèm ảnh xem trước của căn mẫu đó và nói rõ nó là mức đạt 7 điểm, để thang điểm theo
 đúng mắt người dùng. Ảnh mốc tạo lại bằng `python scripts/tao_anh_moc.py`.
+
+Mỗi loại công trình có ảnh mốc riêng (`anh_moc/<loai>.jpg`, kế hoạch đợt 5): so nhà xưởng với biệt thự thì điểm không có
+nghĩa. Loại chưa có ảnh mốc riêng thì tạm dùng ảnh mốc nhà ở, và nhật ký ghi rõ điều đó.
 """
 
 from __future__ import annotations
@@ -14,8 +17,18 @@ from typing import Any
 
 from bim_agent.ai import LoiAI, Model
 
-ANH_MOC = Path(__file__).resolve().parent / "anh_moc" / "biet-thu-mau.jpg"
+ANH_MOC_DIR = Path(__file__).resolve().parent / "anh_moc"
+ANH_MOC = ANH_MOC_DIR / "biet-thu-mau.jpg"
 DIEM_MOC = 7.0
+
+
+def anh_moc_cho(loai: str, folder: Path | None = None) -> tuple[Path, bool]:
+    """(ảnh mốc dùng để chấm loại công trình này, có phải ảnh mốc riêng của loại đó không)."""
+    folder = folder or ANH_MOC_DIR
+    if loai == "nha_o":
+        return folder / ANH_MOC.name, True
+    own = folder / f"{loai}.jpg"
+    return (own, True) if own.exists() else (folder / ANH_MOC.name, False)
 
 CRITERIA = [
     "hình khối và tỉ lệ: nhà có nhiều lớp khối, tỉ lệ cao rộng hợp lý, không phải hộp đơn điệu",

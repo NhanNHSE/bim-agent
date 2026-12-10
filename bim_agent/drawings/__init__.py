@@ -12,6 +12,7 @@ from pathlib import Path
 
 from bim_agent.build.assemble import Assembly
 from bim_agent.build.ifc_writer import stable_guid
+from bim_agent.design.schema import NHAN_CHUA_KIEM
 from bim_agent.drawings.extract import Bounds, View, extract
 from bim_agent.drawings.planes import choose_cuts
 from bim_agent.drawings.sheet import Sheet, build_sheets
@@ -53,7 +54,8 @@ def make_drawings(asm: Assembly, ifc_path: str | Path, out_dir: str | Path, svg_
     if png_dir is not None and png_dir.exists():
         for old in png_dir.glob("KT-*.*"):  # số tờ có thể ít đi so với lần trước
             old.unlink()
-    pdf = write_pdf(sheets, out / "ban-ve.pdf", asm.bt.tieu_de, date, png_dir)
+    note = NHAN_CHUA_KIEM if asm.bt.loai_cong_trinh != "nha_o" else None
+    pdf = write_pdf(sheets, out / "ban-ve.pdf", asm.bt.tieu_de, date, png_dir, note=note)
     dxf = write_dxf(sheets, out / "ban-ve.dxf", asm.bt.tieu_de)
     if png_dir is not None:
         for sh in sheets:

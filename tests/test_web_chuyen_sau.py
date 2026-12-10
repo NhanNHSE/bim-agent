@@ -255,3 +255,14 @@ def test_settings_and_field_table_over_http(web):  # noqa: F811
     r = web.put("/api/cai-dat", json={"so_vong": 4, "diem_anh": 7.5})
     assert r.status_code == 200 and r.json()["so_vong"] == 4
     assert web.get("/api/cai-dat").json()["diem_anh"] == 7.5
+
+
+def test_typical_storey_field_and_building_type_change_read_plainly():
+    tang = {f["khoa"]: f for f in cs.khuon_mau()["muc"]["tang"]["truong"]}
+    g = tang["giong_tang"]
+    assert g["kieu"] == "chon" and g["tham_chieu"] == "tang" and g["trong"] == "không (tầng có phòng riêng)"
+    a = {**HOUSE, "tang": [*HOUSE["tang"], {"id": "T2", "ten": "Tầng 2", "cao_m": 3.3}]}
+    b = {**a, "loai_cong_trinh": "truong_hoc",
+         "tang": [*HOUSE["tang"], {"id": "T2", "ten": "Tầng 2", "cao_m": 3.3, "giong_tang": "T1"}]}
+    assert cs.so_sanh(a, b) == ["Loại công trình: nhà ở → trường học",
+                                "Tầng 2: giống tầng (tầng điển hình) không (tầng có phòng riêng) → “T1”"]

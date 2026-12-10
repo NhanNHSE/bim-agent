@@ -98,3 +98,33 @@ def test_numbers_written_the_vietnamese_way():
     assert _num(1448.284, 2) == "1.448,28"
     assert _num(7.3257, 2) == "7,33"
     assert vnd(2063814984) == "2.063.814.984 đ"
+
+
+def test_other_building_types_carry_the_unchecked_label(tmp_path, monkeypatch):
+    """Trường học, chung cư…: nhãn "chưa kiểm quy chuẩn và kết cấu" ở báo cáo, kiem-tra.txt, khung tên bản vẽ."""
+    from bim_agent.drawings import pdf
+
+    notes = []
+    real = pdf.write_pdf
+
+    def spy(*a, **kw):
+        notes.append(kw.get("note"))
+        return real(*a, **kw)
+
+    monkeypatch.setattr(pdf, "write_pdf", spy)
+    design = tmp_path / "truong.json"
+    design.write_text(json.dumps({**HOUSE, "ten": "truong-xuat", "loai_cong_trinh": "truong_hoc"},
+                                 ensure_ascii=False), encoding="utf-8")
+    r = export(design, tmp_path / "out", render=False, date="04/12/2026", log=lambda s: None)
+    report = (r.out / "bao-cao.md").read_text(encoding="utf-8")
+    assert "> **Chưa kiểm quy chuẩn và kết cấu.** Bộ luật hiện mới có điều khoản cho nhà ở riêng lẻ" in report
+    assert "Không áp dụng cho trường học (chưa kiểm): " in report
+    text = (r.out / "kiem-tra.txt").read_text(encoding="utf-8")
+    assert text.splitlines()[1].startswith("Chưa kiểm quy chuẩn và kết cấu.")
+    assert json.loads((r.out / "xuat.json").read_text(encoding="utf-8"))["loai_cong_trinh"] == "truong_hoc"
+    assert notes == ["Chưa kiểm quy chuẩn và kết cấu"]
+
+
+def test_houses_carry_no_unchecked_label(exported):
+    assert "Chưa kiểm" not in (exported.out / "bao-cao.md").read_text(encoding="utf-8")
+    assert "Chưa kiểm" not in (exported.out / "kiem-tra.txt").read_text(encoding="utf-8")

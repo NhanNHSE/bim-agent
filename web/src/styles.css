@@ -215,6 +215,13 @@ h3 {
   color: var(--chu-phu);
 }
 
+/* chưa kiểm: không phải lỗi nhưng không được trông như "đạt": chữ và viền màu cảnh báo, nền trong */
+.nhan-chua-kiem {
+  background: transparent;
+  color: var(--canh-bao-chu);
+  box-shadow: inset 0 0 0 1px var(--canh-bao-chu);
+}
+
 .luu-y {
   padding: 12px 14px;
   border-radius: var(--bo-o);

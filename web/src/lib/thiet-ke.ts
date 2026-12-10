@@ -3,7 +3,7 @@
 import { so } from "./so";
 
 export type HCN = { x: number; y: number; rong: number; sau: number };
-export type Tang = { id: string; ten: string; cao_m: number };
+export type Tang = { id: string; ten: string; cao_m: number; giong_tang?: string | null };
 export type Khoi = { id: string; hcn: HCN; tu_tang: string; den_tang: string };
 export type Phong = { id: string; ten: string; tang: string; loai: string; hcn: HCN; mo_thong?: string[] };
 export type Cua = {
@@ -178,7 +178,9 @@ export function cayThietKe(bt: BanThietKe, kh: KhuonMau): NutCay[] {
       ...(bt.ban_cong ?? []).filter((b) => b.tang === t.id).map((b) => ({ khoa: b.id, nhan: b.ten, phu: kichThuoc(b.hcn) })),
       ...(bt.cot ?? []).filter((c) => c.tang === t.id).map((c) => ({ khoa: c.id, nhan: `Cột ${c.id}`, phu: `Ø ${m(c.duong_kinh_m ?? 0.32)}` })),
     ];
-    out.push({ khoa: t.id, nhan: t.ten, phu: `${m(t.cao_m)} · ${phong.length} phòng`, con: con.length ? con : undefined });
+    const mau = t.giong_tang ? bt.tang.find((x) => x.id === t.giong_tang) : undefined;
+    const phu = mau ? `${m(t.cao_m)} · giống ${mau.ten.toLocaleLowerCase("vi-VN")}` : `${m(t.cao_m)} · ${phong.length} phòng`;
+    out.push({ khoa: t.id, nhan: t.ten, phu, con: con.length ? con : undefined });
   }
   for (const r of bt.mai ?? [])
     out.push({ khoa: r.id, nhan: tenMai(r, kh), phu: `dốc ${so(r.doc_deg ?? 30, 1)}° · trên ${soTang(bt, r.tren_tang)}` });
@@ -245,7 +247,18 @@ export function viTri(khoa: string, bt: BanThietKe, kh: KhuonMau): string {
 
 /** Cấu kiện bấm trong hình 3D (mã IFC) → mục sửa được: cửa, phòng… là chính nó; phào, lan can, sàn ban công về mục
  * sinh ra nó; tường và sàn về tầng; cột, dầm, móng của khung về "Kết cấu sơ bộ". Không đoán được thì null. */
+/** Cấu kiện ở tầng điển hình mang id "<id gốc>~<id tầng>" (vd "P2-ngu~T5", "BC~T5-SAN"): bỏ phần "~<id tầng>". */
+export function boBanSao(id: string, bt: BanThietKe): string {
+  for (const t of bt.tang) {
+    const k = `~${t.id}`;
+    const i = id.indexOf(k);
+    if (i > 0 && (i + k.length === id.length || id[i + k.length] === "-")) return id.slice(0, i) + id.slice(i + k.length);
+  }
+  return id;
+}
+
 export function mucTuCauKien(id: string, bt: BanThietKe): string | null {
+  id = boBanSao(id, bt);
   const co = (k: string) => timChon(k, bt) !== null && !(k in MUC_CHUNG);
   if (co(id)) return id;
   for (const re of [/^CHI-(.+)$/, /^CT-(.+)$/, /^(.+)-(?:SAN|LAT|LC|PHAO)$/]) {
