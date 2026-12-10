@@ -12,6 +12,7 @@
     python -m bim_agent cham-ca [--ca 02,03] [--lan 3]    # bộ chấm: chạy agent trên các ca eval/cases.toml,
                                                           # chấm IFC, bảng điểm eval/ket-qua/<đợt>/bang-diem.md;
                                                           # chạy lại là làm tiếp (bỏ qua lần đã xong)
+    python -m bim_agent web [--cong 8765] [--khong-mo]    # giao diện web ở http://127.0.0.1:8765 (cần build web/ trước)
 """
 
 from __future__ import annotations
@@ -63,6 +64,10 @@ def main(argv: list[str] | None = None) -> int:
     c.add_argument("--vong", type=int, default=8, help="số vòng tối đa mỗi lần (mặc định 8)")
     c.add_argument("--file", help="file ca kiểm thử (mặc định eval/cases.toml)")
     c.add_argument("--out", help="thư mục chứa các đợt chấm (mặc định eval/ket-qua)")
+    w = sub.add_parser("web", help="mở giao diện web trên máy (chỉ nghe ở 127.0.0.1)")
+    w.add_argument("--cong", type=int, default=8765, help="cổng (mặc định 8765)")
+    w.add_argument("--khong-mo", action="store_true", help="không tự mở trình duyệt")
+    w.add_argument("--du-an", help="thư mục chứa các dự án (mặc định du-an/)")
     a = ap.parse_args(argv)
 
     if a.cmd == "kiem":
@@ -77,6 +82,8 @@ def main(argv: list[str] | None = None) -> int:
         return cmd_design(a)
     if a.cmd == "cham-ca":
         return cmd_bench(a)
+    if a.cmd == "web":
+        return cmd_web(a)
     return cmd_render(a.ifc, a.views, a.size, a.samples, not a.no_gltf)
 
 
@@ -270,6 +277,26 @@ def cmd_bench(a: argparse.Namespace) -> int:
         again += [f"--out {a.out}"] if a.out else []
         print(f"Chạy tiếp: python -m bim_agent cham-ca {' '.join(again)}")
         return 3
+    return 0
+
+
+def cmd_web(a: argparse.Namespace) -> int:
+    """Giao diện web. Chỉ nghe ở 127.0.0.1: không mở ra mạng, không đăng nhập (máy một người dùng)."""
+    import threading
+    import webbrowser
+
+    import uvicorn
+
+    from bim_agent.web.app import DIST, DU_AN, create_app
+
+    app = create_app(du_an=Path(a.du_an) if a.du_an else DU_AN)
+    url = f"http://127.0.0.1:{a.cong}"
+    if not (DIST / "index.html").exists():
+        print("Chưa build giao diện: cd web && npm ci && npm run build")
+    print(f"Giao diện: {url}  (Ctrl+C để tắt)")
+    if not a.khong_mo:
+        threading.Timer(1.5, webbrowser.open, (url,)).start()
+    uvicorn.run(app, host="127.0.0.1", port=a.cong, log_level="warning")
     return 0
 
 

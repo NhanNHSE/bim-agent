@@ -6,7 +6,10 @@ Mỗi bước kịch bản là một dict {"text": ..., "calls": [(tên, đối 
 
 from __future__ import annotations
 
+import json
+import time
 from collections.abc import Callable
+from pathlib import Path
 from typing import Any
 
 from bim_agent.ai.base import LoiAI, Message, Reply, ToolCall, ToolSpec, Usage
@@ -30,6 +33,8 @@ class ScriptedModel:
             raise LoiAI("Model giả hết kịch bản.")
         step = self.script.pop(0)
         d = step(history) if callable(step) else step
+        if d.get("ngu"):  # giả thời gian AI suy nghĩ (thử nút dừng, màn đang làm)
+            time.sleep(float(d["ngu"]))
         self.usage.add(0, 0)
         n = self.usage.calls
         calls = [ToolCall(name, dict(args), f"c{n}-{i}") for i, (name, args) in enumerate(d.get("calls", []))]
@@ -43,3 +48,19 @@ class ScriptedModel:
         step = self.json_replies.pop(0)
         self.usage.add(0, 0)
         return step(prompt, list(images or [])) if callable(step) else dict(step)
+
+
+def from_rules(path: str | Path, loai: str, mo_ta: str) -> ScriptedModel:
+    """Model giả cho giao diện web (biến `BIM_AI=gia:<file>`): mỗi việc nặng là một tiến trình mới nên kịch bản chọn
+    theo loại việc và lời mô tả. File JSON là danh sách luật, luật đầu tiên khớp được dùng:
+
+        [{"khi": {"loai": "thiet_ke", "mo_ta_chua": "12 tầng"},
+          "chat": [{"text": "...", "calls": [["ten_cong_cu", {đối số}]], "ngu": 1.5}, ...],
+          "json": [{"diem_chung": 8, ...}, ...]}, ...]
+    """
+    for rule in json.loads(Path(path).read_text(encoding="utf-8")):
+        cond = rule.get("khi", {})
+        if cond.get("loai", loai) == loai and cond.get("mo_ta_chua", "") in mo_ta:
+            script = [{**s, "calls": [tuple(c) for c in s.get("calls", [])]} for s in rule.get("chat", [])]
+            return ScriptedModel(script, json_replies=list(rule.get("json", [])))
+    raise LoiAI(f"Kịch bản model giả không có luật cho việc '{loai}'.")

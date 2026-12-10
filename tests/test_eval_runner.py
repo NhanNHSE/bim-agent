@@ -109,6 +109,30 @@ def test_graded_version_is_the_one_the_agent_handed_over(tmp_path):
     assert _ifc_cuoi(s)[0] == 3
 
 
+def test_image_page_shows_handed_over_version_per_case(tmp_path):
+    run(tmp_path, BUILD + ASK)
+    xem = tmp_path / "dot" / "01-nha" / "lan-1" / "xem"
+    (xem / "v001").mkdir(parents=True)
+    (xem / "v001" / "phoi_canh.png").write_bytes(b"png")
+    run(tmp_path, [])  # ghi lại bảng điểm, không gọi AI
+    page = (tmp_path / "dot" / "anh.md").read_text(encoding="utf-8")
+    assert "![01-nha lần 1](01-nha/lan-1/xem/v001/phoi_canh.png)" in page
+    assert "## 02-bay" in page and "không có ảnh (agent dừng vì hỏi lại)" in page
+
+
+def test_image_page_falls_back_to_last_rendered_version(tmp_path):
+    from bim_agent.eval.runner import trang_anh
+
+    xem = tmp_path / "01-nha" / "lan-1" / "xem"
+    (xem / "v002").mkdir(parents=True)
+    (xem / "v002" / "phoi_canh.png").write_bytes(b"png")
+    row = {"ca": "01-nha", "lan": 1, "thu_muc": "01-nha/lan-1", "trang_thai": "xong", "ly_do": "het_vong",
+           "phien_ban": 4, "diem_anh": None, "so_dat": 3, "so_tieu_chi": 4}
+    b = {"dot": "thu", "ca": {"01-nha": {"ten": "Nhà thử"}}, "lan_chay": [row]}
+    page = trang_anh(b, tmp_path)
+    assert "(01-nha/lan-1/xem/v002/phoi_canh.png)" in page and "ảnh của v002" in page
+
+
 def test_batch_name_follows_model_and_prompt():
     assert ten_dot("gia", render=False) == ten_dot("gia", render=False)
     assert ten_dot("gia", render=False).startswith("gia-")

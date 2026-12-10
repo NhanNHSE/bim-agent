@@ -4,6 +4,7 @@
         <mã ca>/lan-1/ ...   mỗi lần là một phiên agent (bản thiết kế, IFC, ảnh, nhật ký) + cham-ca.json
         bang-diem.json       bảng điểm cho máy đọc
         bang-diem.md         bảng điểm cho người đọc
+        anh.md               ảnh phối cảnh bản bàn giao của từng lần, để duyệt bằng mắt (chỉ trên máy: ảnh gitignored)
 
 - Tên đợt chấm mặc định = tên model + dấu vân tay của lời dặn, bộ công cụ, tiêu chí chấm ảnh, số vòng: đổi prompt hay
   model là sang đợt mới (để so sánh), giữ nguyên thì chạy lại là làm tiếp.
@@ -188,6 +189,7 @@ def viet_bang_diem(cases: list[dict[str, Any]], out: Path, lan: int, model_name:
     b = bang_diem(cases, out, lan, model_name, render)
     (out / "bang-diem.json").write_text(json.dumps(b, ensure_ascii=False, indent=1), encoding="utf-8")
     (out / "bang-diem.md").write_text(markdown(b), encoding="utf-8")
+    (out / "anh.md").write_text(trang_anh(b, out), encoding="utf-8")
     return b
 
 
@@ -243,4 +245,38 @@ def markdown(b: dict[str, Any]) -> str:
         lines.append(f"| {r['ca']} | {r['lan']} | {'đạt' if r['dat'] else 'chưa đạt'} | "
                      f"{LY_DO.get(r['ly_do'], r['ly_do'])} | {ban} | {anh} | "
                      f"{r['so_dat']}/{r['so_tieu_chi']} | {', '.join(r['truot'])} | {r['thu_muc']} |")
+    return "\n".join(lines) + "\n"
+
+
+def _anh(out: Path, r: dict[str, Any]) -> tuple[str, int] | None:
+    """Ảnh phối cảnh của bản bàn giao; bản đó chưa render (vd hết vòng) thì lấy bản đã render gần nhất trước nó."""
+    n = r.get("phien_ban")
+    for v in range(n or 0, 0, -1):
+        p = out / r["thu_muc"] / "xem" / f"v{v:03d}" / "phoi_canh.png"
+        if p.exists():
+            return p.relative_to(out).as_posix(), v
+    return None
+
+
+def trang_anh(b: dict[str, Any], out: Path) -> str:
+    """Trang ảnh để người dùng duyệt bằng mắt: mỗi ca một mục, mỗi lần chạy xong một ảnh kèm điểm."""
+    lines = [f"# Ảnh các lần chạy: {b['dot']}", "",
+             "Ảnh phối cảnh của bản agent bàn giao. Mở bằng xem trước markdown (VS Code: Ctrl+Shift+V). "
+             "Điểm ảnh tính so với ảnh mốc là căn biệt thự mẫu = 7/10.", ""]
+    for cid, c in b["ca"].items():
+        mine = [r for r in b["lan_chay"] if r["ca"] == cid and r["trang_thai"] == "xong"]
+        if not mine:
+            continue
+        lines += [f"## {cid}: {c.get('ten', '')}".rstrip(": "), ""]
+        for r in mine:
+            ly_do = LY_DO.get(r["ly_do"], r["ly_do"])
+            found = _anh(out, r)
+            if found is None:
+                lines += [f"- Lần {r['lan']}: không có ảnh (agent dừng vì {ly_do})", ""]
+                continue
+            path, v = found
+            note = "" if v == r["phien_ban"] else f" (ảnh của v{v:03d}, bản bàn giao chưa render)"
+            lines += [f"**Lần {r['lan']}** · bản v{r['phien_ban']:03d}{note} · điểm ảnh {_so(r.get('diem_anh'))} · "
+                      f"tiêu chí {r['so_dat']}/{r['so_tieu_chi']} · agent dừng vì {ly_do}", "",
+                      f"![{cid} lần {r['lan']}]({path})", ""]
     return "\n".join(lines) + "\n"

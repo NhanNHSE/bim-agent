@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import copy
 import inspect
+import time
 import traceback
 from collections.abc import Callable
 from pathlib import Path
@@ -30,6 +31,8 @@ LIST_SECTIONS = ("tang", "khoi", "phong", "cua", "cot", "ban_cong", "mai", "bac"
 VALUE_SECTIONS = ("ten", "tieu_de", "mo_ta", "khu_dat", "phong_cach", "gia_dinh")
 SCORE_PASS = 7.0  # điểm ảnh tối thiểu (thang 10) để được hoàn tất
 SHOW = {"loi": 30, "canh_bao": 10, "goi_y": 5}  # số phát hiện tối đa gửi cho agent mỗi mức
+LOAI_MAU_THUAN = {"khong_du_cho": "Không đủ chỗ", "nguoc_nhau": "Hai yêu cầu ngược nhau",
+                  "khong_an_toan": "Không an toàn"}
 
 
 class EditError(Exception):
@@ -163,9 +166,14 @@ def tool_specs(render: bool = True) -> list[ToolSpec]:
         ToolSpec("render_va_cham", "Render ảnh phối cảnh xem trước của bản đã dựng, rồi chấm ảnh theo tiêu chí "
                  "hình ảnh (thang 10). Trả điểm, nhận xét và ảnh để bạn xem.", _EMPTY),
         ToolSpec("hoi_lai", "Dừng lại hỏi người dùng khi lời mô tả mâu thuẫn hoặc làm theo sẽ không an toàn. "
-                 "Mỗi mâu thuẫn kèm các cách xử lý để người dùng chọn. Không dùng khi chỉ thiếu thông tin.",
+                 "Mỗi mâu thuẫn kèm 2-3 cách xử lý để người dùng chọn, mỗi cách viết 'tên ngắn — được gì, mất gì' "
+                 "(vd 'Chỉ đỗ 1 ô tô — giữ phòng khách ở tầng 1 như mô tả'); loai là kiểu mâu thuẫn; khuyen_dung là "
+                 "số thứ tự (từ 0) của cách bạn khuyên. Không dùng khi chỉ thiếu thông tin.",
                  {"type": "object", "properties": {"mau_thuan": {"type": "array", "items": {
-                     "type": "object", "properties": {"van_de": {"type": "string"}, "cach_xu_ly": _STRINGS},
+                     "type": "object", "properties": {
+                         "van_de": {"type": "string"}, "cach_xu_ly": _STRINGS,
+                         "loai": {"type": "string", "enum": list(LOAI_MAU_THUAN)},
+                         "khuyen_dung": {"type": "integer"}},
                      "required": ["van_de", "cach_xu_ly"]}}}, "required": ["mau_thuan"]}),
         ToolSpec("hoan_tat", "Báo đã xong. Code kiểm lại: bản mới nhất đã dựng và kiểm tra, không còn lỗi, "
                  "điểm ảnh đạt ngưỡng. Chưa đạt thì trả lý do để làm tiếp.",
@@ -205,6 +213,9 @@ class Toolbox:
             except TypeError as e:
                 out = {"ok": False, "loi": f"đối số sai cho {call.name}: {e}"}
             else:
+                # giao diện web hiện bước đang chạy
+                self.session.data["dang_goi"] = {"cong_cu": call.name, "tu": time.time()}
+                self.session.save()
                 try:
                     out = fn(**call.args)
                 except Exception as e:  # công cụ không được làm sập vòng lặp
@@ -212,6 +223,7 @@ class Toolbox:
                     out = {"ok": False, "loi": f"{call.name} gặp lỗi: {e}"}
         result = out if isinstance(out, ToolResult) else ToolResult(call.name, out)
         result.name, result.id = call.name, call.id
+        self.session.data.pop("dang_goi", None)
         self.session.log(call.name, call.args, result.content, detail)
         self.session.save()
         return result
@@ -274,8 +286,11 @@ class Toolbox:
             return {"ok": False, "loi": f"Bản v{n:03d} còn lỗi dữ liệu, chưa dựng được.", **findings_view(cons)}
         asm = Assembly(bt).run()
         ifc = write_ifc(asm.model, self.session.dir / "ifc" / f"v{n:03d}.ifc")
-        view = findings_view([*cons, *rules.check(bt, asm, ifc)])
-        self.session.data["kiem_tra"][str(n)] = {"dem": view["dem"], "ifc": str(ifc)}
+        found = [*cons, *rules.check(bt, asm, ifc)]
+        view = findings_view(found)
+        shown = [{"muc": f.muc, "ma": f.ma, "noi_dung": f.thong_diep, "doi_tuong": list(f.doi_tuong), "nhom": f.nhom,
+                  "nguon": f.nguon} for f in sorted(found, key=lambda f: MUC_THU_TU[f.muc]) if f.muc != "goi_y"]
+        self.session.data["kiem_tra"][str(n)] = {"dem": view["dem"], "ifc": str(ifc), "phat_hien": shown[:50]}
         return {"ok": True, "phien_ban": n, **view}
 
     def render_va_cham(self) -> dict[str, Any] | ToolResult:

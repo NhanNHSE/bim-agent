@@ -225,6 +225,9 @@ Cách làm mỗi đợt: Claude viết đặc tả và test nghiệm thu, khoá 
 | 23 | Gọi Gemini bằng google-genai 3.7.0 (ghim); key trong `.env` đã gitignore, không in ra log | Key trong biến môi trường Windows | Chủ dự án chọn (2026-12-05) |
 | 24 | Tự chấm ảnh so với **ảnh mốc**: mỗi lần chấm gửi kèm ảnh xem trước của căn biệt thự mẫu đã duyệt, quy ước là 7/10; ngưỡng đạt giữ 7 | Hạ ngưỡng xuống 5; giữ cách chấm cũ | Chấm tuyệt đối thì chính căn mẫu đã duyệt chỉ được 5,2/10, agent không bao giờ đạt và tiêu hết 8 vòng. Chủ dự án chọn (2026-12-05) |
 | 25 | Thêm điều kiện dừng "ảnh không lên điểm": 3 lần chấm liền không vượt mốc 0,3 điểm, đã có bản đạt luật → dừng, đưa bản tốt nhất | Để agent dùng hết số vòng | Lần chạy thật đầu: điểm đứng yên 5,0–5,6 qua 5 lần render, tốn ~35–40 lượt gọi mỗi ca. Chủ dự án chọn (2026-12-05) |
+| 26 | Giao diện: FastAPI + uvicorn phía sau; React + TypeScript + Vite + three.js phía trước; Node chỉ dùng để build | Mẫu HTML do máy chủ sinh, không cần build | Màn chuyên sâu nhiều tương tác (cây thiết kế, sửa thông số, so sánh phiên bản). Chủ dự án chọn (2026-12-10) |
+| 27 | Màn 1 ẩn ô Tỉnh/thành và Phong cách tới khi có thật (đợt 5) | Hiện nhưng làm mờ "sắp có" | Không hứa thứ chưa làm được. Chủ dự án chọn (2026-12-10) |
+| 28 | Ảnh cắt bổ thấy nội thất để đợt 5 | Làm trong đợt 4 | Đợt 4 chỉ nối giao diện vào những gì lõi đã có. Chủ dự án chọn (2026-12-10) |
 
 ## 6. Câu hỏi còn mở
 

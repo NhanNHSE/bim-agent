@@ -290,3 +290,35 @@ def test_live_gemini_answers():
     schema = {"type": "object", "properties": {"ket_qua": {"type": "integer"}}, "required": ["ket_qua"]}
     r = m.ask_json("Trả lời ngắn.", "2 + 3 bằng mấy?", schema)
     assert r["ket_qua"] == 5
+
+
+# ── model giả đọc kịch bản từ file (đợt 4: thử giao diện không tốn lượt Gemini) ──
+
+
+def test_scripted_model_from_rules_file_picks_by_job_and_description(tmp_path):
+    import json
+    import time
+
+    from bim_agent.ai.fake import from_rules
+
+    rules = [
+        {"khi": {"loai": "thiet_ke", "mo_ta_chua": "12 tầng"}, "chat": [{"calls": [["hoi_lai", {"mau_thuan": []}]]}]},
+        {"khi": {"loai": "thiet_ke"}, "chat": [{"ngu": 0.2, "text": "ok", "calls": [["xem_thiet_ke", {}]]}],
+         "json": [{"diem_chung": 8}]},
+    ]
+    f = tmp_path / "kich-ban.json"
+    f.write_text(json.dumps(rules, ensure_ascii=False), encoding="utf-8")
+    ask = from_rules(f, "thiet_ke", "Nhà 12 tầng trên lô 3 x 5 m")
+    assert ask.chat("", [], []).calls[0].name == "hoi_lai"
+    m = from_rules(f, "thiet_ke", "Nhà cấp 4")
+    t0 = time.monotonic()
+    r = m.chat("", [], [])
+    # có chờ "ngu" giây; chừa sai số vì đồng hồ Windows nhảy từng ~16 ms
+    assert r.calls[0].name == "xem_thiet_ke" and r.text == "ok" and time.monotonic() - t0 >= 0.15
+    assert m.ask_json("", "", {}) == {"diem_chung": 8}
+    import pytest
+
+    from bim_agent.ai import LoiAI
+
+    with pytest.raises(LoiAI):
+        from_rules(f, "xuat", "Nhà cấp 4")

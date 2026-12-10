@@ -78,6 +78,20 @@ def test_session_versions_never_overwrite(tmp_path):
     assert again.save_version(HOUSE) == 3  # mở lại vẫn ghi tiếp, không đè
     lines = (s.dir / "nhat-ky.jsonl").read_text(encoding="utf-8").splitlines()
     assert json.loads(lines[0])["cong_cu"] == "viet_thiet_ke"
+
+
+def test_session_save_waits_while_state_is_being_read(tmp_path):
+    # Windows: giao diện web đọc state.json đúng lúc agent ghi đè thì os.replace bị từ chối; phải đợi rồi ghi được
+    import threading
+    import time
+
+    s = Session.create(tmp_path / "phien", "mô tả")
+    fh = (s.dir / "state.json").open("rb")
+    threading.Timer(0.3, fh.close).start()
+    s.data["thu"] = 2
+    t0 = time.monotonic()
+    s.save()
+    assert Session.open(s.dir).data["thu"] == 2 and time.monotonic() - t0 < 5
     # hai phiên tạo cùng một giây không đè nhau
     assert Session.create(tmp_path / "phien", "x").dir != Session.create(tmp_path / "phien", "y").dir
 
@@ -221,6 +235,40 @@ def test_ask_back_and_requirements_are_recorded(box):
     r = call(box, "hoi_lai", mau_thuan=[{"van_de": "Lô 15 m² không đủ 4 phòng ngủ", "cach_xu_ly": ["bớt phòng"]}])
     assert r["ok"] and box.session.data["ket_thuc"]["ly_do"] == "hoi_lai"
     assert box.session.data["ket_thuc"]["mau_thuan"][0]["van_de"].startswith("Lô 15")
+
+
+def test_ask_back_can_recommend_an_option(box):
+    spec = next(t for t in box.specs() if t.name == "hoi_lai")
+    item = spec.parameters["properties"]["mau_thuan"]["items"]
+    assert {"loai", "khuyen_dung"} <= set(item["properties"]) and item["required"] == ["van_de", "cach_xu_ly"]
+    conflict = {"van_de": "Lô 4 m không đỗ được 2 ô tô song song", "loai": "khong_du_cho",
+                "cach_xu_ly": ["Đỗ 2 xe nối đuôi", "Chỉ đỗ 1 ô tô"], "khuyen_dung": 1}
+    assert call(box, "hoi_lai", mau_thuan=[conflict])["ok"]
+    assert box.session.data["ket_thuc"]["mau_thuan"] == [conflict]
+
+
+def test_running_tool_is_recorded_for_the_web_page(box, monkeypatch):
+    seen = {}
+    real = box._tools["xem_thiet_ke"]
+
+    def spy(**kw):
+        seen["memory"] = dict(box.session.data.get("dang_goi") or {})
+        seen["disk"] = json.loads((box.session.dir / "state.json").read_text(encoding="utf-8")).get("dang_goi")
+        return real(**kw)
+
+    box._tools["xem_thiet_ke"] = spy
+    call(box, "xem_thiet_ke")
+    assert seen["memory"]["cong_cu"] == "xem_thiet_ke" and seen["disk"]["cong_cu"] == "xem_thiet_ke"
+    assert "dang_goi" not in box.session.data
+    assert "dang_goi" not in json.loads((box.session.dir / "state.json").read_text(encoding="utf-8"))
+
+
+def test_built_check_keeps_findings_with_group_and_source(box):
+    no_door = {**HOUSE, "cua": [c for c in HOUSE["cua"] if c["id"] != "D1"]}
+    call(box, "viet_thiet_ke", ban_thiet_ke=no_door)
+    call(box, "dung_va_kiem_tra")
+    (f,) = [x for x in box.session.data["kiem_tra"]["1"]["phat_hien"] if x["ma"] == "loi_di"]
+    assert f["muc"] == "loi" and f["nhom"] == "cong_nang" and isinstance(f["nguon"], str) and f["noi_dung"]
 
 
 def test_unknown_tool_and_tool_crash_do_not_raise(box, monkeypatch):

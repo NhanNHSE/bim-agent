@@ -31,6 +31,30 @@ python scripts/setup_env.py --relock  # sau khi sửa pyproject.toml: cài lại
 
 Gỡ: xoá thư mục `.venv/`.
 
+## Giao diện web (đợt 4)
+
+Thư viện giao diện cài vào `web/node_modules` (ghim trong `web/package.json` + `web/package-lock.json`); Node ≥ 24 chỉ cần
+để build. Chạy lại an toàn:
+
+```bash
+cd web && npm ci && npm run build     # cài đúng lockfile, kiểm kiểu TypeScript, build ra web/dist
+python -m bim_agent web               # mở http://127.0.0.1:8765 (chỉ trên máy này; Ctrl+C để tắt)
+```
+
+Kiểm thử giao diện: `cd web && npm test` (logic) và `npm run e2e` (Playwright mở trang thật bằng Edge có sẵn trên
+Windows, máy chủ riêng ở cổng 8766, dự án thử ở `out/e2e/`, ảnh chụp từng màn ở `web/e2e/anh/`). E2E dùng model giả
+theo kịch bản `web/e2e/kich-ban.json` và render giả (chép ảnh `web/e2e/phoi-canh-mau.png`): không tốn lượt Gemini, không
+chạy Blender (việc xuất vẫn chạy thật nhưng bỏ render). Luồng e2e đi: mô tả → agent làm → màn kết quả (3D, bấm chọn cấu
+kiện, báo cáo, tải về) → sửa bằng lời → hoàn tác. Muốn thử giao diện bằng tay theo cách đó:
+
+```bash
+BIM_AI=gia:web/e2e/kich-ban.json BIM_RENDER=gia:web/e2e/phoi-canh-mau.png BIM_TU_XUAT=0 python -m bim_agent web --du-an out/thu
+```
+
+Biến môi trường của việc nặng: `BIM_AI=gia:<kịch bản.json>` (model giả), `BIM_RENDER=0` (bỏ render) hoặc
+`BIM_RENDER=gia:<ảnh.png>` (render giả), `BIM_TU_XUAT=0` (không tự xuất hồ sơ khi agent xong).
+Dự án của người dùng lưu ở `du-an/` (không lên git). Gỡ: xoá `web/node_modules/` và `web/dist/`.
+
 ## Key Gemini (đợt 3)
 
 Agent gọi Gemini bằng key Google AI Studio, gói miễn phí (model mặc định `gemini-3.8-flash`).
@@ -93,7 +117,8 @@ Bộ chấm agent (đợt 3) chạy agent trên các ca, đọc IFC sinh ra và 
 .venv/Scripts/python -m bim_agent cham-ca --ca 02,03,12 --lan 1 --khong-render   # thử nhanh, ít lượt gọi
 ```
 
-- Kết quả ở `eval/ket-qua/<đợt chấm>/bang-diem.md` (đọc) và `bang-diem.json` (máy đọc). Tên đợt chấm mặc định là tên model
+- Kết quả ở `eval/ket-qua/<đợt chấm>/bang-diem.md` (đọc) và `bang-diem.json` (máy đọc); `anh.md` cùng chỗ gom ảnh phối
+  cảnh bản bàn giao của từng lần để duyệt bằng mắt (VS Code: Ctrl+Shift+V; chỉ có trên máy). Tên đợt chấm mặc định là tên model
   kèm dấu vân tay của lời dặn: đổi prompt hoặc model là sang đợt mới, giữ nguyên thì chạy lại là **làm tiếp**.
 - Gói miễn phí hết lượt trong ngày thì lệnh dừng (mã thoát 3) và in lệnh chạy tiếp; hôm sau chạy lại đúng lệnh đó,
   lần nào đã xong thì bỏ qua. Lần chạy dở vì lỗi AI cũng được làm tiếp như vậy.

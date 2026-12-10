@@ -223,3 +223,38 @@ def test_terminal_reasons_are_saved(tmp_path, reason, script, kwargs):
     run_agent(s, model, box, **kwargs)
     saved = json.loads((s.dir / "state.json").read_text(encoding="utf-8"))
     assert saved["ket_thuc"]["ly_do"] == reason
+
+
+# ── người dùng nhắn thêm sau khi agent đã xong (đợt 4: sửa bằng lời, trả lời câu hỏi lại) ──
+
+
+def test_follow_up_message_reopens_finished_session_with_fresh_budget(tmp_path):
+    from bim_agent.agent.loop import follow_up
+
+    s, model, box = setup(tmp_path, list(HAPPY))
+    assert run_agent(s, model, box).ly_do == "dat"
+    (s.dir / "dung").write_text("", encoding="utf-8")  # cờ dừng cũ không được chặn lượt sửa mới
+    follow_up(s, "Cửa sổ to hơn chút.")
+    assert "ket_thuc" not in s.data and s.data["vong_lap"]["vong"] == 0 and not (s.dir / "dung").exists()
+    assert s.data["lan_sua"][0]["noi_dung"] == "Cửa sổ to hơn chút." and s.data["lan_sua"][0]["truoc"]["ly_do"] == "dat"
+    model2 = ScriptedModel([step(edit("Nhà thử sửa")), step(("dung_va_kiem_tra", {})), step(("render_va_cham", {})),
+                            step(("hoan_tat", {"tom_tat": "Đã nới cửa sổ."}))], json_replies=[score(8.0)])
+    r = run_agent(s, model2, Toolbox(s, model2, render=fake_render))
+    assert (r.ly_do, r.phien_ban) == ("dat", 2)
+    first = model2.requests[0]["history"]
+    assert len(first) == 1 and first[0].role == "user"  # cuộc trò chuyện cũ gói thành một tin, đỡ token
+    assert "Cửa sổ to hơn chút." in first[0].text and "v001" in first[0].text and "Nhà một tầng" in first[0].text
+
+
+def test_answer_to_ask_back_continues_from_description(tmp_path):
+    from bim_agent.agent.loop import follow_up
+
+    conflict = {"mau_thuan": [{"van_de": "Hồ bơi 20 m dài hơn lô đất 5 m", "cach_xu_ly": ["bỏ hồ bơi"]}]}
+    s, model, box = setup(tmp_path, [step(("hoi_lai", conflict))])
+    assert run_agent(s, model, box).ly_do == "hoi_lai"
+    follow_up(s, "Bỏ hồ bơi.")
+    model2 = ScriptedModel(list(HAPPY), json_replies=[score(8.0)])
+    r = run_agent(s, model2, Toolbox(s, model2, render=fake_render))
+    assert r.ly_do == "dat"
+    text = model2.requests[0]["history"][0].text
+    assert "Bỏ hồ bơi." in text and "Hồ bơi 20 m" in text  # agent biết đã hỏi gì và người dùng chọn gì

@@ -37,3 +37,12 @@ CLAUDE.md
 
 # Bộ chấm: thư mục từng lần chạy chỉ để trên máy, bảng điểm thì giữ lại để so sánh
 /eval/ket-qua/*/*/
+/eval/ket-qua/*/anh.md
+
+# Giao diện web (đợt 4): bản build, thư viện npm, kết quả e2e; dự án người dùng chỉ để trên máy
+/web/node_modules/
+/web/dist/
+/web/test-results/
+/web/playwright-report/
+/web/e2e/anh/
+/du-an/

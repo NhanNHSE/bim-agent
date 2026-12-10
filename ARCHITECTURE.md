@@ -1,7 +1,7 @@
 # Kiến trúc bim-agent (bản xây lại)
 
 > Thiết kế sản phẩm đã duyệt: [docs/thiet-ke.md](docs/thiet-ke.md). File này ghi **cách dựng** phần mềm: công nghệ, thư mục, ranh giới giữa các phần, luồng dữ liệu. Cập nhật mỗi khi đổi một trong các mục đó.
-> Trạng thái: đợt 3 (agent Gemini và bộ chấm) đang làm. Các phần của đợt sau ghi "(đợt N)".
+> Trạng thái: đợt 3 (agent Gemini và bộ chấm) xong; đợt 4 (giao diện web) đang làm. Các phần của đợt sau ghi "(đợt N)".
 
 ## 1. Công nghệ (phiên bản ghim)
 
@@ -17,7 +17,9 @@
 | Test, lint | pytest 9.2.0, ruff 0.17.6 | `requirements.lock` | |
 | Vật liệu có vân | Ảnh PBR CC0 (ambientCG) | `tools.json` | Tải vào `.tools/textures/`, có kiểm SHA-256 |
 | AI (agent) | google-genai 3.7.0, model `gemini-3.8-flash`, gói miễn phí | `requirements.lock`, `bim_agent/ai/config.py` | Key trong `.env`; đổi model bằng `BIM_MODEL` |
-| Web, hàng đợi | (đợt 4) | | Chọn khi tới đợt đó |
+| Máy chủ web | FastAPI 0.166.0, uvicorn 0.56.0 | `requirements.lock` | Chỉ nghe ở 127.0.0.1; API dưới `/api`, còn lại phục vụ `web/dist` (quyết định 26) |
+| Giao diện | React 19.3.1, TypeScript 7.0.2, Vite 8.4.2, three.js 0.187.0, font Be Vietnam Pro (@fontsource 5.3.1) | `web/package.json` + `package-lock.json` | Node ≥ 24 chỉ để build; không thư viện router hay quản lý trạng thái |
+| Test giao diện | vitest 5.1.2, Playwright 1.65.2 (kênh Edge có sẵn), httpx 0.29.0 (TestClient) | như trên, `requirements.lock` | |
 
 ## 2. Thư mục
 
@@ -41,12 +43,21 @@ bim_agent/
   agent/       agent (đợt 3): phiên làm việc trên đĩa (session.py), bộ công cụ (tools.py), lời dặn sinh từ schema
                và thư viện (prompts.py), tự chấm ảnh so với ảnh mốc (cham_anh.py, anh_moc/), vòng lặp và 6 điều kiện dừng (loop.py)
   eval/        bộ chấm (đợt 3): đo IFC và so với mong_doi (grader.py), chạy cả bộ và bảng điểm (runner.py)
+  web/         máy chủ web (đợt 4): app.py (API, SSE, phục vụ bản build), du_an.py (dự án, trạng thái hiển thị),
+               hang_doi.py + viec.py (hàng đợi một luồng, tiến trình con: thiết kế, trả lời, sửa bằng lời, hoàn tác,
+               xuất), tien_trinh.py (nhật ký agent → các bước dễ đọc, vấn đề từng vòng và vòng đã sửa, các lượt),
+               ket_qua.py (dữ liệu màn kết quả của bản đã giao), mo_hinh_3d.py (IFC → glb cho trình xem, kèm
+               thông số từng cấu kiện và danh sách tầng; không chứa khung kết cấu), cai_dat.py
   __main__.py  dòng lệnh: python -m bim_agent ...
 designs/       bản thiết kế viết tay (JSON), vd biet-thu-mau.json
 tests/         test nhanh (không cần Blender) và test đánh dấu `blender` (chậm)
 scripts/       cài môi trường, công cụ; kiểm tra ca thử
 eval/          12 ca "mô tả → mô hình" (cases.toml); ket-qua/<đợt chấm>/ bảng điểm (thư mục từng lần chạy gitignored)
 out/           kết quả sinh ra (gitignored)
+web/           giao diện React (đợt 4): src/screens (màn hình; Xem3D tải lười để chỉ màn kết quả kéo three.js),
+               src/lib (dữ liệu dự án và phép đổi thuần, trinh-xem.ts = trình xem three.js), src/styles.css (token),
+               e2e/ (Playwright); build ra web/dist
+du-an/         dự án người dùng tạo trên giao diện (gitignored)
 ```
 
 Quy ước đặt tên: **dữ liệu nghiệp vụ** (khoá JSON của bản thiết kế, tên lớp pydantic tương ứng, tên vật liệu) viết tiếng Việt không dấu, như `tang`, `phong`, `cua`, `rong_m`, vì người dùng sẽ thấy chúng ở chế độ chuyên sâu. **Code** (module, hàm, biến) viết tiếng Anh.

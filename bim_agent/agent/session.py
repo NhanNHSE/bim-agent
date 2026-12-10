@@ -105,4 +105,18 @@ class Session:
         """Ghi state.json an toàn: ghi file tạm rồi thay, máy tắt giữa chừng không làm hỏng trạng thái cũ."""
         tmp = self.dir / "state.json.tmp"
         tmp.write_text(json.dumps(self.data, ensure_ascii=False, indent=1, default=str), encoding="utf-8")
-        os.replace(tmp, self.dir / "state.json")
+        replace_file(tmp, self.dir / "state.json")
+
+
+def replace_file(tmp: Path, target: Path, wait_s: float = 5.0) -> None:
+    """os.replace, nhưng đợi khi file đích đang được tiến trình khác đọc (Windows từ chối thay file đang mở: giao diện
+    web đọc state.json đúng lúc agent ghi). Hết thời gian đợi thì báo lỗi như os.replace."""
+    deadline = time.monotonic() + wait_s
+    while True:
+        try:
+            os.replace(tmp, target)
+            return
+        except PermissionError:
+            if time.monotonic() > deadline:
+                raise
+            time.sleep(0.02)

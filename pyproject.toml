@@ -13,12 +13,15 @@ dependencies = [
     "numpy==2.4.6",       # đo hình học khối lượng (đã có sẵn, kéo theo ifcopenshell)
     "shapely==2.2.0",     # giao mặt bằng tường với cột, dầm (đã có sẵn, kéo theo ifcopenshell)
     "google-genai==3.7.0",  # gọi Gemini cho agent (đợt 3)
+    "fastapi==0.166.0",   # giao diện web chạy trên máy (đợt 4)
+    "uvicorn==0.56.0",    # máy chủ web, chỉ nghe ở 127.0.0.1
 ]
 
 [dependency-groups]
 dev = [
     "pytest==9.2.0",
     "ruff==0.17.6",
+    "httpx==0.29.0",  # TestClient của FastAPI cần
 ]
 
 [tool.pytest.ini_options]

@@ -58,10 +58,14 @@ def _diem(x: float) -> str:
 
 
 def best_scored(session: Session) -> tuple[int, float] | None:
-    """Bản không còn lỗi luật có điểm ảnh cao nhất (bằng điểm thì lấy bản sau)."""
+    """Bản không còn lỗi luật có điểm ảnh cao nhất (bằng điểm thì lấy bản sau).
+
+    Sau khi người dùng nhắn sửa (follow_up), chỉ xét các bản làm từ đó trở đi: bản cũ chưa có điều người dùng vừa xin.
+    """
     built = session.data.get("kiem_tra", {})
+    since = session.data.get("vong_lap", {}).get("tu_ban", 1)
     ok = [(float(v["diem_chung"]), int(k)) for k, v in session.data.get("cham", {}).items()
-          if k in built and built[k]["dem"]["loi"] == 0]
+          if k in built and built[k]["dem"]["loi"] == 0 and int(k) >= since]
     if not ok:
         return None
     score, n = max(ok)
@@ -123,6 +127,47 @@ def summary_message(session: Session, vong: int, max_rounds: int, results: list[
               "Cuộc trò chuyện trước đã được gói lại cho gọn. Làm tiếp từ đây bằng cách gọi công cụ."]
     images = [p for r in results for p in r.images][-1:]
     return Message("user", text="\n".join(lines), images=images)
+
+
+def follow_up_message(session: Session, text: str, before: dict | None) -> Message:
+    """Tin mở lượt mới khi người dùng nhắn thêm: đủ bối cảnh mà không gửi lại cả cuộc trò chuyện cũ."""
+    d = session.data
+    lines = [f"Lời mô tả của người dùng:\n{session.mo_ta.strip()}", ""]
+    if d.get("yeu_cau"):
+        lines += ["Yêu cầu đã ghi:", json.dumps(d["yeu_cau"], ensure_ascii=False), ""]
+    if before and before.get("ly_do") == "hoi_lai":
+        lines += ["Bạn đã hỏi lại người dùng vì lời mô tả có chỗ mâu thuẫn:",
+                  json.dumps(before.get("mau_thuan", []), ensure_ascii=False), ""]
+    n = session.latest
+    if n:
+        lines += [f"Bản thiết kế hiện tại v{n:03d}; sửa trên bản này:",
+                  json.dumps(session.version(n), ensure_ascii=False, separators=(",", ":")), ""]
+    lines += [f"Người dùng vừa nhắn: {text.strip()}", ""]
+    if n:
+        lines.append("Làm theo lời nhắn bằng cách gọi công cụ: sửa bản thiết kế, dựng và kiểm tra lại, rồi hoan_tat. "
+                     "Phần lời nhắn không nói tới thì giữ nguyên.")
+    else:
+        lines.append("Thiết kế theo lời mô tả và lựa chọn của người dùng bằng cách gọi công cụ, rồi hoan_tat.")
+    return Message("user", text="\n".join(lines))
+
+
+def follow_up(session: Session, text: str) -> None:
+    """Người dùng nhắn thêm (sửa bằng lời, trả lời câu hỏi lại): mở lại phiên đã kết thúc để chạy run_agent tiếp.
+
+    Mỗi lời nhắn là một lượt sửa mới: số vòng, lỗi lặp, mốc điểm ảnh tính lại từ đầu; cuộc trò chuyện cũ gói thành một
+    tin (follow_up_message). Lời nhắn và kết quả lượt trước lưu ở `lan_sua` để xem lại.
+    """
+    d = session.data
+    before = d.pop("ket_thuc", None)
+    d.pop("tam_dung", None)
+    log = session.dir / "nhat-ky.jsonl"
+    lines = sum(1 for _ in log.open(encoding="utf-8")) if log.exists() else 0
+    d.setdefault("lan_sua", []).append({"thoi_gian": time.strftime("%Y-%m-%d %H:%M:%S"), "noi_dung": text.strip(),
+                                        "truoc": before, "tu_dong": lines})  # tu_dong: dòng nhật ký đầu của lượt này
+    d["vong_lap"] = {"vong": 0, "luot": 0, "im_lang": 0, "lap_loi": {}, "tu_ban": (session.latest or 0) + 1}
+    d["lich_su"] = [follow_up_message(session, text, before).to_dict()]
+    (session.dir / "dung").unlink(missing_ok=True)
+    session.save()
 
 
 def run_agent(session: Session, model: Model, toolbox: Toolbox, max_rounds: int = MAX_ROUNDS,
