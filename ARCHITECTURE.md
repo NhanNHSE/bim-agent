@@ -45,11 +45,13 @@ bim_agent/
   eval/        bộ chấm (đợt 3): đo IFC và so với mong_doi (grader.py), chạy cả bộ và bảng điểm (runner.py)
   web/         máy chủ web (đợt 4): app.py (API, SSE, phục vụ bản build), du_an.py (dự án, trạng thái hiển thị),
                hang_doi.py + viec.py (hàng đợi một luồng, tiến trình con: thiết kế, trả lời, sửa bằng lời, hoàn tác,
-               xuất), tien_trinh.py (nhật ký agent → các bước dễ đọc, vấn đề từng vòng và vòng đã sửa, các lượt),
+               dựng lại bản sửa tay `sua_tay` không gọi AI, xuất), tien_trinh.py (nhật ký agent → các bước dễ đọc, vấn đề từng vòng và vòng đã sửa, các lượt),
                ket_qua.py (dữ liệu màn kết quả của bản đã giao), mo_hinh_3d.py (IFC → glb cho trình xem, kèm
                thông số từng cấu kiện và danh sách tầng; không chứa khung kết cấu), chi_phi.py (bảng khối lượng và
                chi phí của bản đã xuất; đơn giá người dùng sửa lưu ở don_gia.json, tính lại và ghi lại xlsx/csv ngay,
-               không chạy agent), cai_dat.py
+               không chạy agent), chuyen_sau.py (chế độ chuyên sâu: bản nháp nhap.json sửa bằng thao tác của
+               sua_thiet_ke, kiểm tra nhanh không dựng IFC, so sánh và lịch sử phiên bản, nhật ký công cụ, bảng nhãn
+               ô nhập từ khuôn mẫu pydantic), cai_dat.py (cài đặt agent dùng chung du-an/cai-dat.json)
   __main__.py  dòng lệnh: python -m bim_agent ...
 designs/       bản thiết kế viết tay (JSON), vd biet-thu-mau.json
 tests/         test nhanh (không cần Blender) và test đánh dấu `blender` (chậm)
@@ -57,7 +59,8 @@ scripts/       cài môi trường, công cụ; kiểm tra ca thử
 eval/          12 ca "mô tả → mô hình" (cases.toml); ket-qua/<đợt chấm>/ bảng điểm (thư mục từng lần chạy gitignored)
 out/           kết quả sinh ra (gitignored)
 web/           giao diện React (đợt 4): src/screens (màn hình; Xem3D tải lười để chỉ màn kết quả kéo three.js;
-               mỗi thẻ kết quả là một đường dẫn /du-an/<mã>/{anh,ban-ve,khoi-luong,bao-cao}),
+               mỗi thẻ kết quả là một đường dẫn /du-an/<mã>/{anh,ban-ve,khoi-luong,bao-cao}, chế độ chuyên sâu
+               /du-an/<mã>/chuyen-sau?chon=<id>),
                src/lib (dữ liệu dự án và phép đổi thuần, trinh-xem.ts = trình xem three.js), src/styles.css (token),
                e2e/ (Playwright); build ra web/dist
 du-an/         dự án người dùng tạo trên giao diện (gitignored)

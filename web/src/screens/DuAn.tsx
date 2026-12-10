@@ -7,6 +7,23 @@ import DangLam from "./DangLam";
 import HoiLai from "./HoiLai";
 import KetQua from "./KetQua";
 import ManBanVe from "./BanVe";
+import ChuyenSau from "./ChuyenSau";
+
+/** Công tắc "Chế độ chuyên sâu" ở đầu trang (bản phác): bật là sang màn 5, tắt là về hình 3D. */
+function CongTac({ ma, bat }: { ma: string; bat: boolean }) {
+  return (
+    <Link
+      href={bat ? `/du-an/${ma}` : `/du-an/${ma}/chuyen-sau`}
+      className="cong-tac"
+      aria-label={bat ? "Chế độ chuyên sâu đang bật. Bấm để về kết quả" : "Chế độ chuyên sâu đang tắt. Bấm để bật"}
+    >
+      <span className={`nen-cong-tac${bat ? " bat" : ""}`} aria-hidden="true">
+        <span />
+      </span>
+      Chế độ chuyên sâu
+    </Link>
+  );
+}
 
 function kieuNhan(d: DuAn): string {
   if (d.trang_thai === "dang_lam") return "dang";
@@ -47,18 +64,28 @@ export default function DuAnMan({ ma, the }: { ma: string; the?: string }) {
     );
   }
   const man = chonMan(duAn);
-  const nhan =
-    man === "ket_qua" ? `${duAn.nhan} · phiên bản ${duAn.ket_qua!.phien_ban}` : nhanDauTrang(duAn);
+  const chuyenSau = man === "ket_qua" && t === "chuyen-sau";
+  const nhap = chuyenSau && duAn.nhap;
+  const nhan = nhap
+    ? `Phiên bản ${duAn.ket_qua!.phien_ban} · có thay đổi chưa kiểm tra`
+    : man === "ket_qua"
+      ? `${duAn.nhan} · phiên bản ${duAn.ket_qua!.phien_ban}`
+      : nhanDauTrang(duAn);
   const phai =
     man === "ket_qua" ? (
-      <Link href="/" className="nut nut-nho">
-        Dự án mới
-      </Link>
+      <>
+        <CongTac ma={ma} bat={chuyenSau} />
+        {!chuyenSau && (
+          <Link href="/" className="nut nut-nho">
+            Dự án mới
+          </Link>
+        )}
+      </>
     ) : undefined;
   return (
     <>
       <title>{`${duAn.tieu_de} · BIM Agent`}</title>
-      <DauTrang path={path} duAn={{ tieuDe: duAn.tieu_de, nhan, kieu: kieuNhan(duAn), phai }} />
+      <DauTrang path={path} duAn={{ tieuDe: duAn.tieu_de, nhan, kieu: nhap ? "canh-bao" : kieuNhan(duAn), phai }} />
       {matKetNoi && (
         <p className="bao-loi bang-mat-ket-noi" role="status">
           Mất kết nối với máy chủ, đang thử lại… Việc của agent vẫn chạy tiếp trên máy.
@@ -68,6 +95,8 @@ export default function DuAnMan({ ma, the }: { ma: string; the?: string }) {
         <HoiLai d={duAn} />
       ) : man !== "ket_qua" ? (
         <DangLam d={duAn} />
+      ) : t === "chuyen-sau" ? (
+        <ChuyenSau d={duAn} />
       ) : t === "ban-ve" || t === "khoi-luong" ? (
         <ManBanVe d={duAn} the={t} />
       ) : (

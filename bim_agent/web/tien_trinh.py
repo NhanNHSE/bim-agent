@@ -189,7 +189,8 @@ def cac_buoc(d: Path, s: Session, viec: list[dict[str, Any]], render: bool = Tru
     out: list[dict[str, Any]] = []
     if lan:
         answered = (lan.get("truoc") or {}).get("ly_do") == "hoi_lai"
-        title = "Bạn bấm hoàn tác" if lan.get("hoan_tac") else "Bạn trả lời" if answered else "Bạn nhắn"
+        title = ("Bạn bấm hoàn tác" if lan.get("hoan_tac") else "Bạn sửa tay" if lan.get("sua_tay")
+                 else "Bạn trả lời" if answered else "Bạn nhắn")
         out.append({"tieu_de": title, "chi_tiet": lan.get("noi_dung", ""),
                     "trang_thai": "xong", "vong": 0, "luc": str(lan.get("thoi_gian", ""))[-8:], "cong_cu": ""})
     vong, designed = 0, False
@@ -306,6 +307,8 @@ def _dung_vi(end: dict[str, Any] | None) -> str:
         return "Dừng: bạn bấm dừng"
     if ly_do == "hoan_tac":
         return "Quay lại bản trước"
+    if ly_do == "sua_tay":
+        return "Dựng lại bản bạn sửa tay"
     return f"Dừng: {end.get('chi_tiet') or ly_do}"
 
 
@@ -313,19 +316,25 @@ def _clip(text: str, n: int = 80) -> str:
     return text if len(text) <= n else text[: n - 1].rsplit(" ", 1)[0] + "…"
 
 
+def tieu_de_luot(opened: dict[str, Any] | None) -> str:
+    """Tên một lượt agent theo lời mở lượt: thiết kế ban đầu, lời nhắn, câu trả lời, hoàn tác, sửa tay."""
+    if opened is None:
+        return "Thiết kế ban đầu"
+    if opened.get("hoan_tac"):
+        return "Hoàn tác" if not opened.get("quay_lai") else _clip(opened.get("noi_dung", ""))
+    if opened.get("sua_tay"):
+        return f"Bạn sửa tay: {_clip(str(opened.get('noi_dung', '')).removeprefix('Sửa tay: '))}"
+    if (opened.get("truoc") or {}).get("ly_do") == "hoi_lai":
+        return f"Bạn trả lời: {_clip(opened.get('noi_dung', ''))}"
+    return f"Bạn nhắn: {_clip(opened.get('noi_dung', ''))}"
+
+
 def cac_vong(d: Path, s: Session) -> list[dict[str, Any]]:
     """Bảng "agent đã sửa gì qua từng vòng", mỗi lượt (thiết kế ban đầu, mỗi lời nhắn) một nhóm."""
     rows_all = doc_nhat_ky(d)
     out = []
     for start, end, opened, result in cac_luot(s):
-        if opened is None:
-            title = "Thiết kế ban đầu"
-        elif opened.get("hoan_tac"):
-            title = "Hoàn tác"
-        elif (opened.get("truoc") or {}).get("ly_do") == "hoi_lai":
-            title = f"Bạn trả lời: {_clip(opened.get('noi_dung', ''))}"
-        else:
-            title = f"Bạn nhắn: {_clip(opened.get('noi_dung', ''))}"
+        title = tieu_de_luot(opened)
         rows: list[dict[str, Any]] = []
         cur: dict[str, Any] | None = None
         vong = 0

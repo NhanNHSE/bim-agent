@@ -1,10 +1,17 @@
 // Gọi API của máy chủ Python. Lỗi trả về câu tiếng Việt đọc được (trường "loi" phía máy chủ).
 
-export class LoiApi extends Error {}
+export class LoiApi extends Error {
+  /** Thân câu trả lời lỗi của máy chủ (vd loi_truong: lỗi từng ô nhập ở màn chuyên sâu). */
+  chiTiet: Record<string, unknown> = {};
+}
 
 async function doc<T>(r: Response): Promise<T> {
   const body = await r.json().catch(() => ({}));
-  if (!r.ok) throw new LoiApi(body.loi ?? `Máy chủ trả lỗi ${r.status}`);
+  if (!r.ok) {
+    const e = new LoiApi(body.loi ?? `Máy chủ trả lỗi ${r.status}`);
+    e.chiTiet = body;
+    throw e;
+  }
   return body as T;
 }
 

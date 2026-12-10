@@ -1,0 +1,246 @@
+"""Màn chuyên sâu (đợt 4, bước 6): bản nháp sửa tay có kiểm tra nhanh tức thì, so sánh phiên bản, lịch sử, nhật ký
+công cụ, cài đặt agent; "kiểm tra đầy đủ và dựng lại" thành phiên bản mới không gọi AI.
+
+Phiên mẫu (tests/test_web_ket_qua.three_rounds): v001 thiếu cửa, v002 thêm cửa D1, v003 mái dốc 35° (bản giao).
+"""
+
+from __future__ import annotations
+
+import json
+import time
+
+import pytest
+
+from bim_agent.agent.session import Session
+from bim_agent.design.schema import BanThietKe
+from bim_agent.web import chuyen_sau as cs
+from bim_agent.web.cai_dat import doc_cai_dat
+from bim_agent.web.hang_doi import ghi_viec, them_viec
+from tests.test_agent_tools import HOUSE
+from tests.test_web_du_an import doi, tao, web  # noqa: F401  (fixture máy chủ thật)
+from tests.test_web_ket_qua import three_rounds, with_follow_up
+
+WIDER_D1 = [{"lam": "sua", "muc": "cua", "id": "D1", "gia_tri": {"rong_m": 1.2}}]
+
+
+# ── khuôn mẫu cho ô nhập ──
+
+
+def test_field_table_covers_every_schema_field_with_limits_from_the_schema():
+    k = cs.khuon_mau()
+    for muc, model in cs.MO_HINH.items():
+        keys = {f["khoa"].split(".")[0] for f in k["muc"][muc]["truong"]} | set(cs.AN.get(muc, ()))
+        assert keys == set(model.model_fields), muc  # trường mới trong schema phải có nhãn hoặc được ẩn có chủ ý
+    cua = {f["khoa"]: f for f in k["muc"]["cua"]["truong"]}
+    assert cua["rong_m"]["lon_hon"] == 0.3 and cua["rong_m"]["toi_da"] == 6.0 and cua["rong_m"]["don_vi"] == "m"
+    assert cua["cach_m"]["trong"] == "giữa cạnh"  # để trống = về mặc định
+    assert dict(cua["canh"]["lua_chon"])["truoc"] == "Phía trước (giáp đường)"
+    assert {m for m, _ in cua["mau"]["lua_chon_theo"]["cua_so"]} == {"vom", "vom_thap", "chu_nhat"}
+    assert {m for m, _ in cua["mau"]["lua_chon_theo"]["cua_di"]} == {"vom_go", "go", "kinh", "vom_kinh"}
+    phong = {f["khoa"]: f for f in k["muc"]["phong"]["truong"]}
+    assert dict(phong["loai"]["lua_chon"])["ngu"] == "Phòng ngủ" and phong["hcn.rong"]["lon_hon"] == 0
+    assert phong["mo_thong"]["kieu"] == "nhieu" and phong["mo_thong"]["tham_chieu"] == "phong_cung_tang"
+    pc = k["phong_cach"]
+    assert ["tan_co_dien", "Tân cổ điển"] in pc["goi"]
+    assert pc["vai_tro"]["tan_co_dien"]["mai"] == "ngoi_nau_do" and dict(pc["vat_lieu"])["kinh"] == "Kính trong"
+    assert all(r in cs.VAI_TRO for r in pc["vai_tro"]["tan_co_dien"])  # mọi vai trò vật liệu có nhãn
+
+
+# ── bản nháp, kiểm tra nhanh ──
+
+
+def test_design_view_without_draft_is_the_handed_over_version(tmp_path):
+    s = three_rounds(tmp_path)
+    t = cs.thiet_ke(s.dir)
+    assert t["phien_ban"] == 3 and t["moi_nhat"] == 3 and t["nhap"] is None and t["khoa"] is None
+    assert t["ban_thiet_ke"] == s.version(3)
+    assert t["kiem_tra"]["moi"] == [] and t["kiem_tra"]["het"] == [] and t["kiem_tra"]["dung_duoc"] is True
+
+
+def test_editing_saves_a_draft_not_a_version(tmp_path):
+    s = three_rounds(tmp_path)
+    t = cs.sua_nhap(s.dir, WIDER_D1)
+    assert t["nhap"]["tu_ban"] == 3 and t["nhap"]["thay_doi"] == ["Cửa đi D1: rộng 1,6 → 1,2 m"]
+    assert next(c for c in t["ban_thiet_ke"]["cua"] if c["id"] == "D1")["rong_m"] == 1.2
+    assert Session(s.dir).latest == 3 and s.version(3)["cua"][-1]["rong_m"] == 1.6  # phiên bản không đổi
+    saved = json.loads((s.dir / cs.NHAP).read_text(encoding="utf-8"))
+    assert saved["tu_ban"] == 3 and saved["ban_thiet_ke"] == t["ban_thiet_ke"]
+    # sửa tiếp cộng dồn trên bản nháp
+    t = cs.sua_nhap(s.dir, [{"lam": "sua", "muc": "mai", "id": "M1", "gia_tri": {"doc_deg": 40}}])
+    assert t["nhap"]["thay_doi"] == ["Cửa đi D1: rộng 1,6 → 1,2 m", "Mái M1: dốc 35 → 40°"]
+    assert cs.thiet_ke(s.dir)["nhap"]["thay_doi"] == t["nhap"]["thay_doi"]
+
+
+def test_quick_check_reports_new_problems_and_blocks_rebuild_on_data_errors(tmp_path):
+    s = three_rounds(tmp_path)
+    t = cs.sua_nhap(s.dir, [{"lam": "sua", "muc": "cua", "id": "D1", "gia_tri": {"rong_m": 4.4}}])
+    new = t["kiem_tra"]["moi"]
+    assert [(f["muc"], f["ma"], f["doi_tuong"]) for f in new] == [("loi", "cua_ra_ngoai_canh", ["D1"])]
+    assert new[0]["nhom_ten"] == "Dữ liệu bản thiết kế" and "cạnh quá ngắn" in new[0]["noi_dung"]
+    assert t["kiem_tra"]["dung_duoc"] is False
+    with pytest.raises(ValueError, match="chưa dựng được"):
+        cs.dung_nhap(s.dir)
+    # sửa lại về đúng thì hết vấn đề và bản nháp trùng bản gốc tự bỏ
+    t = cs.sua_nhap(s.dir, [{"lam": "sua", "muc": "cua", "id": "D1", "gia_tri": {"rong_m": 1.6}}])
+    assert t["nhap"] is None and not (s.dir / cs.NHAP).exists() and t["kiem_tra"]["moi"] == []
+
+
+def test_schema_errors_are_refused_field_by_field_in_vietnamese(tmp_path):
+    s = three_rounds(tmp_path)
+    with pytest.raises(cs.LoiKhuon) as e:
+        cs.sua_nhap(s.dir, [{"lam": "sua", "muc": "cua", "id": "D1", "gia_tri": {"rong_m": 0.2, "cao_m": "cao"}}])
+    assert {(x["muc"], x["id"], x["truong"]): x["thong_diep"] for x in e.value.loi_truong} == {
+        ("cua", "D1", "rong_m"): "phải lớn hơn 0,3", ("cua", "D1", "cao_m"): "phải là số"}
+    with pytest.raises(cs.LoiKhuon, match="không có cua id 'X9'"):
+        cs.sua_nhap(s.dir, [{"lam": "sua", "muc": "cua", "id": "X9", "gia_tri": {"rong_m": 1}}])
+    assert not (s.dir / cs.NHAP).exists()
+
+
+def test_draft_can_be_discarded_and_editing_is_locked_while_the_agent_works(tmp_path):
+    s = three_rounds(tmp_path)
+    cs.sua_nhap(s.dir, WIDER_D1)
+    assert cs.bo_nhap(s.dir)["nhap"] is None and not (s.dir / cs.NHAP).exists()
+    job = them_viec(s.dir, "sua_bang_loi", {"noi_dung": "x"})
+    with pytest.raises(ValueError, match="Agent đang làm"):
+        cs.sua_nhap(s.dir, WIDER_D1)
+    assert cs.thiet_ke(s.dir)["khoa"].startswith("Agent đang làm")
+    ghi_viec(s.dir / "viec" / f"{job['so']:03d}.json", {**job, "trang_thai": "xong"})
+    them_viec(s.dir, "xuat", {"phien_ban": 3})  # đang xuất thì vẫn sửa được
+    assert cs.sua_nhap(s.dir, WIDER_D1)["nhap"] is not None
+
+
+def test_draft_from_an_older_version_is_flagged(tmp_path):
+    s = with_follow_up(tmp_path)  # bản giao v004 (đổi tên phòng P2)
+    (s.dir / cs.NHAP).write_text(json.dumps({"tu_ban": 3, "luc": time.time(), "ban_thiet_ke": s.version(3),
+                                             "thay_doi": ["x"]}, ensure_ascii=False), encoding="utf-8")
+    t = cs.thiet_ke(s.dir)
+    assert t["phien_ban"] == 4 and t["nhap"]["tu_ban"] == 3 and t["nhap"]["cu"] is True
+
+
+# ── so sánh, lịch sử, nhật ký ──
+
+
+def test_compare_lists_changes_in_plain_words():
+    a = json.loads(json.dumps(HOUSE))
+    b = json.loads(json.dumps(HOUSE))
+    b["phong"][1]["ten"] = "Phòng làm việc"
+    b["phong"][1]["hcn"]["rong"] = 4
+    b["cua"] = [c for c in b["cua"] if c["id"] != "W2"]
+    b["cua"][1]["cach_m"] = None
+    b["cot"] = [{"id": "C1", "x": 3, "y": 2, "tang": "T1"}]
+    b["khu_dat"]["rong_m"] = 13
+    b["phong_cach"] = {"vat_lieu": {"mai": "go_nau"}}
+    b["tieu_de"] = "Nhà thử 2"
+    assert cs.so_sanh(a, b) == [
+        "Tiêu đề: “Nhà thử” → “Nhà thử 2”",
+        "Khu đất: cạnh giáp đường 12 → 13 m",
+        "Phong cách: vật liệu mái ngói đất nung màu nâu đỏ → gỗ tự nhiên sơn màu nâu",
+        "Phòng ngủ (P2): tên “Phòng ngủ” → “Phòng làm việc”; rộng 3,5 → 4 m",
+        "Cửa đi D2: tâm cửa cách đầu cạnh 1 m → giữa cạnh",
+        "Bỏ cửa sổ W2",
+        "Thêm cột C1",
+    ]
+    assert cs.so_sanh(a, a) == []
+
+
+def test_version_history_says_who_made_each_version_and_how_it_checked(tmp_path):
+    s = with_follow_up(tmp_path)
+    h = {v["so"]: v for v in cs.lich_su(s.dir, Session(s.dir))}
+    assert list(h) == [4, 3, 2, 1]  # mới nhất trước
+    assert h[1]["ai"] == "Agent" and h[1]["noi_dung"] == "Bản phác đầu tiên từ mô tả"
+    assert h[1]["ket_qua"] == "1 lỗi" and h[1]["da_giao"] is False and h[1]["quay_lai_duoc"] is True
+    assert h[2]["noi_dung"] == "Thêm 1 cửa (D1)" and h[2]["ket_qua"].startswith("không thấy lỗi")
+    assert h[3]["da_giao"] is True and h[3]["ket_qua"].endswith("ảnh 8/10")
+    assert h[4]["ai"] == "Agent, theo lời nhắn của bạn" and h[4]["noi_dung"] == "Sửa 1 phòng (P2)"
+    assert h[4]["hien_tai"] is True and h[4]["quay_lai_duoc"] is False and h[4]["da_giao"] is True
+    assert all(len(v["luc"]) == 5 for v in h.values())  # cùng ngày: chỉ giờ:phút
+
+
+def test_tool_log_groups_calls_by_turn_with_short_summaries(tmp_path):
+    s = with_follow_up(tmp_path)
+    log = cs.nhat_ky(s.dir, Session(s.dir))
+    assert [x["tieu_de"] for x in log] == ["Bạn nhắn: Đổi phòng ngủ thành phòng làm việc.", "Thiết kế ban đầu"]
+    last = [(r["cong_cu"], r["tom_tat"]) for r in log[0]["dong"]]
+    assert last == [("sua_thiet_ke", "sửa 1 phòng (P2) → v004 · kiểm nhanh: không thấy lỗi"),
+                    ("dung_va_kiem_tra", "v004: không thấy lỗi"), ("hoan_tat", "đạt, giao v004")]
+    first = {r["cong_cu"]: r["tom_tat"] for r in log[1]["dong"]}
+    assert first["ghi_yeu_cau"] == "2 yêu cầu, 1 điều tự quyết"
+    assert first["render_va_cham"] == "v003: ảnh 8/10"
+    assert all(len(r["gio"]) == 8 for r in log[1]["dong"]) and not any(r["loi"] for r in log[1]["dong"])
+
+
+# ── cài đặt ──
+
+
+def test_settings_are_validated_and_saved_for_every_project(tmp_path):
+    root = tmp_path / "du-an"
+    v = cs.cai_dat_xem(root)
+    assert v["so_vong"] == 8 and v["diem_anh"] == 7.0 and v["gioi_han"]["so_vong"] == [1, 15]
+    assert v["luot_hom_nay"] == 0 and v["viec_nang"] == 1 and "api" not in json.dumps(v).lower()
+    v = cs.luu_cai_dat(root, {"so_vong": 5, "diem_anh": 6.5})
+    assert v["so_vong"] == 5 and doc_cai_dat(root) == {"so_vong": 5, "diem_anh": 6.5}
+    for bad in ({"so_vong": 0}, {"so_vong": 2.5}, {"diem_anh": 9.5}, {"diem_anh": "cao"}, {"la": 1}):
+        with pytest.raises(ValueError):
+            cs.luu_cai_dat(root, bad)
+    assert doc_cai_dat(root) == {"so_vong": 5, "diem_anh": 6.5}
+
+
+def test_ai_calls_today_are_counted_from_jobs(tmp_path):
+    root = tmp_path / "du-an"
+    d = root / "a"
+    (d / "viec").mkdir(parents=True)
+    now = time.time()
+    jobs = [{"so": 1, "loai": "thiet_ke", "trang_thai": "xong", "bat_dau": now, "luot_goi": 12},
+            {"so": 2, "loai": "sua_bang_loi", "trang_thai": "xong", "bat_dau": now - 3 * 86400, "luot_goi": 50},
+            {"so": 3, "loai": "xuat", "trang_thai": "xong", "bat_dau": now},
+            {"so": 4, "loai": "tiep", "trang_thai": "dang_chay", "bat_dau": now, "luot_dau": 7}]
+    for j in jobs:
+        ghi_viec(d / "viec" / f"{j['so']:03d}.json", j)
+    (d / "state.json").write_text(json.dumps({"usage": {"luot_goi": 10}}), encoding="utf-8")
+    assert cs.luot_hom_nay(root) == 12 + (10 - 7)
+
+
+# ── trọn luồng trên máy chủ thật ──
+
+
+def test_manual_edit_rebuilds_as_a_new_version_without_ai(web):  # noqa: F811
+    ma = tao(web)
+    doi(web, ma, lambda d: d["trang_thai"] == "xong")
+    base = f"/api/du-an/{ma}"
+    r = web.put(f"{base}/nhap", json={"thao_tac": WIDER_D1})
+    assert r.status_code == 200 and r.json()["nhap"]["thay_doi"] == ["Cửa đi D1: rộng 1,6 → 1,2 m"]
+    bad = web.put(f"{base}/nhap", json={"thao_tac": [{"lam": "sua", "muc": "cua", "id": "D1",
+                                                       "gia_tri": {"rong_m": 0}}]})
+    assert bad.status_code == 400 and bad.json()["loi_truong"][0]["truong"] == "rong_m"
+    assert web.get(base).json()["nhap"] == {"tu_ban": 1, "so_thay_doi": 1}
+    page = web.get(f"{base}/chuyen-sau").json()
+    assert page["thiet_ke"]["nhap"]["tu_ban"] == 1 and page["lich_su"][0]["so"] == 1 and page["nhat_ky"]
+    assert web.post(f"{base}/nhap/dung").status_code == 200
+    d = doi(web, ma, lambda d: d["trang_thai"] == "xong" and d["phien_ban"] == 2
+            and d["viec"][-1]["trang_thai"] not in ("cho", "dang_chay"))
+    assert d["ket_thuc"]["ly_do"] == "sua_tay" and d["ket_thuc"]["phien_ban"] == 2 and d["nhap"] is None
+    assert d["viec"][-1]["loai"] == "sua_tay" and d["ket_qua"]["hoan_tac"] == {"ve_ban": 1}
+    assert d["ket_qua"]["hoi_thoai"][-2]["noi_dung"] == "Sửa tay: Cửa đi D1: rộng 1,6 → 1,2 m"
+    assert d["buoc"][0]["tieu_de"] == "Bạn sửa tay"
+    folder = web.app.state.kho.dir(ma)
+    assert BanThietKe.model_validate(json.loads((folder / "v002.json").read_text(encoding="utf-8")))
+    assert not (folder / cs.NHAP).exists()
+    page = web.get(f"{base}/chuyen-sau").json()
+    assert page["lich_su"][0] | {"luc": ""} == {
+        "so": 2, "luc": "", "ai": "Bạn, sửa tay", "noi_dung": "Cửa đi D1: rộng 1,6 → 1,2 m",
+        "ket_qua": "không thấy lỗi", "da_giao": True, "hien_tai": True, "quay_lai_duoc": False}
+    assert web.get(f"{base}/so-sanh/1/2").json() == {"thay_doi": ["Cửa đi D1: rộng 1,6 → 1,2 m"]}
+    assert web.get(f"{base}/so-sanh/1/9").status_code == 404
+    # quay lại bản 1 = hoàn tác về bản đó
+    assert web.post(f"{base}/quay-lai", json={"phien_ban": 2}).status_code == 409  # đang là bản giao
+    assert web.post(f"{base}/quay-lai", json={"phien_ban": 1}).status_code == 200
+    d = doi(web, ma, lambda d: d["trang_thai"] == "xong" and d["phien_ban"] == 3)
+    assert d["ket_thuc"]["ly_do"] == "hoan_tac" and d["ket_qua"]["hoi_thoai"][-2]["noi_dung"] == "Quay lại bản v001"
+
+
+def test_settings_and_field_table_over_http(web):  # noqa: F811
+    assert web.get("/api/khuon-mau").json()["muc"]["cua"]["nhan"] == "Cửa"
+    assert web.put("/api/cai-dat", json={"so_vong": 99}).status_code == 400
+    r = web.put("/api/cai-dat", json={"so_vong": 4, "diem_anh": 7.5})
+    assert r.status_code == 200 and r.json()["so_vong"] == 4
+    assert web.get("/api/cai-dat").json()["diem_anh"] == 7.5

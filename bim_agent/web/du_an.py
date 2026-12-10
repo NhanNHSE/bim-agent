@@ -22,8 +22,9 @@ from typing import Any
 from bim_agent.agent.session import Session, replace_file
 from bim_agent.agent.tools import LOAI_MAU_THUAN
 from bim_agent.web.cai_dat import doc_cai_dat
+from bim_agent.web.chuyen_sau import tom_tat_nhap
 from bim_agent.web.hang_doi import HOAT_DONG, danh_sach_viec, them_viec
-from bim_agent.web.ket_qua import ket_qua
+from bim_agent.web.ket_qua import ban_giao, ket_qua
 from bim_agent.web.tien_trinh import anh_xem_truoc, cac_buoc, van_de
 
 MA_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,79}$")
@@ -116,7 +117,9 @@ def trang_thai(d: Path, s: Session, viec: list[dict[str, Any]]) -> tuple[str, st
         if any(v["loai"] == "xuat" for v in active) and not any(v["loai"] != "xuat" for v in active):
             return "dang_lam", "Đang xuất bản vẽ và chi phí", "trung"
         if active[0]["loai"] == "hoan_tac":
-            return "dang_lam", "Đang hoàn tác", "trung"
+            return "dang_lam", "Đang quay lại bản cũ", "trung"
+        if active[0]["loai"] == "sua_tay":
+            return "dang_lam", "Đang dựng lại bản sửa tay", "trung"
         return "dang_lam", "Agent đang làm", "trung"
     end = s.data.get("ket_thuc")
     last = next((v for v in reversed(viec) if v["loai"] != "xuat"), None)
@@ -209,6 +212,7 @@ def chi_tiet(d: Path) -> dict[str, Any]:
         lan_sua=[{"thoi_gian": x["thoi_gian"], "noi_dung": x["noi_dung"]} for x in data.get("lan_sua", [])],
         xuat=sorted(int(p.name[1:]) for p in (d / "xuat").glob("v[0-9][0-9][0-9]") if (p / "xuat.json").exists()),
         usage=data.get("usage", {}),
+        nhap=tom_tat_nhap(d),
     )
     return out
 
@@ -243,18 +247,25 @@ def sua_mo_ta(d: Path, mo_ta: str) -> None:
                                           "mới; các câu hỏi trước không còn cần trả lời."})
 
 
-def hoan_tac(d: Path) -> int:
-    """Quay lại bản đã giao trước lời nhắn gần nhất (thành phiên bản mới). Trả số bản quay về."""
+def hoan_tac(d: Path, ve_ban: int | None = None) -> int:
+    """Quay lại một bản cũ (thành phiên bản mới, không xoá bản nào). Không nói bản nào thì về bản đã giao trước lời
+    nhắn gần nhất (nút Hoàn tác); nói rõ thì là "Quay lại bản này" ở lịch sử phiên bản. Trả số bản quay về."""
     s = Session(d)
     viec = danh_sach_viec(d)
     if any(v["trang_thai"] in HOAT_DONG and v["loai"] != "xuat" for v in viec):
         raise ValueError("Agent đang làm. Đợi xong hoặc bấm Dừng rồi hãy hoàn tác.")
-    k = ket_qua(d, s, viec)
-    if not k or not k["hoan_tac"]:
-        raise ValueError("Không có lần sửa nào để hoàn tác.")
-    m = int(k["hoan_tac"]["ve_ban"])
-    them_viec(d, "hoan_tac", {"ve_ban": m})
-    return m
+    if ve_ban is None:
+        k = ket_qua(d, s, viec)
+        if not k or not k["hoan_tac"]:
+            raise ValueError("Không có lần sửa nào để hoàn tác.")
+        them_viec(d, "hoan_tac", {"ve_ban": int(k["hoan_tac"]["ve_ban"])})
+        return int(k["hoan_tac"]["ve_ban"])
+    if str(ve_ban) not in s.data.get("kiem_tra", {}):
+        raise ValueError(f"Bản {ve_ban} chưa dựng được mô hình nên không quay lại được.")
+    if ve_ban == ban_giao(s):
+        raise ValueError(f"Bản {ve_ban} đang là bản hiện tại.")
+    them_viec(d, "hoan_tac", {"ve_ban": ve_ban, "quay_lai": True})
+    return ve_ban
 
 
 def chay_tiep(d: Path) -> None:

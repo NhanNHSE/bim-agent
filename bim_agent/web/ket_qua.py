@@ -44,7 +44,7 @@ def ban_giao(s: Session) -> int | None:
 
 def _tin_agent(end: dict[str, Any]) -> str:
     ly_do = end.get("ly_do")
-    if ly_do in ("dat", "hoan_tac") and end.get("tom_tat"):
+    if ly_do in ("dat", "hoan_tac", "sua_tay") and end.get("tom_tat"):
         return str(end["tom_tat"])
     if ly_do == "hoi_lai":
         return f"Tôi hỏi lại {len(end.get('mau_thuan', []))} chỗ mâu thuẫn trong mô tả."

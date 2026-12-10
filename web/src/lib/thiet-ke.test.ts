@@ -1,0 +1,177 @@
+import { describe, expect, it } from "vitest";
+import {
+  cayThietKe,
+  cuaCungKieu,
+  docSo,
+  docTruong,
+  kiemSo,
+  mucTuCauKien,
+  opSua,
+  timChon,
+  toTien,
+  viTri,
+  type BanThietKe,
+  type KhuonMau,
+  type Truong,
+} from "./thiet-ke";
+
+// bảng nhãn rút gọn, cùng dạng /api/khuon-mau (máy chủ là nơi duy nhất khai nhãn)
+const KH: KhuonMau = {
+  muc: {
+    phong: {
+      nhan: "Phòng",
+      truong: [
+        {
+          khoa: "loai",
+          nhan: "Công năng",
+          kieu: "chon",
+          lua_chon: [
+            ["khach", "Phòng khách"],
+            ["ngu", "Phòng ngủ"],
+          ],
+        },
+      ],
+    },
+    cua: {
+      nhan: "Cửa",
+      truong: [
+        {
+          khoa: "canh",
+          nhan: "Nằm ở cạnh",
+          kieu: "chon",
+          lua_chon: [
+            ["truoc", "Phía trước (giáp đường)"],
+            ["trai", "Bên trái"],
+          ],
+        },
+      ],
+    },
+  },
+  phong_cach: { goi: [["tan_co_dien", "Tân cổ điển"]], vai_tro: {}, nhan_vai_tro: {}, vat_lieu: [] },
+  ten_loai_cua: { cua_so: "Cửa sổ", cua_di: "Cửa đi" },
+  ten_kieu_mai: { chop: "Mái chóp" },
+};
+
+const BT: BanThietKe = {
+  tieu_de: "Nhà thử",
+  khu_dat: { rong_m: 12, dai_m: 14 },
+  tang: [
+    { id: "T1", ten: "Tầng 1", cao_m: 3.3 },
+    { id: "T2", ten: "Tầng 2", cao_m: 3.1 },
+  ],
+  khoi: [{ id: "A", hcn: { x: 2, y: 2, rong: 8, sau: 6 }, tu_tang: "T1", den_tang: "T2" }],
+  phong: [
+    { id: "P1", ten: "Phòng khách", tang: "T1", loai: "khach", hcn: { x: 2, y: 2, rong: 4.5, sau: 6 } },
+    { id: "P2", ten: "Phòng ngủ", tang: "T1", loai: "ngu", hcn: { x: 6.5, y: 2, rong: 3.5, sau: 6 } },
+    { id: "P3", ten: "Phòng ngủ 2", tang: "T2", loai: "ngu", hcn: { x: 2, y: 2, rong: 8, sau: 6 } },
+  ],
+  cua: [
+    { id: "D1", loai: "cua_di", mau: "go", phong: "P1", canh: "truoc", rong_m: 1.6, cao_m: 2.4 },
+    { id: "W1", loai: "cua_so", mau: "vom", phong: "P2", canh: "truoc", rong_m: 1.2, cao_m: 1.8 },
+    { id: "W2", loai: "cua_so", mau: "vom", phong: "P1", canh: "trai", rong_m: 1.2, cao_m: 1.8 },
+    { id: "W3", loai: "cua_so", mau: "vom", phong: "P3", canh: "truoc", rong_m: 1.2, cao_m: 1.8 },
+    { id: "W4", loai: "cua_so", mau: "vom", phong: "P2", canh: "sau", rong_m: 1.0, cao_m: 1.8 },
+  ],
+  ban_cong: [{ id: "BC1", ten: "Ban công", tang: "T2", hcn: { x: 3, y: 0.8, rong: 4, sau: 1.2 } }],
+  mai: [{ id: "M1", hcn: { x: 2, y: 2, rong: 8, sau: 6 }, tren_tang: "T2", doc_deg: 30 }],
+  cot: [{ id: "C1", x: 3.2, y: 1, tang: "T1" }],
+  bac: [{ id: "B1", hcn: { x: 3, y: 0.5, rong: 2, sau: 0.9 }, huong_xuong: "truoc" }],
+  gia_dinh: ["Cao tầng 3,3 m", "Mái ngói"],
+};
+
+const nhan = (ns: ReturnType<typeof cayThietKe>): string[] => ns.map((n) => `${n.nhan}|${n.phu ?? ""}`);
+
+describe("cây bản thiết kế", () => {
+  const cay = cayThietKe(BT, KH);
+  it("theo thứ tự khu đất, khối, tầng, mái, bậc rồi các mục chung", () => {
+    expect(nhan(cay)).toEqual([
+      "Khu đất|12 × 14 m",
+      "Khối A|8 × 6 m · tầng 1–2",
+      "Tầng 1|3,3 m · 2 phòng",
+      "Tầng 2|3,1 m · 1 phòng",
+      "Mái chóp M1|dốc 30° · trên tầng 2",
+      "Bậc tam cấp B1|2 × 0,9 m",
+      "Kết cấu sơ bộ|khung bê tông cốt thép",
+      "Phong cách|tân cổ điển",
+      "Điều agent tự quyết|2",
+      "Bảng đơn giá|",
+    ]);
+  });
+  it("tầng chứa phòng (phòng chứa cửa), ban công và cột của tầng", () => {
+    const t1 = cay.find((n) => n.khoa === "T1")!;
+    expect(nhan(t1.con!)).toEqual(["Phòng khách|27 m²", "Phòng ngủ|21 m²", "Cột C1|Ø 0,32 m"]);
+    expect(nhan(t1.con![0].con!)).toEqual(["Cửa đi D1|1,6 × 2,4 m", "Cửa sổ W2|1,2 × 1,8 m"]);
+    expect(nhan(cay.find((n) => n.khoa === "T2")!.con!)).toEqual(["Phòng ngủ 2|48 m²", "Ban công|4 × 1,2 m"]);
+    expect(cay.find((n) => n.khoa === "_don_gia")!.lienKet).toBe("khoi-luong");
+  });
+  it("nhiều khối thì gom vào một nhóm", () => {
+    const bt = { ...BT, khoi: [...BT.khoi, { ...BT.khoi[0], id: "B" }] };
+    const g = cayThietKe(bt, KH).find((n) => n.khoa === "_khoi")!;
+    expect(g.nhan).toBe("Khối nhà");
+    expect(g.phu).toBe("2 khối");
+    expect(g.con!.map((n) => n.khoa)).toEqual(["A", "B"]);
+  });
+  it("mở sẵn các nhánh chứa mục đang chọn", () => {
+    expect(toTien("W2", BT)).toEqual(["T1", "P1"]);
+    expect(toTien("BC1", BT)).toEqual(["T2"]);
+    expect(toTien("T1", BT)).toEqual([]);
+  });
+  it("tìm mục đang chọn và vị trí của nó", () => {
+    expect(timChon("W2", BT)).toMatchObject({ muc: "cua", it: { id: "W2" } });
+    expect(timChon("_khu_dat", BT)).toMatchObject({ muc: "khu_dat", it: BT.khu_dat });
+    expect(timChon("XX", BT)).toBeNull();
+    expect(viTri("W2", BT, KH)).toBe("Tầng 1 · Phòng khách · cạnh bên trái");
+    expect(viTri("P2", BT, KH)).toBe("Tầng 1 · phòng ngủ · 21 m²");
+  });
+});
+
+describe("cấu kiện bấm trong hình 3D → mục để sửa", () => {
+  it("cửa, phòng, mái là chính nó; phào và lan can về mục sinh ra nó; tường và sàn về tầng", () => {
+    expect(mucTuCauKien("W1", BT)).toBe("W1");
+    expect(mucTuCauKien("CHI-W1", BT)).toBe("W1");
+    expect(mucTuCauKien("BC1-LC", BT)).toBe("BC1");
+    expect(mucTuCauKien("CT-P2", BT)).toBe("P2");
+    expect(mucTuCauKien("T2-TN03", BT)).toBe("T2");
+    expect(mucTuCauKien("SAN-T2-0", BT)).toBe("T2");
+    expect(mucTuCauKien("NEN-0", BT)).toBe("T1");
+    expect(mucTuCauKien("D-T2-01", BT)).toBe("_ket_cau");
+    expect(mucTuCauKien("C-03-T1", BT)).toBe("_ket_cau");
+    expect(mucTuCauKien("la", BT)).toBeNull();
+  });
+});
+
+describe("ô nhập số", () => {
+  const rong: Truong = { khoa: "rong_m", nhan: "Rộng", kieu: "so", don_vi: "m", lon_hon: 0.3, toi_da: 6 };
+  it("đọc dấu phẩy hay dấu chấm, ô trống là null", () => {
+    expect(docSo("1,6")).toBe(1.6);
+    expect(docSo(" 2.25 ")).toBe(2.25);
+    expect(docSo("-0,45")).toBe(-0.45);
+    expect(docSo("")).toBeNull();
+    expect(docSo("rộng")).toBeUndefined();
+    expect(docSo("1,2,3")).toBeUndefined();
+  });
+  it("báo vượt giới hạn bằng lời", () => {
+    expect(kiemSo(1.2, rong)).toBeNull();
+    expect(kiemSo(0.3, rong)).toBe("Phải lớn hơn 0,3 m");
+    expect(kiemSo(6.5, rong)).toBe("Tối đa 6 m");
+    expect(kiemSo(-1, { ...rong, lon_hon: undefined, toi_thieu: -1.5 })).toBeNull();
+  });
+});
+
+describe("thao tác sửa gửi máy chủ", () => {
+  it("đọc và ghi trường lồng", () => {
+    expect(docTruong(BT.phong[0], "hcn.rong")).toBe(4.5);
+    expect(opSua("phong", "P1", "hcn.rong", 5)).toEqual({ lam: "sua", muc: "phong", id: "P1", gia_tri: { hcn: { rong: 5 } } });
+    expect(opSua("cua", "D1", "cach_m", null)).toEqual({ lam: "sua", muc: "cua", id: "D1", gia_tri: { cach_m: null } });
+    expect(opSua("khu_dat", undefined, "rong_m", 13)).toEqual({ lam: "sua", muc: "khu_dat", gia_tri: { rong_m: 13 } });
+    expect(opSua("phong_cach", undefined, "vat_lieu.mai", "go_nau")).toEqual({
+      lam: "sua",
+      muc: "phong_cach",
+      gia_tri: { vat_lieu: { mai: "go_nau" } },
+    });
+  });
+  it("cửa cùng kiểu: cùng loại, mẫu, rộng, cao, cùng tầng", () => {
+    expect(cuaCungKieu(BT, BT.cua![1]).map((c) => c.id)).toEqual(["W2"]);
+    expect(cuaCungKieu(BT, BT.cua![0])).toEqual([]);
+  });
+});

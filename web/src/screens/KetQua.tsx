@@ -16,7 +16,7 @@ import {
 } from "../lib/du-an";
 import { so } from "../lib/so";
 import { useHanhDong } from "../lib/useHanhDong";
-import { navigate } from "../router";
+import { Link, navigate } from "../router";
 import { BongMoTa } from "./DangLam";
 import ThanhThe, { duongThe } from "./ThanhThe";
 
@@ -256,7 +256,7 @@ function BaoCao({ k }: { k: KQ }) {
   );
 }
 
-function DangChon({ c, nhoAgent }: { c: CauKien | null; nhoAgent: (c: CauKien) => void }) {
+function DangChon({ ma, c, nhoAgent }: { ma: string; c: CauKien | null; nhoAgent: (c: CauKien) => void }) {
   if (!c)
     return (
       <section className="the khoi">
@@ -284,9 +284,14 @@ function DangChon({ c, nhoAgent }: { c: CauKien | null; nhoAgent: (c: CauKien) =
           ))}
         </dl>
       )}
-      <button type="button" className="nut nut-nho" onClick={() => nhoAgent(c)}>
-        Nhờ agent sửa {c.loai ? c.loai.toLocaleLowerCase("vi-VN") : "cấu kiện"} này
-      </button>
+      <div className="hang-nut">
+        <button type="button" className="nut nut-nho" onClick={() => nhoAgent(c)}>
+          Nhờ agent sửa {c.loai ? c.loai.toLocaleLowerCase("vi-VN") : "cấu kiện"} này
+        </button>
+        <Link href={`/du-an/${ma}/chuyen-sau?chon=${encodeURIComponent(c.id)}`} className="nut nut-nho">
+          Sửa thông số
+        </Link>
+      </div>
     </section>
   );
 }
@@ -375,7 +380,7 @@ export default function KetQua({ d, the }: { d: DuAn; the: "" | "anh" | "bao-cao
       </main>
 
       <aside className="cot-phai hep" aria-label="Thông tin">
-        {the === "" && <DangChon c={chon} nhoAgent={nhoAgent} />}
+        {the === "" && <DangChon ma={d.ma} c={chon} nhoAgent={nhoAgent} />}
         <DanhSachVanDe tieuDe="Lỗi" ds={k.loi} muc="loi" />
         <DanhSachVanDe tieuDe="Cảnh báo" ds={k.canh_bao} muc="canh-bao" />
         <TaiVe d={d} k={k} />

@@ -23,6 +23,7 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Streamin
 from pydantic import BaseModel
 
 from bim_agent.eval.grader import load_cases
+from bim_agent.web import chuyen_sau as cs
 from bim_agent.web import du_an as da
 from bim_agent.web.chi_phi import chi_phi, sua_don_gia
 from bim_agent.web.hang_doi import HangDoi
@@ -52,13 +53,22 @@ class DonGia(BaseModel):
     don_gia: dict[str, Any]  # kiểm ở chi_phi.sua_don_gia để báo lỗi bằng lời
 
 
+class ThaoTac(BaseModel):
+    thao_tac: list[dict[str, Any]]  # đúng dạng của công cụ sua_thiet_ke; kiểm ở chuyen_sau.sua_nhap
+
+
+class QuayLai(BaseModel):
+    phien_ban: int
+
+
 def _loi(msg: str, code: int) -> JSONResponse:
     return JSONResponse({"loi": msg}, status_code=code)
 
 
 def _chu_ky(d: Path) -> tuple:
     """Dấu thay đổi của dự án: đổi thì gửi ảnh chụp mới cho giao diện."""
-    files = [d / "state.json", d / "nhat-ky.jsonl", d / "don_gia.json", *sorted((d / "viec").glob("*.json")),
+    files = [d / "state.json", d / "nhat-ky.jsonl", d / "don_gia.json", d / cs.NHAP,
+             *sorted((d / "viec").glob("*.json")),
              *sorted((d / "xuat").glob("v*/xuat.json"))]
     return tuple((f.name, f.stat().st_mtime_ns, f.stat().st_size) for f in files if f.exists())
 
@@ -185,6 +195,67 @@ def create_app(du_an: Path = DU_AN, dist: Path = DIST, chay_nen: bool = True) ->
         except ValueError as e:
             return _loi(str(e), 400)
         return {**(chi_phi(d, phien_ban) or {} if phien_ban else {}), "canh_bao": canh_bao}
+
+    # ── chế độ chuyên sâu ──
+
+    @app.get("/api/khuon-mau")
+    def khuon_mau() -> dict:
+        return cs.khuon_mau()
+
+    @app.get("/api/du-an/{ma}/chuyen-sau")
+    def chuyen_sau(ma: str) -> dict:
+        from bim_agent.agent.session import Session
+
+        d = kho.dir(ma)
+        s = Session(d)
+        return {"thiet_ke": cs.thiet_ke(d), "lich_su": cs.lich_su(d, s), "nhat_ky": cs.nhat_ky(d, s)}
+
+    @app.put("/api/du-an/{ma}/nhap", response_model=None)
+    def sua_nhap(ma: str, body: ThaoTac) -> dict | JSONResponse:
+        try:
+            return cs.sua_nhap(kho.dir(ma), body.thao_tac)
+        except cs.LoiKhuon as e:
+            return JSONResponse({"loi": str(e), "loi_truong": e.loi_truong}, status_code=400)
+        except ValueError as e:
+            return _loi(str(e), 409)
+
+    @app.delete("/api/du-an/{ma}/nhap")
+    def bo_nhap(ma: str) -> dict:
+        return cs.bo_nhap(kho.dir(ma))
+
+    @app.post("/api/du-an/{ma}/nhap/dung", response_model=None)
+    def dung_nhap(ma: str) -> dict | JSONResponse:
+        try:
+            return {"viec": cs.dung_nhap(kho.dir(ma))}
+        except ValueError as e:
+            return _loi(str(e), 409)
+
+    @app.get("/api/du-an/{ma}/so-sanh/{a}/{b}", response_model=None)
+    def so_sanh(ma: str, a: int, b: int) -> dict | JSONResponse:
+        d = kho.dir(ma)
+        fa, fb = d / f"v{a:03d}.json", d / f"v{b:03d}.json"
+        if a < 1 or b < 1 or not fa.exists() or not fb.exists():
+            return _loi("Không có phiên bản này.", 404)
+        return {"thay_doi": cs.so_sanh(json.loads(fa.read_text(encoding="utf-8")),
+                                       json.loads(fb.read_text(encoding="utf-8")))}
+
+    @app.post("/api/du-an/{ma}/quay-lai", response_model=None)
+    def quay_lai(ma: str, body: QuayLai) -> dict | JSONResponse:
+        try:
+            return {"ve_ban": da.hoan_tac(kho.dir(ma), body.phien_ban)}
+        except ValueError as e:
+            return _loi(str(e), 409)
+
+    @app.get("/api/cai-dat")
+    def xem_cai_dat() -> dict:
+        return cs.cai_dat_xem(du_an)
+
+    @app.put("/api/cai-dat", response_model=None)
+    def luu_cai_dat(body: dict[str, Any]) -> dict | JSONResponse:
+        try:
+            return cs.luu_cai_dat(du_an, body)
+        except ValueError as e:
+            return _loi(str(e), 400)
 
     @app.get("/api/du-an/{ma}/su-kien")
     async def su_kien(ma: str, request: Request) -> StreamingResponse:

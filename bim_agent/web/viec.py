@@ -5,8 +5,9 @@ Loại việc:
 - sua_bang_loi, tra_loi: người dùng nhắn thêm (sửa bằng lời, trả lời câu hỏi lại) rồi chạy agent;
 - xuat: xuất trọn bộ một phiên bản (khối lượng, chi phí, bản vẽ, ảnh, glTF) vào xuat/vNNN/; trước hết sinh mô hình 3D
   cho trình xem (xem/vNNN/mo-hinh.glb) để màn kết quả mở được ngay;
-- hoan_tac: chép một bản cũ thành phiên bản mới (không ghi đè), dựng và kiểm tra lại, không gọi AI.
-Agent xong (hoặc hoàn tác xong) mà có bản đã dựng thì tự xếp việc xuat cho bản đó.
+- hoan_tac: chép một bản cũ thành phiên bản mới (không ghi đè), dựng và kiểm tra lại, không gọi AI;
+- sua_tay: lưu bản nháp sửa tay ở màn chuyên sâu (nhap.json) thành phiên bản mới, dựng và kiểm tra, không gọi AI.
+Agent xong (hoặc hoàn tác, sửa tay xong) mà có bản đã dựng thì tự xếp việc xuat cho bản đó.
 
 Biến môi trường: BIM_AI=gia:<kịch bản.json> dùng model giả (thử giao diện, không tốn lượt Gemini);
 BIM_RENDER=0 bỏ render (nhẹ máy, test), BIM_RENDER=gia:<ảnh.png> thay render bằng chép một ảnh có sẵn (demo, e2e);
@@ -75,14 +76,30 @@ def chay_agent(du_an: Path, job: dict[str, Any]) -> dict[str, Any]:
     model = _model(job["loai"], session.mo_ta)
     cai_dat = doc_cai_dat(du_an.parent)
     box = Toolbox(session, model, render=_render(), score_pass=cai_dat["diem_anh"])
+    dau = int(session.data.get("usage", {}).get("luot_goi", 0))
+    job["luot_dau"] = dau  # nhịp tim ghi ra file: màn cài đặt đếm được lượt gọi AI hôm nay cả khi việc đang chạy
     r = run_agent(session, model, box, max_rounds=cai_dat["so_vong"], log=lambda s: print(s, flush=True))
+    luot = {"luot_goi": int(session.data.get("usage", {}).get("luot_goi", 0)) - dau}
     if not r.xong:
-        return {"trang_thai": "tam_dung", "thong_diep": r.thong_diep}
+        return {"trang_thai": "tam_dung", "thong_diep": r.thong_diep, **luot}
     n = r.phien_ban
     if (r.ly_do != "hoi_lai" and n and str(n) in session.data.get("kiem_tra", {})
             and os.environ.get("BIM_TU_XUAT", "1") != "0"):
         them_viec(du_an, "xuat", {"phien_ban": n})
-    return {"trang_thai": "xong", "thong_diep": r.thong_diep}
+    return {"trang_thai": "xong", "thong_diep": r.thong_diep, **luot}
+
+
+def _mo_luot(session: Any, noi_dung: str, **co: bool) -> dict[str, Any] | None:
+    """Mở một lượt không gọi AI (hoàn tác, sửa tay) giống lời nhắn của người dùng: hội thoại và bảng các vòng hiện
+    đúng lượt này. Trả kết thúc của lượt trước."""
+    d = session.data
+    before = d.get("ket_thuc")
+    log = session.dir / "nhat-ky.jsonl"
+    lines = sum(1 for _ in log.open(encoding="utf-8")) if log.exists() else 0
+    d.setdefault("lan_sua", []).append({"thoi_gian": time.strftime("%Y-%m-%d %H:%M:%S"), "noi_dung": noi_dung,
+                                        "truoc": before, "tu_dong": lines, **co})
+    d["lich_su"] = []
+    return before
 
 
 def hoan_tac(du_an: Path, job: dict[str, Any]) -> dict[str, Any]:
@@ -93,25 +110,63 @@ def hoan_tac(du_an: Path, job: dict[str, Any]) -> dict[str, Any]:
     session = Session.open(du_an)
     m = int(job["tham_so"]["ve_ban"])
     d = session.data
-    before = d.get("ket_thuc")
-    log = du_an / "nhat-ky.jsonl"
-    lines = sum(1 for _ in log.open(encoding="utf-8")) if log.exists() else 0
-    d.setdefault("lan_sua", []).append({"thoi_gian": time.strftime("%Y-%m-%d %H:%M:%S"),
-                                        "noi_dung": f"Hoàn tác về bản v{m:03d}", "truoc": before, "tu_dong": lines,
-                                        "hoan_tac": True})
+    quay_lai = bool(job["tham_so"].get("quay_lai"))
+    loi = f"Quay lại bản v{m:03d}" if quay_lai else f"Hoàn tác về bản v{m:03d}"
+    _mo_luot(session, loi, hoan_tac=True, **({"quay_lai": True} if quay_lai else {}))
     n = session.save_version(session.version(m))
+    d.setdefault("nguon_ban", {})[str(n)] = {"ai": "Bạn, hoàn tác" if not quay_lai else "Bạn, quay lại bản cũ",
+                                             "noi_dung": loi}
     # ghi kết thúc trước khi dựng: bị dừng giữa chừng thì dự án vẫn ở trạng thái xong (không rơi vào "chạy tiếp"
     # khiến agent thiết kế lại từ đầu)
     d["ket_thuc"] = {"ly_do": "hoan_tac", "phien_ban": n,
                      "tom_tat": f"Đã quay lại bản v{m:03d}, lưu thành bản mới v{n:03d} (không xoá bản nào)."}
     d["vong_lap"] = {"vong": 0, "luot": 0, "im_lang": 0, "lap_loi": {}, "tu_ban": n}
-    d["lich_su"] = []
     if str(m) in d.get("cham", {}):
         d["cham"][str(n)] = dict(d["cham"][str(m)])  # cùng bản thiết kế nên cùng ảnh, cùng điểm
     session.save()
     box = Toolbox(session, model=None, render=None)  # type: ignore[arg-type]  # chỉ dựng và kiểm tra, không gọi AI
     box.run(ToolCall("dung_va_kiem_tra", {}, "hoan-tac"))
     if str(n) in d.get("kiem_tra", {}) and os.environ.get("BIM_TU_XUAT", "1") != "0":
+        them_viec(du_an, "xuat", {"phien_ban": n})
+    return {"trang_thai": "xong", "thong_diep": d["ket_thuc"]["tom_tat"]}
+
+
+def sua_tay(du_an: Path, job: dict[str, Any]) -> dict[str, Any]:
+    """Bản nháp sửa tay → phiên bản mới, dựng và kiểm tra đầy đủ (không gọi AI, không tự sửa lỗi người dùng để lại).
+
+    Bản nháp chỉ xoá khi đã dựng xong: bị dừng hay gặp lỗi giữa chừng thì bản đã giao không đổi và bấm dựng lại được.
+    """
+    from bim_agent.agent.session import Session
+    from bim_agent.agent.tools import Toolbox
+    from bim_agent.ai import ToolCall
+    from bim_agent.web.chuyen_sau import NHAP, doc_nhap
+    from bim_agent.web.tien_trinh import _dem
+
+    session = Session.open(du_an)
+    nhap = doc_nhap(du_an)
+    if not nhap:
+        return {"trang_thai": "loi", "thong_diep": "Không còn bản nháp để dựng lại."}
+    d = session.data
+    changes = [str(x) for x in nhap.get("thay_doi", [])]
+    before = _mo_luot(session, "Sửa tay: " + "; ".join(changes), sua_tay=True)
+    n = session.save_version(nhap["ban_thiet_ke"])
+    d.setdefault("nguon_ban", {})[str(n)] = {"ai": "Bạn, sửa tay", "noi_dung": "; ".join(changes)}
+    old = (before or {}).get("phien_ban")
+    d["ket_thuc"] = {"ly_do": "sua_tay", "phien_ban": old,
+                     "tom_tat": f"Chưa dựng xong bản bạn sửa tay (v{n:03d}). Bản nháp vẫn giữ ở chế độ chuyên sâu; "
+                                "bấm Kiểm tra đầy đủ và dựng lại để thử lại."}
+    d["vong_lap"] = {"vong": 0, "luot": 0, "im_lang": 0, "lap_loi": {}, "tu_ban": n}
+    session.save()
+    box = Toolbox(session, model=None, render=None)  # type: ignore[arg-type]  # chỉ dựng và kiểm tra, không gọi AI
+    box.run(ToolCall("dung_va_kiem_tra", {}, "sua-tay"))
+    built = d.get("kiem_tra", {}).get(str(n))
+    if not built:
+        return {"trang_thai": "loi", "thong_diep": "Không dựng được bản sửa tay; xem báo lỗi ở bản nháp."}
+    d["ket_thuc"] = {"ly_do": "sua_tay", "phien_ban": n,
+                     "tom_tat": f"Đã dựng lại bản bạn sửa tay thành phiên bản {n}: {_dem(built['dem'])}."}
+    session.save()
+    (du_an / NHAP).unlink(missing_ok=True)
+    if os.environ.get("BIM_TU_XUAT", "1") != "0":
         them_viec(du_an, "xuat", {"phien_ban": n})
     return {"trang_thai": "xong", "thong_diep": d["ket_thuc"]["tom_tat"]}
 
@@ -154,6 +209,8 @@ def main(argv: list[str]) -> int:
             ket = xuat(du_an, job)
         elif job["loai"] == "hoan_tac":
             ket = hoan_tac(du_an, job)
+        elif job["loai"] == "sua_tay":
+            ket = sua_tay(du_an, job)
         else:
             raise ValueError(f"không biết loại việc {job['loai']}")
     except Exception as e:

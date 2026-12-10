@@ -155,6 +155,8 @@ export type DuAn = {
   anh_xem: string | null;
   cham: Record<string, number>;
   ket_qua: KetQua | null;
+  /** Bản nháp sửa tay ở chế độ chuyên sâu chưa dựng lại. */
+  nhap: { tu_ban: number; so_thay_doi: number } | null;
 };
 
 /** Màn nào cho dự án: hỏi lại, kết quả (đã có bản giao và agent không chạy), còn lại là màn đang làm. */
@@ -167,15 +169,16 @@ export function chonMan(d: Pick<DuAn, "trang_thai" | "ket_qua" | "viec">): "hoi_
 /** Tiêu đề thẻ báo cáo của agent ở màn kết quả. */
 export function tieuDeKetQua(k: Pick<KetQua, "ly_do" | "so_vong">): string {
   if (k.ly_do === "hoan_tac") return "Đã quay lại bản trước";
+  if (k.ly_do === "sua_tay") return "Đã dựng lại bản bạn sửa tay";
   const vong = k.so_vong ? ` sau ${k.so_vong} vòng` : "";
   return k.ly_do === "dat" ? `Đã xong${vong}` : `Agent dừng${vong}`;
 }
 
 /** Thẻ kết quả nằm trong đường dẫn (/du-an/<mã>/<thẻ>): nút lùi của trình duyệt đi qua các thẻ. "" = 3D. */
-export type The = "" | "anh" | "bao-cao" | "ban-ve" | "khoi-luong";
+export type The = "" | "anh" | "bao-cao" | "ban-ve" | "khoi-luong" | "chuyen-sau";
 export function theHopLe(t: string | undefined): The | null {
   if (!t) return "";
-  return (["anh", "bao-cao", "ban-ve", "khoi-luong"] as const).find((x) => x === t) ?? null;
+  return (["anh", "bao-cao", "ban-ve", "khoi-luong", "chuyen-sau"] as const).find((x) => x === t) ?? null;
 }
 
 /** "m3" → "m³", "m2" → "m²". */

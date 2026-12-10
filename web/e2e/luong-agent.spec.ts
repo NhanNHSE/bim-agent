@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
-// Màn 1 → 2 → 3 (kết quả: 3D, ảnh, báo cáo, tải về) → 4 (bản vẽ, khối lượng, sửa đơn giá) → sửa bằng lời, hoàn tác;
+// Màn 1 → 2 → 3 (kết quả: 3D, ảnh, báo cáo, tải về) → 4 (bản vẽ, khối lượng, sửa đơn giá) → sửa bằng lời, hoàn tác
+// → 5 (chuyên sâu: sửa thông số, kiểm tra nhanh, dựng lại, so sánh, quay lại, cài đặt);
 // và màn 1 → 6 (hỏi lại) → trả lời → 2,
 // trên máy chủ thật với model giả (e2e/kich-ban.json). Chụp màn hình để so bằng mắt với bản phác.
 
@@ -14,7 +15,7 @@ function batLoiConsole(page: Page): string[] {
 test("mô tả → agent làm từng bước, tự sửa lỗi → kết quả: 3D, báo cáo, bản vẽ, chi phí, sửa bằng lời, hoàn tác", async ({
   page,
 }) => {
-  test.setTimeout(240_000);
+  test.setTimeout(360_000);
   const loi = batLoiConsole(page);
   await page.goto("/");
   await page.getByRole("button", { name: /Biệt thự/ }).click();
@@ -51,6 +52,7 @@ test("mô tả → agent làm từng bước, tự sửa lỗi → kết quả: 
   await page.locator(".khung-ve canvas").click();
   const nho = page.getByRole("button", { name: /^Nhờ agent sửa/ });
   await expect(nho).toBeVisible();
+  await expect(page.getByRole("link", { name: "Sửa thông số" })).toHaveAttribute("href", /\/chuyen-sau\?chon=/);
   await page.screenshot({ path: "e2e/anh/man-3-ket-qua.png", fullPage: true });
   await nho.click();
   const o = page.getByLabel("Sửa bằng lời");
@@ -177,6 +179,78 @@ test("mô tả → agent làm từng bước, tự sửa lỗi → kết quả: 
   await expect(page.getByRole("heading", { name: "Đã quay lại bản trước" })).toBeVisible({ timeout: 60_000 });
   await expect(page.getByText(/· phiên bản 4$/)).toBeVisible();
   await expect(page.getByText(/Đã quay lại bản v002, lưu thành bản mới v004/)).toBeVisible();
+
+  // ── Màn 5: chế độ chuyên sâu ──
+  await page.getByRole("link", { name: /Chế độ chuyên sâu đang tắt/ }).click();
+  await expect(page).toHaveURL(/\/chuyen-sau$/);
+  const cay = page.getByRole("navigation", { name: "Cấu trúc bản thiết kế" });
+  await expect(cay.getByText("Bản thiết kế · phiên bản 4")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Dự án mới" })).toHaveCount(0);
+  await cay.getByRole("button", { name: "Mở Phòng khách" }).click();
+  await cay.getByRole("button", { name: /^Cửa đi D1/ }).click();
+  await expect(page).toHaveURL(/chon=D1$/);
+  await expect(page.getByRole("heading", { name: "Cửa đi D1" })).toBeVisible();
+  const rong = page.getByLabel("Rộng (m)");
+  await expect(rong).toHaveValue("1,6");
+  // gõ sai thì báo ngay ở ô, không gửi đi
+  await rong.fill("abc");
+  await rong.press("Enter");
+  await expect(page.getByText("Gõ một số, ví dụ 1,6")).toBeVisible();
+  await rong.press("Escape");
+  await expect(rong).toHaveValue("1,6");
+  // sửa một ô → bản nháp + kiểm tra nhanh; đầu trang báo có thay đổi chưa kiểm tra
+  await rong.fill("1,2");
+  await rong.press("Enter");
+  const nhap = page.getByRole("region", { name: "Thay đổi chưa dựng (1)" });
+  await expect(nhap.getByRole("listitem")).toHaveText(["Cửa đi D1: rộng 1,6 → 1,2 m"]);
+  await expect(page.getByText(/^Kiểm tra nhanh trên bản nháp/)).toBeVisible();
+  await expect(page.getByText("Phiên bản 4 · có thay đổi chưa kiểm tra")).toBeVisible();
+  await expect(page.getByText("Bản nháp · đang sửa")).toBeVisible();
+  await page.screenshot({ path: "e2e/anh/man-5-chuyen-sau.png", fullPage: true });
+  await page.getByRole("button", { name: "Xem dạng mã" }).click();
+  await expect(page.getByLabel("Dữ liệu của Cửa đi D1")).toContainText('"rong_m": 1.2');
+  await page.getByRole("button", { name: "Thông số" }).click();
+  await expect(rong).toHaveValue("1,2");
+
+  // kiểm tra đầy đủ và dựng lại → phiên bản mới do bạn sửa tay, bản nháp hết
+  await page.getByRole("button", { name: "Kiểm tra đầy đủ và dựng lại" }).click();
+  await expect(cay.getByText("Bản thiết kế · phiên bản 5")).toBeVisible({ timeout: 90_000 });
+  const lichSu = page.getByRole("region", { name: "Lịch sử phiên bản" });
+  const dangDung = lichSu.locator(".ds-phien-ban > li.dang-dung");
+  await expect(dangDung).toContainText("Phiên bản 5");
+  await expect(dangDung).toContainText("Bạn, sửa tay");
+  await expect(page.getByText("Thay đổi chưa dựng")).toHaveCount(0);
+  await expect(page.getByRole("banner").getByText(/· phiên bản 5$/)).toBeVisible();
+
+  // so sánh với bản trước rồi quay lại bản đó (lưu thành bản mới)
+  const v4 = lichSu.locator(".ds-phien-ban > li").filter({ hasText: "Phiên bản 4" });
+  await v4.getByRole("button", { name: "So sánh" }).click();
+  await expect(v4.getByText("Cửa đi D1: rộng 1,6 → 1,2 m")).toBeVisible();
+  await page.screenshot({ path: "e2e/anh/man-5-lich-su.png", fullPage: true });
+  await v4.getByRole("button", { name: "Quay lại bản này" }).click();
+  await expect(cay.getByText("Bản thiết kế · phiên bản 6")).toBeVisible({ timeout: 90_000 });
+  await expect(dangDung).toContainText("Quay lại bản v004");
+  await expect(rong).toHaveValue("1,6");
+
+  // cài đặt agent: kiểm giới hạn, lưu
+  const caiDat = page.getByRole("region", { name: "Cài đặt agent" });
+  await caiDat.getByRole("button", { name: "Sửa cài đặt" }).click();
+  const soVong = caiDat.getByLabel("Số vòng tự sửa tối đa");
+  await soVong.fill("40");
+  await caiDat.getByRole("button", { name: "Lưu" }).click();
+  await expect(caiDat.getByText("Số vòng là số nguyên từ 1 tới 15.")).toBeVisible();
+  await soVong.fill("6");
+  await caiDat.getByRole("button", { name: "Lưu" }).click();
+  await expect(caiDat.locator("dd").first()).toHaveText("6");
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(cay).toBeVisible();
+  await page.screenshot({ path: "e2e/anh/man-5-dien-thoai.png", fullPage: true });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  // tắt công tắc thì về màn kết quả
+  await page.getByRole("link", { name: /Chế độ chuyên sâu đang bật/ }).click();
+  await expect(page).toHaveURL(/\/du-an\/biet-thu-[^/]+$/);
+  await expect(page.getByRole("link", { name: "Dự án mới" })).toBeVisible();
   expect(loi).toEqual([]);
 });
 
