@@ -24,6 +24,10 @@ class Extrusion:
     style: str
     frame: Frame = field(default_factory=Frame)
     holes: list[list[P2]] = field(default_factory=list)
+    # tiết diện thép tiêu chuẩn, tâm ở gốc mặt phẳng profile; `profile` vẫn là đường bao của nó:
+    # ("I", (bề rộng cánh, chiều cao, bề dày bụng, bề dày cánh)) → IfcIShapeProfileDef;
+    # ("C", (chiều cao, bề rộng cánh, bề dày, mép gấp)) → IfcCShapeProfileDef
+    shape: tuple[str, tuple[float, ...]] | None = None
 
 
 @dataclass

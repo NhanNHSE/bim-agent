@@ -41,7 +41,13 @@
     "chan_tang": "da_xanh",
     "bo_mai": "bo_mai_nau",
     "co_diem": "go_lim",
-    "san_truoc": "gach_bat"
+    "san_truoc": "gach_bat",
+    "ton_mai": "ton_song_mai",
+    "ton_tuong": "ton_song_tuong",
+    "thep_ket_cau": "thep_ket_cau",
+    "xa_go": "xa_go_thep",
+    "cua_cuon": "cua_cuon_thep",
+    "cau_truc": "thep_son_vang"
   },
   "phao_chi": {
     "tang": [[0, -0.08], [0.03, -0.08], [0.03, 0.08], [0, 0.08]],

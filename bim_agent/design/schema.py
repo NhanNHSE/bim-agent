@@ -26,7 +26,7 @@ TEN_LOAI_CONG_TRINH: dict[str, str] = {
 NHAN_CHUA_KIEM = "Chưa kiểm quy chuẩn và kết cấu"  # nhãn gắn trên kết quả của loại khác nhà ở (thiết kế mục 1)
 LoaiPhong = Literal[
     "khach", "an", "bep", "ngu", "wc", "thang", "sanh", "hanh_lang", "tho", "giat", "sinh_hoat",
-    "lam_viec", "kho", "hoc", "can_ho", "thuong_mai", "thang_may", "de_xe", "van_phong", "ky_thuat", "khac",
+    "lam_viec", "kho", "hoc", "can_ho", "thuong_mai", "thang_may", "de_xe", "van_phong", "ky_thuat", "xuong", "khac",
 ]
 LanCan = Literal["con_tien", "song_thep", "tuong_lung", "kinh", "khong"]
 TEN_LAN_CAN: dict[str, str] = {"con_tien": "con tiện", "song_thep": "song thép", "tuong_lung": "tường lửng",
@@ -67,7 +67,8 @@ class KhuDat(_Model):
 class Tang(_Model):
     id: Id
     ten: str
-    cao_m: float = Field(ge=2.6, le=6.0, description="chiều cao tầng, từ mặt sàn tới mặt sàn tầng trên")
+    cao_m: float = Field(ge=2.6, le=12.0, description=(
+        "chiều cao tầng, từ mặt sàn tới mặt sàn tầng trên; quá 6 m chỉ cho nhà xưởng"))
     giong_tang: Id | None = Field(
         default=None,
         description="tầng điển hình: ghi id của tầng mẫu thì tầng này nhận lại y nguyên phòng, cửa, ban công, cột "
@@ -87,7 +88,13 @@ class Tang(_Model):
 
 
 class Khoi(_Model):
-    """Khối nhà: một hình chữ nhật kéo thẳng đứng từ tầng `tu_tang` tới hết tầng `den_tang`."""
+    """Khối nhà: một hình chữ nhật kéo thẳng đứng từ tầng `tu_tang` tới hết tầng `den_tang`.
+
+    Khối thông tầng (`thong_tang`, vd lòng nhà xưởng): một không gian cao suốt từ tu_tang tới hết den_tang, không sàn
+    và không dầm ở giữa; tường bao dựng liền một mạch. Phòng lát kín ở tầng tu_tang; các tầng trên của khối chỉ có
+    phòng ở chỗ có sàn lửng, tức chỗ có một khối thường (không thông tầng) chồng lên trong lòng nó (vd khối văn phòng
+    hai tầng trong góc xưởng).
+    """
 
     id: Id
     hcn: HCN
@@ -99,16 +106,23 @@ class Khoi(_Model):
                     "theo mọi đường lưới; khối chia đều sao cho nhịp không quá giá trị này. Bỏ trống: cột chỉ ở cạnh "
                     "khối, nhịp tối đa 4,5 m (nhà ở)",
     )
-    nhip_x_m: list[Annotated[float, Field(ge=1.0, le=12.0)]] | None = Field(
+    nhip_x_m: list[Annotated[float, Field(ge=1.0, le=36.0)]] | None = Field(
         default=None, min_length=1,
-        description="các nhịp cột theo trục x, từ cạnh trái sang (vd chùa 5 gian [3.3, 3.6, 3.9, 3.6, 3.3]); tổng bằng "
-                    "bề rộng khối. Khung đặt cột ở mọi giao điểm với nhip_y_m, dầm theo mọi đường. Không dùng cùng "
+        description="các nhịp cột theo trục x, từ cạnh trái sang (vd chùa 5 gian [3.3, 3.6, 3.9, 3.6, 3.3]; nhà xưởng "
+                    "hai nhịp 30 m [30, 30]); tổng bằng bề rộng khối. Khung đặt cột ở mọi giao điểm với nhip_y_m, dầm "
+                    "theo mọi đường. Nhịp quá 12 m chỉ dựng được với khung thép (gói cong_nghiep). Không dùng cùng "
                     "luoi_cot_m",
     )
-    nhip_y_m: list[Annotated[float, Field(ge=1.0, le=12.0)]] | None = Field(
+    nhip_y_m: list[Annotated[float, Field(ge=1.0, le=36.0)]] | None = Field(
         default=None, min_length=1,
-        description="các nhịp cột theo trục y, từ cạnh trước vào (vd hiên 2 m rồi lòng nhà [2.0, 3.2, 3.2, 2.0]); tổng "
-                    "bằng chiều sâu khối",
+        description="các nhịp cột theo trục y, từ cạnh trước vào (vd hiên 2 m rồi lòng nhà [2.0, 3.2, 3.2, 2.0]; nhà "
+                    "xưởng bước cột 8 m [8, 8, …]); tổng bằng chiều sâu khối",
+    )
+    thong_tang: bool = Field(
+        default=False,
+        description="khối thông tầng (lòng nhà xưởng, sảnh cao): một không gian cao suốt từ tu_tang tới hết den_tang, "
+                    "không sàn, không dầm ở giữa. Phòng lát kín ở tu_tang; ở các tầng trên chỉ đặt phòng trong khối "
+                    "thường chồng lên trong lòng nó (sàn lửng, vd văn phòng 2 tầng trong góc xưởng)",
     )
 
 
@@ -149,8 +163,9 @@ class Cua(_Model):
     cach_m: float | None = Field(
         default=None, description="từ đầu cạnh (x nhỏ hoặc y nhỏ) tới tâm cửa; bỏ trống là giữa cạnh"
     )
-    rong_m: float = Field(gt=0.3, le=6.0)
-    cao_m: float = Field(gt=0.3, le=5.0, description="tổng chiều cao, kể cả phần vòm")
+    rong_m: float = Field(gt=0.3, le=8.0, description="cửa cuốn tới 8 m, mẫu khác tới 6 m")
+    cao_m: float = Field(gt=0.3, le=7.0, description=(
+        "tổng chiều cao, kể cả phần vòm; cửa cuốn tới 7 m, mẫu khác tới 5 m"))
     be_cua_m: float | None = Field(
         default=None, ge=0, description="cao bệ; bỏ trống: cửa sổ 0,9 m (mặt kính 'mat_kinh' 0), cửa đi 0"
     )
@@ -198,17 +213,22 @@ class Mai(_Model):
     tầng — tầng mái dưới bao quanh, cổ diêm gỗ cao `co_diem_m` trên hình chữ nhật lùi vào `lui_m` từ mép tường,
     tầng mái trên phủ hình chữ nhật đó.
 
+    Mái tôn (`kieu = "ton"`, nhà xưởng): hai mái dốc thấp (3–15°, dốc 10 % ≈ 5,7°), nóc chạy dọc cạnh dài của `hcn`,
+    tam giác đầu hồi ốp tôn; tôn sóng trên xà gồ thép cách nhau `xa_go_m`, kèo thép chữ I trên mỗi hàng cột ngang.
+    `cua_troi`: mái trời nâng cao dọc nóc, hai bên là lá chớp thông gió, rộng `cua_troi_rong_m`.
+
     Mái bằng (`kieu = "bang"`): lớp chống thấm trên sàn mái và tường chắn mái (hay lan can kính) chạy theo mép ngoài;
     không chạy dọc chỗ tựa vào khối cao hơn (vd tum thang) hay giữa hai mái bằng liền nhau. `vuon`: thảm cỏ giữa mái,
     lối đi lát quanh mép và quanh khối đứng trên mái, bồn cây bụi dọc mép thảm cỏ.
     """
 
     id: Id
-    kieu: Literal["chop", "bang", "cong"] = "chop"
+    kieu: Literal["chop", "bang", "cong", "ton"] = "chop"
     hcn: HCN
     tren_tang: Id
-    doc_deg: float = Field(default=30.0, ge=15.0, le=50.0, description="độ dốc mái chóp")
-    vuon_m: float = Field(default=0.8, ge=0.0, le=2.0, description="độ vươn mái chóp, mái cong")
+    doc_deg: float = Field(default=30.0, ge=3.0, le=50.0, description=(
+        "độ dốc (độ): mái chóp, mái cong 15–50; mái tôn 3–15 (dốc 10 % ≈ 5,7°)"))
+    vuon_m: float = Field(default=0.8, ge=0.0, le=2.0, description="độ vươn mái chóp, mái cong, mái tôn")
     tuong_chan_m: float = Field(default=1.1, ge=0.0, le=1.5, description="mái bằng: cao tường chắn mái; 0 là không có")
     vuon: bool = Field(default=False, description="mái bằng: sân vườn trên mái (thảm cỏ, bồn cây, lối đi quanh mép)")
     lan_can: Literal["tuong", "kinh"] = Field(
@@ -218,6 +238,9 @@ class Mai(_Model):
                          description="mái chồng diêm: cổ diêm lùi vào từ mép tường bao nhiêu mét, mọi phía")
     co_diem_m: float = Field(default=1.0, ge=0.5, le=2.5, description=(
         "mái chồng diêm: chiều cao cổ diêm lộ ra, từ đỉnh tầng mái dưới tới mép tầng mái trên"))
+    cua_troi: bool = Field(default=False, description="mái tôn: cửa trời (mái trời nâng cao, lá chớp) dọc nóc")
+    cua_troi_rong_m: float = Field(default=3.0, ge=1.5, le=6.0, description="mái tôn: bề rộng cửa trời")
+    xa_go_m: float = Field(default=1.5, ge=1.0, le=2.0, description="mái tôn: khoảng cách xà gồ theo mặt dốc")
 
 
 class Bac(_Model):
@@ -264,6 +287,19 @@ class Lam(_Model):
     sau_m: float = Field(default=0.35, ge=0.1, le=0.8, description="bề sâu lam, nhô ra khỏi mặt nhà")
 
 
+class CauTruc(_Model):
+    """Cầu trục chạy dọc một nhịp của khối nhà xưởng: hai dầm ray thép chữ I trên vai cột dọc hai hàng cột của nhịp,
+    cầu trục dầm hộp có palăng đặt giữa xưởng."""
+
+    id: Id
+    khoi: Id
+    nhip: int = Field(default=1, ge=1, description=(
+        "số thứ tự nhịp theo cạnh ngắn của khối, đếm từ 1 ở cạnh trái (khối dài theo y) hoặc cạnh trước (khối dài "
+        "theo x)"))
+    tai_trong_t: float = Field(default=5.0, ge=1.0, le=50.0, description="sức nâng (tấn)")
+    cao_ray_m: float = Field(default=7.0, ge=3.0, le=15.0, description="cao độ mặt ray so với ±0.00")
+
+
 class PhongCach(_Model):
     goi: str = Field(default="tan_co_dien", description="gói phong cách trong bim_agent/library/styles")
     vat_lieu: dict[str, str] = Field(
@@ -294,6 +330,7 @@ class BanThietKe(_Model):
     doc_xe: list[DocXe] = Field(default_factory=list)
     vach_kinh: list[VachKinh] = Field(default_factory=list)
     lam: list[Lam] = Field(default_factory=list)
+    cau_truc: list[CauTruc] = Field(default_factory=list)
     gia_dinh: list[str] = Field(default_factory=list, description="những điều tự quyết vì mô tả không nói tới")
 
     def storey_index(self, tang_id: str) -> int:

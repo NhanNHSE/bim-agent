@@ -72,7 +72,53 @@ def build_material(name: str, spec: dict) -> bpy.types.Material:
     tex = TEX_DIR / spec["van"] if TEX_DIR and spec.get("van") else None
     if tex is not None and (tex / "Color.jpg").exists():
         textured(nt, bsdf, tex, spec, rgb)
+    elif spec.get("song_m"):
+        corrugate(nt, bsdf, float(spec["song_m"]))
     return m
+
+
+def corrugate(nt, bsdf, pitch: float) -> None:
+    """Tôn sóng không cần ảnh: gồ ghề hình sin theo phương ngang trên mặt tấm (trục cắt giữa mặt tấm và mặt phẳng
+    ngang). Mái dốc: sóng chạy xuôi dốc; tường đứng: sóng chạy dọc chiều cao."""
+    N = nt.nodes
+    L = nt.links
+    geo = N.new("ShaderNodeNewGeometry")
+    flat = N.new("ShaderNodeVectorMath")
+    flat.operation = "MULTIPLY"
+    flat.inputs[1].default_value = (1.0, 1.0, 0.0)
+    L.new(geo.outputs["Normal"], flat.inputs[0])
+    d = N.new("ShaderNodeVectorMath")
+    d.operation = "NORMALIZE"
+    L.new(flat.outputs[0], d.inputs[0])
+    side = N.new("ShaderNodeVectorMath")
+    side.operation = "CROSS_PRODUCT"
+    L.new(d.outputs[0], side.inputs[0])
+    side.inputs[1].default_value = (0.0, 0.0, 1.0)
+    u = N.new("ShaderNodeVectorMath")
+    u.operation = "DOT_PRODUCT"
+    L.new(geo.outputs["Position"], u.inputs[0])
+    L.new(side.outputs[0], u.inputs[1])
+    k = N.new("ShaderNodeMath")
+    k.operation = "MULTIPLY"
+    L.new(u.outputs["Value"], k.inputs[0])
+    k.inputs[1].default_value = 2 * math.pi / pitch
+    sine = N.new("ShaderNodeMath")
+    sine.operation = "SINE"
+    L.new(k.outputs[0], sine.inputs[0])
+    sharp = N.new("ShaderNodeMath")  # sóng vuông vức hơn hình sin: nhân rồi kẹp
+    sharp.operation = "MULTIPLY"
+    sharp.use_clamp = False
+    L.new(sine.outputs[0], sharp.inputs[0])
+    sharp.inputs[1].default_value = 2.0
+    clamp = N.new("ShaderNodeClamp")
+    clamp.inputs["Min"].default_value = -1.0
+    clamp.inputs["Max"].default_value = 1.0
+    L.new(sharp.outputs[0], clamp.inputs["Value"])
+    bump = N.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value = 0.6
+    bump.inputs["Distance"].default_value = 0.015
+    L.new(clamp.outputs[0], bump.inputs["Height"])
+    L.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
 
 
 def textured(nt, bsdf, tex: Path, spec: dict, rgb) -> None:
@@ -380,6 +426,62 @@ def camera_view(name: str, pts: np.ndarray, lo: Vector, hi: Vector, ground_z: fl
     return cam
 
 
+def biggest_space(path: str) -> tuple[Vector, Vector] | None:
+    """Khung bao của không gian (IfcSpace) có thể tích lớn nhất: lòng xưởng, sảnh lớn."""
+    f = ifcopenshell.open(path)
+    s = ifcopenshell.geom.settings()
+    s.set("use-world-coords", True)
+    best = None
+    for sp in f.by_type("IfcSpace"):
+        try:
+            v = np.array(ifcopenshell.geom.create_shape(s, sp).geometry.verts).reshape(-1, 3)
+        except Exception:  # không gian không có hình học
+            continue
+        lo, hi = v.min(axis=0), v.max(axis=0)
+        vol = float(np.prod(hi - lo))
+        if best is None or vol > best[0]:
+            best = (vol, Vector(lo.tolist()), Vector(hi.tolist()))
+    return (best[1], best[2]) if best else None
+
+
+def inside_view(box: tuple[Vector, Vector]) -> tuple[bpy.types.Object, list[bpy.types.Object]]:
+    """Người đứng ở một đầu không gian lớn nhất, nhìn dọc theo chiều dài; khung hình dịch lên để thấy khung mái.
+
+    Thêm đèn vùng sát mái (như đèn nhà xưởng) vì nắng không lọt vào trong; trả về cả đèn để gỡ sau khi chụp.
+    """
+    lo, hi = box
+    size = hi - lo
+    along_x = size.x >= size.y
+    length, width = (size.x, size.y) if along_x else (size.y, size.x)
+
+    def world(s: float, t: float, z: float) -> Vector:
+        return Vector((lo.x + s, lo.y + t, z)) if along_x else Vector((lo.x + t, lo.y + s, z))
+
+    eye = world(0.04 * length, 0.3 * width, lo.z + 1.6)
+    target = world(length, 0.55 * width, eye.z)  # máy để thẳng (cột không chụm), dịch ống kính lên để thấy khung mái
+    cam = bpy.data.objects.new("cam_ben_trong", bpy.data.cameras.new("cam_ben_trong"))
+    bpy.context.scene.collection.objects.link(cam)
+    cam.data.lens = float(ARGS.get("lens_in", 16))
+    cam.data.clip_start, cam.data.clip_end = 0.1, 5000
+    cam.location = eye
+    cam.rotation_euler = (target - eye).to_track_quat("-Z", "Y").to_euler()
+    cam.data.shift_y = float(ARGS.get("shift_in", 0.17))
+    lights = []
+    n = max(1, round(length / 12))
+    for k in range(n):  # một dãy đèn vùng dưới mái, mỗi đèn phủ một đoạn dài
+        lamp = bpy.data.lights.new(f"den_{k}", "AREA")
+        lamp.shape = "RECTANGLE"
+        sx, sy = (length / n, width) if along_x else (width, length / n)
+        lamp.size, lamp.size_y = sx * 0.9, sy * 0.9
+        lamp.energy = float(ARGS.get("in_power", 4.0)) * sx * sy
+        lamp.use_shadow = False  # đèn lớn đổ bóng bị loang thành mảng trên cột thép; bóng đã có nắng và AO lo
+        ob = bpy.data.objects.new(f"den_{k}", lamp)
+        ob.location = world((k + 0.5) * length / n, width / 2, hi.z - 0.3)
+        bpy.context.scene.collection.objects.link(ob)
+        lights.append(ob)
+    return cam, lights
+
+
 def setup_render() -> None:
     scn = bpy.context.scene
     scn.render.engine = "BLENDER_EEVEE"
@@ -420,11 +522,18 @@ def main() -> None:
     out = Path(ARGS["out_dir"])
     out.mkdir(parents=True, exist_ok=True)
     for view in ARGS["views"]:
-        cam = camera_view(view, pts, lo, hi, ground_z)
+        lights: list[bpy.types.Object] = []
+        box = biggest_space(ARGS["ifc"]) if view == "ben_trong" else None
+        if box:
+            cam, lights = inside_view(box)
+        else:
+            cam = camera_view(view, pts, lo, hi, ground_z)
         bpy.context.scene.camera = cam
         path = out / f"{view}.png"
         bpy.context.scene.render.filepath = str(path)
         bpy.ops.render.render(write_still=True)
+        for ob in lights:
+            bpy.data.objects.remove(ob)
         log(f"ảnh {path}")
     if ARGS.get("gltf"):
         bpy.ops.object.select_all(action="DESELECT")

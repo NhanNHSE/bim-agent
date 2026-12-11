@@ -63,9 +63,16 @@ def bill(asm: Assembly, measured: dict[str, Measured], coef: dict | None = None)
         p = els[m.tag].props if m.tag in els else {}
         return bool(p.get("go") or p.get("chan_tang"))
 
+    def metal(m: Measured) -> bool:  # khung thép (gói công nghiệp): tính theo tấn, không vào bê tông, cốp pha
+        return m.tag in els and bool(els[m.tag].props.get("thep"))
+
     ties = of("IfcBeam", lambda m: structural(m) and els[m.tag].props.get("loai") == "giang")
-    beams = of("IfcBeam", lambda m: structural(m) and els[m.tag].props.get("loai") != "giang" and not timber(m))
-    columns = of("IfcColumn", lambda m: structural(m) and not timber(m))
+    beams = of("IfcBeam", lambda m: structural(m) and els[m.tag].props.get("loai") != "giang" and not timber(m)
+               and not metal(m))
+    columns = of("IfcColumn", lambda m: structural(m) and not timber(m) and not metal(m))
+    purlin_kinds = ("xa_go", "xa_go_tuong")
+    frame_steel = [m for m in measured.values() if metal(m) and els[m.tag].props.get("loai") not in purlin_kinds]
+    purlins = [m for m in measured.values() if metal(m) and els[m.tag].props.get("loai") in purlin_kinds]
     wood_beams = of("IfcBeam", lambda m: structural(m) and timber(m))
     wood_columns = [e for e in model.by_class("IfcColumn") if e.props.get("chan_tang")]
     base_ham = of("IfcSlab", lambda m: m.predefined == "BASESLAB" and els[m.tag].storey in ham)
@@ -137,6 +144,11 @@ def bill(asm: Assembly, measured: dict[str, Measured], coef: dict | None = None)
         f"{len(wood_columns)} cột, π/4 × đường kính chân cột² × cao cột (gỗ tròn mua theo đường kính lớn)")
     add("GO_XA", 1, "Xà, câu đầu gỗ lim, gia công mộng, lắp dựng", "m3", _vol(wood_beams), "đo thể tích trên IFC")
     add("CHAN_TANG", 1, "Chân tảng đá xanh kê chân cột", "cái", len(wood_columns), "mỗi cột gỗ một chân tảng")
+    rho = 7.85
+    add("THEP_KET_CAU", 1, "Kết cấu thép tiền chế (cột, kèo, dầm chữ I, dầm ray, vai cột), gia công, sơn, lắp dựng",
+        "tấn", _vol(frame_steel) * rho, f"thể tích thép đo trên IFC × {rho} tấn/m³ ({len(frame_steel)} cấu kiện)")
+    add("XA_GO", 1, "Xà gồ thép mạ kẽm chữ C (mái, tường), lắp dựng", "tấn", _vol(purlins) * rho,
+        f"thể tích đo trên IFC × {rho} tấn/m³ ({len(purlins)} thanh)")
     overlap = overlap_all
     t_ext, t_int = asm.st.t_ext, asm.st.t_int
     add("XAY_NGOAI", 1, f"Xây tường gạch dày {round(t_ext * 1000)} mm", "m3",
@@ -155,18 +167,22 @@ def bill(asm: Assembly, measured: dict[str, Measured], coef: dict | None = None)
     in_face = sum(m.face_in for m in walls_ext + walls_int + walls_ham)
     rooms_clear = {p.id: _area(asm.clear_rect(p)) for p in bt.phong}
     upper_balconies = sum(b.hcn.area for b in bt.ban_cong if bt.storey_index(b.tang) > g and b.co_san)
-    ceiling = sum(rooms_clear.values()) + upper_balconies
+    ceiling = sum(a for pid, a in rooms_clear.items() if asm.has_ceiling(pid)) + upper_balconies
     add("TRAT_NGOAI", 2, "Trát tường ngoài", "m2", out_face, "mặt ngoài tường bao, đo trên IFC, đã trừ lỗ cửa")
     add("TRAT_TRONG", 2, "Trát tường trong", "m2", in_face,
         "mặt trong tường bao và hai mặt tường ngăn, đo trên IFC, đã trừ lỗ cửa")
-    add("TRAT_TRAN", 2, "Trát trần", "m2", ceiling, "diện tích lọt lòng các phòng + mặt dưới ban công tầng trên")
+    add("TRAT_TRAN", 2, "Trát trần", "m2", ceiling,
+        "diện tích lọt lòng các phòng có sàn bê tông phía trên + mặt dưới ban công tầng trên")
     add("SON_NGOAI", 2, "Sơn tường ngoài (1 lót, 2 phủ)", "m2", out_face, "bằng diện tích trát ngoài")
     add("SON_TRONG", 2, "Sơn tường trong và trần (1 lót, 2 phủ)", "m2", in_face + ceiling,
         "trát trong + trát trần")
-    no_tiles = ("thang", "thang_may", "de_xe")
-    floor = sum(a for pid, a in rooms_clear.items() if next(p for p in bt.phong if p.id == pid).loai not in no_tiles)
+    no_tiles = ("thang", "thang_may", "de_xe", "xuong")
+    kind = {p.id: p.loai for p in bt.phong}
+    floor = sum(a for pid, a in rooms_clear.items() if kind[pid] not in no_tiles)
     add("LAT_NEN", 2, "Lát nền gạch trong nhà", "m2", floor,
-        "diện tích lọt lòng các phòng, trừ ô cầu thang, giếng thang máy, hầm để xe")
+        "diện tích lọt lòng các phòng, trừ ô cầu thang, giếng thang máy, hầm để xe, xưởng")
+    add("NEN_XUONG", 2, "Nền xưởng bê tông mài, rắc tăng cứng bề mặt", "m2",
+        sum(a for pid, a in rooms_clear.items() if kind[pid] == "xuong"), "diện tích lọt lòng các phòng xưởng")
     add("LAT_NGOAI", 2, "Lát gạch ngoài trời (sảnh, ban công, sân thượng)", "m2",
         sum(b.hcn.area for b in bt.ban_cong), "diện tích mặt bằng ban công, sảnh, sân thượng")
     stair_finish = 0.0
@@ -182,7 +198,9 @@ def bill(asm: Assembly, measured: dict[str, Measured], coef: dict | None = None)
     # ───── mái
     tile_style = asm.m("mai")
     curved_roofs = [m for m in roofs if els[m.tag].props.get("kieu") == "cong"]
-    roof_area = sum(m.up_by_style.get(tile_style, 0.0) for m in roofs if m not in curved_roofs)
+    metal_roofs = [els[m.tag] for m in roofs if els[m.tag].predefined == "GABLE_ROOF"]
+    roof_area = sum(m.up_by_style.get(tile_style, 0.0) for m in roofs
+                    if m not in curved_roofs and els[m.tag].predefined != "GABLE_ROOF")
     if tile_style.startswith("ton_"):
         add("LOP_TON", 3, "Lợp tôn giả ngói trên xà gồ thép", "m2", roof_area, "mặt tôn thật theo độ dốc, đo trên IFC")
     else:
@@ -197,6 +215,17 @@ def bill(asm: Assembly, measured: dict[str, Measured], coef: dict | None = None)
         sum(int(e.props["so_dau_dao"]) for e in curved), "đếm các góc mái cong vút")
     add("CO_DIEM", 3, "Cổ diêm gỗ giữa hai tầng mái chồng diêm (ván, song, cột trốn)", "m2",
         sum(float(e.props.get("dien_tich_co_diem_m2", 0)) for e in curved), "chu vi cổ diêm × chiều cao lộ ra")
+
+    add("LOP_TON_SONG", 3, "Lợp tôn sóng mạ màu dày 0,45 mm trên xà gồ (mái tôn nhà xưởng, kể cả mái cửa trời)",
+        "m2", sum(float(e.props["dien_tich_m2"]) for e in metal_roofs), "mặt tôn theo độ dốc, tính từ hình học mái")
+    add("CUA_TROI", 3, "Cửa trời dọc nóc: khung, lá chớp tôn, tôn úp nóc", "m",
+        sum(float(e.props.get("cua_troi_dai_m", 0)) for e in metal_roofs), "chiều dài cửa trời dọc nóc")
+    cut = sum((min(z1, cl.z1) - max(z0, cl.z0)) * (x1 - x0) for cl in asm.clads for x0, x1, z0, z1 in cl.opens
+              if min(z1, cl.z1) > max(z0, cl.z0))
+    gables = [e for e in model.by_class("IfcCovering") if e.predefined == "CLADDING" and e.name == "Tôn ốp đầu hồi"]
+    add("OP_TON_TUONG", 3, "Ốp tôn sóng tường bao, đầu hồi trên xà gồ tường", "m2",
+        sum(float(e.props["dien_tich_m2"]) for e in model.by_class("IfcCovering") if e.predefined == "CLADDING") - cut,
+        f"dài × cao các tấm ốp, cộng {len(gables)} tam giác đầu hồi, trừ lỗ cửa")
 
     flat = asm.m("mai_bang")
     add("MAI_BANG", 3, "Chống thấm, láng vữa tạo dốc mái bằng", "m2",
@@ -217,11 +246,13 @@ def bill(asm: Assembly, measured: dict[str, Measured], coef: dict | None = None)
         return DOOR_TEMPLATES[str(e.props["mau"])][0]
 
     wood, n_wood = opening_area(lambda e: e.ifc_class == "IfcDoor" and door_kind(e) == "go")
+    roll, n_roll = opening_area(lambda e: e.ifc_class == "IfcDoor" and door_kind(e) == "cuon")
     glass, n_glass = opening_area(lambda e: e.ifc_class == "IfcDoor" and door_kind(e) == "kinh")
     win, n_win = opening_area(lambda e: e.ifc_class == "IfcWindow")
     add("CUA_DI_GO", 4, "Cửa đi gỗ", "m2", wood, f"{n_wood} bộ, rộng × cao (phần vòm tính đủ hình chữ nhật)")
     add("CUA_DI_KINH", 4, "Cửa đi khung nhôm kính", "m2", glass, f"{n_glass} bộ, rộng × cao")
     add("CUA_SO", 4, "Cửa sổ khung nhôm kính", "m2", win, f"{n_win} bộ, rộng × cao")
+    add("CUA_CUON", 4, "Cửa cuốn thép khổ lớn, mô tơ điện", "m2", roll, f"{n_roll} bộ, rộng × cao")
     cws = model.by_class("IfcCurtainWall")
     add("VACH_KINH", 4, "Vách kính treo khung nhôm, kính hộp, kính mờ che đầu sàn", "m2",
         sum(float(e.props["dien_tich_m2"]) for e in cws),
@@ -248,8 +279,12 @@ def bill(asm: Assembly, measured: dict[str, Measured], coef: dict | None = None)
         "đếm theo bản thiết kế")
     add("COT_VUONG", 4, "Cột vuông trang trí (đế, thân, mũ cột)", "cái", sum(c.mau == "vuong" for c in bt.cot),
         "đếm theo bản thiết kế")
+    transport = model.by_class("IfcTransportElement")
     add("THANG_MAY", 4, "Thang máy chở người, lắp đặt trọn bộ (cabin, cửa tầng, máy kéo)", "cái",
-        len(model.by_class("IfcTransportElement")), "mỗi giếng thang một bộ")
+        sum(e.predefined != "CRANEWAY" for e in transport), "mỗi giếng thang một bộ")
+    cranes = [e for e in transport if e.predefined == "CRANEWAY"]
+    add("CAU_TRUC", 4, "Cầu trục dầm đơn chạy trên ray, palăng điện, lắp đặt (tính theo sức nâng)", "tấn",
+        sum(float(e.props["tai_trong_t"]) for e in cranes), f"{len(cranes)} bộ; dầm ray tính trong kết cấu thép")
 
     # ───── phần mô hình không vẽ: ước theo diện tích sàn và số phòng vệ sinh
     gfa = sum(floor_area(bt, t.id) for t in bt.tang)

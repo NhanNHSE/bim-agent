@@ -22,6 +22,7 @@ class MaterialDef:
     nhuom: float = 0.0  # 1 = nhân màu `mau` vào ảnh vân (vữa trắng → sơn màu); 0 = giữ màu ảnh
     anh_xa: str = "hop"  # cách trải ảnh: 'hop' (chiếu hộp) hoặc 'mai' (dọc theo dốc mái)
     loi: float = 0.0  # độ nổi khối của vân (bump)
+    song_m: float = 0.0  # tôn sóng: bước sóng (m), vẽ gồ ghề thủ tục trong Blender, không cần ảnh vân
 
 
 @dataclass(frozen=True)
@@ -35,8 +36,10 @@ class Style:
     railing_h: float
     roles: dict[str, str]  # vai trò → khoá vật liệu
     profiles: dict[str, list[tuple[float, float]]]
-    frame: str = "btct"  # khung tự sinh: "btct" (bê tông cốt thép) hoặc "go" (cột gỗ tròn kê chân tảng, xà gỗ)
+    frame: str = "btct"  # khung tự sinh: "btct" (bê tông cốt thép), "go" (cột gỗ tròn kê chân tảng, xà gỗ) hoặc
+    # "thep" (khung thép tiết diện chữ I, nhà xưởng)
     wood_d: float = 0.32  # đường kính cột gỗ của khung gỗ
+    brick_h: float = 0.0  # khung thép: tường bao xây gạch tới cao độ này trên sàn tầng 1, phía trên ốp tôn
 
     def mat(self, role: str) -> str:
         return self.roles[role]
@@ -73,6 +76,7 @@ def load_style(key: str, overrides: dict[str, str] | None = None) -> Style:
         profiles={k: [tuple(p) for p in v] for k, v in d["phao_chi"].items()},
         frame=d.get("khung", "btct"),
         wood_d=d.get("cot_go_m", 0.32),
+        brick_h=d.get("tuong_gach_m", 0.0),
     )
 
 

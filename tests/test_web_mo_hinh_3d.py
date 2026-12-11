@@ -91,3 +91,19 @@ def test_exposed_frame_shows_like_in_the_render(tmp_path):
     roof = next(n["extras"] for n in gltf["nodes"] if n["name"] == "MAI-GAC")
     assert ["Số đầu đao", "8"] in roof["thong_so"] and ["Cổ diêm cao", "1,4 m"] in roof["thong_so"]
     assert not [n for n in gltf["nodes"] if n["extras"]["loai"] == "Móng"]
+
+
+def test_factory_steel_frame_roof_and_crane_read_plainly(tmp_path):
+    """Nhà xưởng (đợt 5 bước 5): khung thép, xà gồ, cầu trục lộ ra trong lòng xưởng nên phải hiện trên trình xem 3D,
+    kèm tiết diện, cao độ nóc, cửa trời, sức nâng viết kiểu Việt."""
+    ifc = write(assemble(load(ROOT / "designs" / "nha-xuong-mau.json")), tmp_path / "v001.ifc")
+    gltf, _ = read_glb(tao_glb(ifc, tmp_path / "mo-hinh.glb"))
+    by_id = {n["name"]: n["extras"] for n in gltf["nodes"]}
+    cols = [e for e in by_id.values() if e["loai"] == "Cột"]
+    assert len(cols) >= 48 and all(dict(c["thong_so"])["Tiết diện"].startswith("I") for c in cols)
+    assert any(k.startswith("M-XA-XG") for k in by_id) and any(k.startswith("M-XA-KEO") for k in by_id)
+    roof = dict(by_id["M-XA"]["thong_so"])
+    assert roof["Độ dốc theo %"] == "10 %" and roof["Cửa trời rộng"] == "3 m" and "Cao độ nóc" in roof
+    crane = by_id["CT1"]
+    assert crane["loai"] == "Cầu trục" and ["Sức nâng", "5 tấn"] in crane["thong_so"]
+    assert ["Cao độ mặt ray", "6,5 m"] in crane["thong_so"] and ["Chạy ở nhịp số", "2"] in crane["thong_so"]

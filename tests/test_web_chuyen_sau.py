@@ -32,12 +32,12 @@ def test_field_table_covers_every_schema_field_with_limits_from_the_schema():
         keys = {f["khoa"].split(".")[0] for f in k["muc"][muc]["truong"]} | set(cs.AN.get(muc, ()))
         assert keys == set(model.model_fields), muc  # trường mới trong schema phải có nhãn hoặc được ẩn có chủ ý
     cua = {f["khoa"]: f for f in k["muc"]["cua"]["truong"]}
-    assert cua["rong_m"]["lon_hon"] == 0.3 and cua["rong_m"]["toi_da"] == 6.0 and cua["rong_m"]["don_vi"] == "m"
+    assert cua["rong_m"]["lon_hon"] == 0.3 and cua["rong_m"]["toi_da"] == 8.0 and cua["rong_m"]["don_vi"] == "m"
     assert cua["cach_m"]["trong"] == "giữa cạnh"  # để trống = về mặc định
     assert dict(cua["canh"]["lua_chon"])["truoc"] == "Phía trước (giáp đường)"
     assert {m for m, _ in cua["mau"]["lua_chon_theo"]["cua_so"]} == {"vom", "vom_thap", "chu_nhat", "mat_kinh"}
     assert {m for m, _ in cua["mau"]["lua_chon_theo"]["cua_di"]} == {"vom_go", "go", "kinh", "vom_kinh", "thang_may",
-                                                                     "buc_ban"}
+                                                                     "buc_ban", "cuon"}
     phong = {f["khoa"]: f for f in k["muc"]["phong"]["truong"]}
     assert dict(phong["loai"]["lua_chon"])["ngu"] == "Phòng ngủ" and phong["hcn.rong"]["lon_hon"] == 0
     assert phong["mo_thong"]["kieu"] == "nhieu" and phong["mo_thong"]["tham_chieu"] == "phong_cung_tang"

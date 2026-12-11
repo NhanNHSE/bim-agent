@@ -11,8 +11,8 @@ from pathlib import Path
 from pydantic import ValidationError
 
 from bim_agent.design.findings import Finding
-from bim_agent.design.schema import HCN, BanThietKe, DocXe, Khoi, Lam, VachKinh
-from bim_agent.geometry.plan import Grid, label_cells, rect_contains, rects_overlap, union_cells
+from bim_agent.design.schema import HCN, BanThietKe, CauTruc, Cua, DocXe, Khoi, Lam, Phong, VachKinh
+from bim_agent.geometry.plan import Grid, Rect, label_cells, rect_contains, rects_overlap, union_cells
 from bim_agent.library.components import DOOR_TEMPLATES, WINDOW_TEMPLATES
 from bim_agent.library.styles import load_materials, load_style
 
@@ -71,7 +71,8 @@ def _consistency(bt: BanThietKe) -> list[Finding]:
 
     # id không trùng trong toàn bản thiết kế
     seen: dict[str, str] = {}
-    for coll in ("tang", "khoi", "phong", "cua", "cot", "ban_cong", "mai", "bac", "doc_xe", "vach_kinh", "lam"):
+    for coll in ("tang", "khoi", "phong", "cua", "cot", "ban_cong", "mai", "bac", "doc_xe", "vach_kinh", "lam",
+                 "cau_truc"):
         for item in getattr(bt, coll):
             if item.id in seen:
                 err("id_trung", f"id '{item.id}' dùng hai lần ({seen[item.id]} và {coll})", item.id)
@@ -86,6 +87,9 @@ def _consistency(bt: BanThietKe) -> list[Finding]:
             *[t.id for t in bt.tang[bt.ground_index:] if t.ham])
     mats = load_materials()
     for t in bt.tang:
+        if t.cao_m > MAX_STOREY_H + 1e-9 and bt.loai_cong_trinh != "nha_xuong":
+            err("tang_cao", f"tầng {t.id} cao {_vn(t.cao_m)} m; tầng cao quá {_vn(MAX_STOREY_H)} m chỉ cho nhà xưởng "
+                "(loai_cong_trinh = nha_xuong)", t.id)
         if t.vat_lieu_tuong is not None and t.vat_lieu_tuong not in mats:
             err("vat_lieu", f"tầng {t.id}: vat_lieu_tuong '{t.vat_lieu_tuong}' không có; các vật liệu: "
                 f"{', '.join(mats)}", t.id)
@@ -95,6 +99,12 @@ def _consistency(bt: BanThietKe) -> list[Finding]:
             err("tham_chieu", f"{owner} trỏ tới tầng '{ref}' không có", owner)
             return False
         return True
+
+    try:
+        style = load_style(bt.phong_cach.goi, bt.phong_cach.vat_lieu)
+    except KeyError as e:
+        err("phong_cach", e.args[0])
+        style = None
 
     site = (0.0, 0.0, bt.khu_dat.rong_m, bt.khu_dat.dai_m)
     for k in bt.khoi:
@@ -109,6 +119,9 @@ def _consistency(bt: BanThietKe) -> list[Finding]:
             if spans and abs(sum(spans) - size) > 0.02:
                 err("nhip_khoi", f"khối {k.id}: tổng {name} là {sum(spans):.2f} m, phải bằng "
                     f"{'bề rộng' if name == 'nhip_x_m' else 'chiều sâu'} khối {size:.2f} m", k.id)
+            if spans and max(spans) > MAX_CONCRETE_SPAN + 1e-9 and style is not None and style.frame != "thep":
+                err("nhip_lon", f"khối {k.id}: nhịp {_vn(max(spans))} m; nhịp quá {_vn(MAX_CONCRETE_SPAN)} m chỉ dựng "
+                    "được với khung thép (phong_cach.goi = cong_nghiep)", k.id)
     for coll in ("ban_cong", "bac", "doc_xe"):
         for item in getattr(bt, coll):
             if not rect_contains(site, rect(item.hcn)):
@@ -124,17 +137,22 @@ def _consistency(bt: BanThietKe) -> list[Finding]:
         if m.kieu != "bang" and (m.vuon or m.lan_can == "kinh"):
             err("mai_chop_khong_vuon", f"mái {m.id} là mái dốc: vườn trên mái và lan can kính chỉ có ở mái bằng "
                 "(kieu = bang)", m.id)
+        if m.kieu == "ton" and not ROOF_SLOPE_TON[0] <= m.doc_deg <= ROOF_SLOPE_TON[1]:
+            err("mai_doc", f"mái {m.id}: mái tôn dốc {ROOF_SLOPE_TON[0]:g}–{ROOF_SLOPE_TON[1]:g}° (dốc 10 % ≈ 5,7°), "
+                f"đang là {_vn(m.doc_deg)}°", m.id)
+        elif m.kieu in ("chop", "cong") and m.doc_deg < ROOF_SLOPE_TILE - 1e-9:
+            err("mai_doc", f"mái {m.id}: mái chóp, mái cong dốc ít nhất {ROOF_SLOPE_TILE:g}°, đang là "
+                f"{_vn(m.doc_deg)}°; mái dốc thấp thì dùng mái tôn (kieu = ton)", m.id)
+        if m.cua_troi and m.kieu != "ton":
+            err("cua_troi", f"mái {m.id}: cửa trời chỉ có ở mái tôn (kieu = ton)", m.id)
+        elif m.cua_troi and m.cua_troi_rong_m > min(m.hcn.rong, m.hcn.sau) / 3 + 1e-9:
+            err("cua_troi", f"mái {m.id}: cửa trời rộng {_vn(m.cua_troi_rong_m)} m, quá một phần ba cạnh ngắn của "
+                f"mái ({_vn(min(m.hcn.rong, m.hcn.sau))} m)", m.id)
         if m.chong_diem and m.kieu != "cong":
             err("chong_diem", f"mái {m.id}: mái chồng diêm chỉ có ở mái cong (kieu = cong)", m.id)
         elif m.chong_diem and min(m.hcn.rong, m.hcn.sau) - 2 * m.lui_m < 2.0:
             err("chong_diem", f"mái {m.id}: cổ diêm lùi {m.lui_m:.1f} m mỗi phía thì tầng mái trên chỉ còn "
                 f"{min(m.hcn.rong, m.hcn.sau) - 2 * m.lui_m:.1f} m; cần ít nhất 2 m (giảm lui_m)", m.id)
-
-    try:
-        style = load_style(bt.phong_cach.goi, bt.phong_cach.vat_lieu)
-    except KeyError as e:
-        err("phong_cach", e.args[0])
-        style = None
 
     # phòng: thuộc tầng có thật, nằm trong khối của tầng, không chồng nhau, lát kín mặt bằng
     for p in bt.phong:
@@ -151,14 +169,22 @@ def _consistency(bt: BanThietKe) -> list[Finding]:
             if rs:
                 err("phong_khong_khoi", f"tầng {s} có phòng nhưng không có khối nhà nào", s)
             continue
+        halls, decks = hall_voids(bt, s)
         if not rs:
-            warn("tang_trong", f"tầng {s} chưa có phòng nào", s)
+            if not _covers(halls, fp):
+                warn("tang_trong", f"tầng {s} chưa có phòng nào", s)
             continue
         lab, problems = label_cells(fp, rs)
         for msg in problems:
             err("phong_sai_cho", f"tầng {s}: {msg}", s)
-        grid = Grid([*fp, *(r for _, r in rs)])
-        empty = sum(grid.cell_area(c) for c in union_cells(grid, fp) if c not in lab.label)
+        grid = Grid([*fp, *(r for _, r in rs), *halls, *decks])
+        void = set(union_cells(grid, halls)) - set(union_cells(grid, decks)) if halls else set()
+        for pid, r in rs:
+            if any(c in void for c in union_cells(grid, [r])):
+                err("phong_tren_khoang_thong", f"phòng {pid} ở tầng {s} nằm trong lòng khối thông tầng, chỗ không "
+                    "có sàn; phòng ở tầng trên của khối thông tầng phải nằm trong một khối thường chồng lên trong lòng "
+                    "nó (sàn lửng)", pid)
+        empty = sum(grid.cell_area(c) for c in union_cells(grid, fp) if c not in lab.label and c not in void)
         if empty > 0.05:
             warn("san_chua_co_phong", f"tầng {s} còn {empty:.1f} m² sàn chưa thuộc phòng nào", s)
 
@@ -179,10 +205,14 @@ def _consistency(bt: BanThietKe) -> list[Finding]:
                    else f"cạnh quá ngắn cho cửa rộng {_vn(c.rong_m)} m, chọn cạnh khác hoặc cửa hẹp hơn")
             err("cua_ra_ngoai_canh", f"cửa {c.id} rộng {_vn(c.rong_m)} m, tâm cách đầu cạnh {_vn(centre)} m, không "
                 f"nằm gọn trong cạnh {c.canh} dài {_vn(edge_len)} m của phòng {p.id}: {fix}", c.id)
+        if c.mau != "cuon" and (c.rong_m > MAX_DOOR[0] + 1e-9 or c.cao_m > MAX_DOOR[1] + 1e-9):
+            err("cua_qua_lon", f"cửa {c.id} {_vn(c.rong_m)} × {_vn(c.cao_m)} m vượt {_vn(MAX_DOOR[0])} × "
+                f"{_vn(MAX_DOOR[1])} m; cửa lớn hơn thì dùng cửa cuốn (mau = cuon, tới 8 × 7 m)", c.id)
         if p.tang in storeys and style is not None:
-            h = next(t.cao_m for t in bt.tang if t.id == p.tang)
+            h = opening_room(bt, p, c)
             if c.sill + c.cao_m > h - style.t_slab - 0.15:
-                err("cua_qua_cao", f"cửa {c.id}: bệ {c.sill} + cao {c.cao_m} vượt chiều cao tầng {p.tang}", c.id)
+                err("cua_qua_cao", f"cửa {c.id}: bệ {c.sill} + cao {c.cao_m} vượt chiều cao tường ({_vn(h)} m) ở tầng "
+                    f"{p.tang}", c.id)
     by_wall: dict[tuple, list] = {}
     for c in bt.cua:
         if c.phong not in rooms:
@@ -200,6 +230,8 @@ def _consistency(bt: BanThietKe) -> list[Finding]:
 
     for d in bt.doc_xe:
         _ramp_checks(bt, d, err, warn)
+    for ct in bt.cau_truc:
+        _crane_checks(bt, ct, err)
     _facade_checks(bt, rooms, err, warn)
 
     # ban công không chồng lên khối nhà cùng tầng
@@ -210,6 +242,120 @@ def _consistency(bt: BanThietKe) -> list[Finding]:
                     err("ban_cong_chong_khoi", f"{b.id} có sàn riêng nhưng chồng lên khối nhà tầng {b.tang}", b.id)
                     break
     return out
+
+
+MAX_STOREY_H = 6.0  # tầng cao hơn chỉ cho nhà xưởng
+MAX_CONCRETE_SPAN = 12.0  # nhịp lớn hơn cần khung thép
+MAX_DOOR = (6.0, 5.0)  # cửa thường; cửa cuốn tới giới hạn của khuôn mẫu (8 × 7 m)
+ROOF_SLOPE_TON = (3.0, 15.0)
+ROOF_SLOPE_TILE = 15.0
+CRANE_HEADROOM = 1.5  # từ mặt ray tới đỉnh cột: chỗ cho dầm cầu trục, xe con
+
+
+def hall_voids(bt: BanThietKe, storey: str) -> tuple[list[Rect], list[Rect]]:
+    """Ở tầng `storey`: các khối thông tầng mà tầng này là tầng trên (lòng khối, không sàn) và các khối thường có mặt
+    ở tầng này (sàn lửng chồng trong lòng khối thông tầng)."""
+    order = [t.id for t in bt.tang]
+    if storey not in order:
+        return [], []
+    i = order.index(storey)
+    halls, decks = [], []
+    for k in bt.khoi:
+        if k.tu_tang not in order or k.den_tang not in order:
+            continue
+        lo, hi = order.index(k.tu_tang), order.index(k.den_tang)
+        if not lo <= i <= hi:
+            continue
+        if k.thong_tang and i > lo:
+            halls.append(rect(k.hcn))
+        elif not k.thong_tang:
+            decks.append(rect(k.hcn))
+    return halls, decks
+
+
+def hall_of(bt: BanThietKe, storey: str, a: tuple[float, float], b: tuple[float, float]) -> Khoi | None:
+    """Khối thông tầng có mặt ở tầng `storey` mà đoạn ab nằm trên cạnh của nó (tường bao của khối dựng liền suốt
+    chiều cao khối)."""
+    order = [t.id for t in bt.tang]
+    i = order.index(storey)
+    for k in bt.khoi:
+        if not k.thong_tang or k.tu_tang not in order or k.den_tang not in order:
+            continue
+        if not order.index(k.tu_tang) <= i <= order.index(k.den_tang):
+            continue
+        if any(_overlap((a, b), face_segment(k, canh)) > 1e-6 for canh in ("truoc", "sau", "trai", "phai")):
+            return k
+    return None
+
+
+def opening_room(bt: BanThietKe, p: Phong, c: Cua) -> float:
+    """Chiều cao tường chứa cửa c, tính từ sàn tầng của phòng: tường bao khối thông tầng cao tới đỉnh khối."""
+    k = hall_of(bt, p.tang, *_opening_segment(p, c))
+    if k is not None:
+        return round(bt.top(k.den_tang) - bt.elevation(p.tang), 6)
+    return next(t.cao_m for t in bt.tang if t.id == p.tang)
+
+
+def crane_rails(bt: BanThietKe, ct: CauTruc) -> tuple[str, float, float, float, float] | None:
+    """Hai đường ray của cầu trục: (trục dài 'x' hoặc 'y', toạ độ ray 1, toạ độ ray 2 trên trục ngắn, đầu, cuối dọc
+    trục dài) theo đường lưới cột. None nếu khối không có hoặc nhịp không có."""
+    k = next((k for k in bt.khoi if k.id == ct.khoi), None)
+    if k is None:
+        return None
+    lines = crane_span_lines(k)
+    if ct.nhip > len(lines) - 1:
+        return None
+    x0, y0, x1, y1 = rect(k.hcn)
+    axis = "y" if (y1 - y0) >= (x1 - x0) else "x"
+    lo, hi = (y0, y1) if axis == "y" else (x0, x1)
+    return axis, lines[ct.nhip - 1], lines[ct.nhip], lo, hi
+
+
+def crane_span_lines(k: Khoi) -> list[float]:
+    """Các đường lưới cột theo cạnh ngắn của khối (kể cả hai mép)."""
+    x0, y0, x1, y1 = rect(k.hcn)
+    along_x = (x1 - x0) <= (y1 - y0)  # cạnh ngắn theo x khi khối dài theo y
+    lo, hi = (x0, x1) if along_x else (y0, y1)
+    spans = k.nhip_x_m if along_x else k.nhip_y_m
+    if spans:
+        out = [lo]
+        for s in spans[:-1]:
+            out.append(round(out[-1] + s, 6))
+        return out + [hi]
+    if k.luoi_cot_m:
+        import math
+
+        n = max(1, math.ceil((hi - lo) / k.luoi_cot_m - 1e-6))
+        return [round(lo + (hi - lo) * j / n, 6) for j in range(n + 1)]
+    return [lo, hi]
+
+
+def _crane_checks(bt: BanThietKe, ct: CauTruc, err) -> None:
+    k = next((k for k in bt.khoi if k.id == ct.khoi), None)
+    if k is None:
+        err("tham_chieu", f"cầu trục {ct.id} trỏ tới khối '{ct.khoi}' không có", ct.id)
+        return
+    n = len(crane_span_lines(k)) - 1
+    if ct.nhip > n:
+        err("cau_truc", f"cầu trục {ct.id}: khối {k.id} chỉ có {n} nhịp theo cạnh ngắn, không có nhịp {ct.nhip}", ct.id)
+        return
+    order = [t.id for t in bt.tang]
+    if k.tu_tang not in order or k.den_tang not in order:
+        return
+    eave, floor = bt.top(k.den_tang), bt.elevation(k.tu_tang)
+    if ct.cao_ray_m > eave - CRANE_HEADROOM + 1e-9:
+        err("cau_truc", f"cầu trục {ct.id}: mặt ray cao {_vn(ct.cao_ray_m)} m, phải thấp hơn đỉnh cột ({_vn(eave)} m) "
+            f"ít nhất {_vn(CRANE_HEADROOM)} m cho dầm cầu trục và xe con", ct.id)
+    elif ct.cao_ray_m < floor + 3.0 - 1e-9:
+        err("cau_truc", f"cầu trục {ct.id}: mặt ray cao {_vn(ct.cao_ray_m)} m, quá thấp (ít nhất 3 m trên sàn)", ct.id)
+
+
+def _covers(outer: list[Rect], inner: list[Rect]) -> bool:
+    """Hợp các hình `outer` phủ kín hợp các hình `inner`."""
+    if not outer:
+        return False
+    g = Grid([*outer, *inner])
+    return set(union_cells(g, inner)) <= set(union_cells(g, outer))
 
 
 def face_segment(k: Khoi, canh: str) -> tuple[tuple[float, float], tuple[float, float]]:
@@ -354,12 +500,15 @@ def footprint_rects(bt: BanThietKe, storey: str) -> list[tuple[float, float, flo
 
 
 def floor_area(bt: BanThietKe, storey: str) -> float:
-    """Diện tích sàn của tầng: hợp các khối có mặt ở tầng đó, đo tới mặt ngoài tường (không tính ban công)."""
+    """Diện tích sàn của tầng: hợp các khối có mặt ở tầng đó, đo tới mặt ngoài tường (không tính ban công); lòng
+    khối thông tầng ở các tầng trên (không có sàn) không tính, trừ chỗ có sàn lửng."""
     rects = footprint_rects(bt, storey)
     if not rects:
         return 0.0
-    g = Grid(rects)
-    return round(sum(g.cell_area(c) for c in union_cells(g, rects)), 6)
+    halls, decks = hall_voids(bt, storey)
+    g = Grid([*rects, *halls, *decks])
+    void = set(union_cells(g, halls)) - set(union_cells(g, decks)) if halls else set()
+    return round(sum(g.cell_area(c) for c in union_cells(g, rects) if c not in void), 6)
 
 
 def _edge_line(h: HCN, canh: str) -> tuple[tuple[str, float], float]:

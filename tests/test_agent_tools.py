@@ -118,7 +118,7 @@ def test_write_valid_design_saves_and_reports(box):
 
 def test_write_rejects_schema_errors_without_saving(box):
     bad = json.loads(json.dumps(HOUSE))
-    bad["tang"][0]["cao_m"] = 12
+    bad["tang"][0]["cao_m"] = 13
     bad["phong"][0]["loai"] = "ho_boi"
     r = call(box, "viet_thiet_ke", ban_thiet_ke=bad)
     assert not r["ok"] and box.session.latest is None
@@ -359,6 +359,26 @@ def test_prompt_explains_apartment_vocabulary():
     assert "kieu = bang" in roof and "tum" in roof.lower()
     frame = next(line for line in lines if line.startswith("- khung bê tông"))
     assert "dải" in frame
+
+
+def test_prompt_explains_factory_vocabulary():
+    """Đợt 5 bước 5: khối thông tầng, khối văn phòng chồng ở góc, gói cong_nghiep, mái tôn mỗi nhịp một mái, cửa trời,
+    cầu trục, cửa cuốn, phòng xưởng, tầng tới 12 m, đổi % dốc ra độ."""
+    from bim_agent.agent.prompts import system_prompt
+
+    p = system_prompt()
+    for word in ("thong_tang", "cong_nghiep", "kieu = ton", "cua_troi", "xa_go_m", "cau_truc", "cao_ray_m", "cuon",
+                 "xuong", "nha_xuong", "phong_tren_khoang_thong"):
+        assert word in p, word
+    lines = p.splitlines()
+    hall = next(line for line in lines if line.startswith("- nhà xưởng"))
+    assert "12 m" in hall and "nhip_y_m [30, 30]" in hall and "MỘT khối thong_tang" in hall
+    office = next(line for line in lines if line.startswith("- văn phòng trong nhà xưởng"))
+    assert "THƯỜNG" in office and "chừa" in office
+    roof = next(line for line in lines if line.startswith("- mái tôn"))
+    assert "10 % ≈ 5,7°" in roof and "MỖI NHỊP MỘT MÁI" in roof and "1/3" in roof
+    crane = next(line for line in lines if line.startswith("- cầu trục"))
+    assert "1,5 m" in crane and "3 m" in crane
 
 
 def test_counts_come_from_the_design_not_from_the_image_critic():

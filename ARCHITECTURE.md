@@ -32,7 +32,8 @@ bim_agent/
   library/     thư viện cấu kiện (cửa vòm, cột tròn, cột vuông, lan can con tiện, song thép, tường lửng, phào chỉ,
                cầu thang…), gói phong cách (styles/*.json), bảng vật liệu (materials.json)
   structure/   khung BTCT sơ bộ tự sinh từ khối nhà: cột, dầm, giằng, móng (frame.py)
-  build/       bản thiết kế → mô hình trung gian (model.py) → file IFC (ifc_writer.py)
+  build/       bản thiết kế → mô hình trung gian (model.py) → file IFC (ifc_writer.py); khung thép, mái tôn, cầu
+               trục của nhà xưởng (steel.py)
   render/      chạy Blender: runner.py (trong .venv) gọi scene.py (chạy bên trong Blender)
   rules/       bộ luật kiểm tra (công năng, quy chuẩn, kết cấu sơ bộ, mô hình 3D), nguồn điều khoản nguon.json
   quantities/  đo khối lượng từ IFC (measure.py), bảng hạng mục (boq.py, he_so.json), ghi Qto vào IFC
@@ -215,6 +216,21 @@ phiên: out/phien/<ngày-giờ>/  mo-ta.txt, vNNN.json, ifc/, xem/, nhat-ky.json
   `panel_door()` (mẫu `buc_ban`). Khối lượng: `GO_COT`, `GO_XA`, `CHAN_TANG`, `LOP_NGOI_MUI_HAI`, `BO_MAI`, `DAU_DAO`,
   `CO_DIEM`; cột, xà gỗ không vào bê tông, cốp pha, thép. Sân lát: vai trò `san_truoc` → thuộc tính `san_truoc` của
   IfcSite → `render/scene.py ground()`. Trình xem web (`web/mo_hinh_3d.py`) hiện khung có `lo_ra = 1` như ảnh render.
+- Nhà xưởng (quyết định 59–67): khoảng thông của khối `thong_tang` tính ở `design.check.hall_voids()` (dùng cho luật,
+  diện tích sàn), `opening_room()` cho chiều cao cửa trên tường thông tầng, `crane_rails()`/`crane_span_lines()` cho cầu
+  trục. `Assembly.storey_walls()` dựng tường mặt thông tầng một lần ở `tu_tang` cao tới `wall_top()` (đáy tôn mái nếu có
+  mái tôn) và ghi cùng `WallRef` vào mọi tầng của khối; `ext_wall()` tách gạch `<tầng>-TNnn` và tôn ốp `<tầng>-OTnn`
+  (`Clad`); `cut_layers()` khoét cửa qua mọi lớp. `slabs()` bỏ sàn trong lòng thông tầng và dưới mái tôn. Gói có
+  `khung: thep` thì `structure()` gọi `steel_frame()`: cột chữ I (`column_runs` gộp các tầng trong lòng thông tầng),
+  dầm chỉ ở cao độ có sàn hoặc mái của khối chứa nó, không dưới mái tôn. `build/steel.py` chứa phần thuần hình học:
+  `ISection` và công thức tiết diện, `MetalRoof` (toạ độ dọc nóc s, ngang t; tôn sóng, cửa trời, lá chớp, úp nóc, đầu
+  hồi, máng xối), `crane_meshes()`. `metal_roof_elements()` dựng IfcRoof GABLE_ROOF, tôn đầu hồi `<mái>-HOI1/2`, kèo
+  `<mái>-KEOnn` theo `frame_lines()`, xà gồ `<mái>-XGnnn` (IfcMember PURLIN), cột cửa trời `<mái>-CTnnn`; `girts()` xà gồ
+  tường `XGTnnn`; `cranes()` dầm ray `<ct>-DRnn`, vai cột `<ct>-VCnn`, cầu trục `<ct>`. `Extrusion.shape` cho
+  `ifc_writer` ghi IfcIShapeProfileDef/IfcCShapeProfileDef thay cho đa giác. Cửa cuốn: `library.components.roller_door()`.
+  Khối lượng: `THEP_KET_CAU`, `XA_GO`, `LOP_TON_SONG`, `OP_TON_TUONG`, `CUA_TROI`, `CUA_CUON`, `CAU_TRUC`, `NEN_XUONG`
+  (thuộc tính `thep = 1` loại cấu kiện thép khỏi bê tông). Render: `scene.corrugate()` tạo sóng tôn; góc nhìn
+  `ben_trong` (`biggest_space()`, `inside_view()`).
 
 ### Bộ chấm (đợt 3)
 
@@ -262,6 +278,7 @@ eval/cases.toml ─► mỗi ca × 3 lần: phiên agent ở eval/ket-qua/<đợ
 - Máy ảnh: hướng nhìn cố định, khoảng cách tìm nhị phân sao cho mọi đỉnh của công trình nằm gọn trong khung; căn giữa bằng dịch ống kính (shift), nên ảnh tầm mắt giữ các cạnh đứng thẳng.
 - Nắng chiếu từ phía trước bên phải (`sun_azimuth` 300°, cao 38°): mặt tiền sáng, mặt bên trái trong bóng, có bóng đổ rõ.
 - Tham số góc nhìn, nắng, độ phơi sáng có thể đổi qua `extra` của `runner.render()` (`azimuth`, `elevation`, `eye_azimuth`, `sun_azimuth`, `sun_elevation`, `exposure`, `fill`).
+- Góc nhìn `ben_trong` (chỉ khi gọi `--views ben_trong`): máy ảnh trong IfcSpace có thể tích lớn nhất, đèn vùng sát mái không đổ bóng (`in_power`, `lens_in`, `shift_in`).
 
 ## 8. Bẫy đã gặp
 

@@ -376,3 +376,46 @@ def test_scripted_model_from_rules_file_picks_by_job_and_description(tmp_path):
 
     with pytest.raises(LoiAI):
         from_rules(f, "xuat", "Nhà cấp 4")
+
+
+def test_model_probe_reports_tools_and_images_and_explains_a_locked_project():
+    """scripts/do_model.py: chọn BIM_MODEL khi đổi key hoặc hết tiền; lỗi 402 cả dự án thì chỉ cách lấy key miễn phí."""
+    import importlib.util
+    import sys
+    from pathlib import Path
+
+    path = Path(__file__).resolve().parents[1] / "scripts" / "do_model.py"
+    spec = importlib.util.spec_from_file_location("do_model", path)
+    dm = importlib.util.module_from_spec(spec)
+    sys.modules["do_model"] = dm  # dataclass cần module có trong sys.modules
+    spec.loader.exec_module(dm)
+
+    def reply(call: bool):
+        part = types.Part(function_call=types.FunctionCall(name="cong", args={"a": 17, "b": 25})) if call \
+            else types.Part(text="đỏ")
+        return types.GenerateContentResponse(candidates=[types.Candidate(content=types.Content(role="model",
+                                                                                                parts=[part]))])
+
+    class Models:
+        def __init__(self):
+            self.sent = []
+
+        def generate_content(self, model, contents, config=None):
+            self.sent.append(model)
+            if model == "het-tien":
+                raise _api_error(402)
+            if model == "han-muc" and config is None:
+                raise _api_error(429)
+            return reply(config is not None and model != "khong-cong-cu")
+
+    class Client:
+        models = Models()
+
+    rows = dm.do(Client(), ["tot", "khong-cong-cu", "han-muc", "het-tien"])
+    assert [(r.cong_cu, r.anh) for r in rows] == [("được", "được"), ("không gọi", "được"),
+                                                   ("được", "429 hết hạn mức"), ("402 hết tiền trả trước",) * 2]
+    assert Client.models.sent.count("het-tien") == 1  # khoá cả model thì không gửi yêu cầu ảnh
+    text = dm.bang(rows)
+    assert "Dùng được cho agent: tot" in text
+    locked = dm.bang([r for r in rows if r.model == "het-tien"])
+    assert "Không model nào" in locked and "aistudio.google.com/apikey" in locked and "GEMINI_API_KEY" in locked

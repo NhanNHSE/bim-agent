@@ -167,12 +167,19 @@ class _Writer:
 
     def item(self, it: Item) -> ifcopenshell.entity_instance:
         if isinstance(it, Extrusion):
-            outer = self.polyline(it.profile)
-            if it.holes:
-                prof = self.c("IfcArbitraryProfileDefWithVoids", ProfileType="AREA", OuterCurve=outer,
-                              InnerCurves=[self.polyline(h) for h in it.holes])
+            if it.shape is not None and it.shape[0] == "I":
+                b, d, tw, tf = (float(round(v, 6)) for v in it.shape[1])
+                prof = self.c("IfcIShapeProfileDef", ProfileType="AREA", OverallWidth=b, OverallDepth=d,
+                              WebThickness=tw, FlangeThickness=tf)
+            elif it.shape is not None and it.shape[0] == "C":
+                d, b, t, lip = (float(round(v, 6)) for v in it.shape[1])
+                prof = self.c("IfcCShapeProfileDef", ProfileType="AREA", Depth=d, Width=b, WallThickness=t,
+                              Girth=lip)
+            elif it.holes:
+                prof = self.c("IfcArbitraryProfileDefWithVoids", ProfileType="AREA",
+                              OuterCurve=self.polyline(it.profile), InnerCurves=[self.polyline(h) for h in it.holes])
             else:
-                prof = self.c("IfcArbitraryClosedProfileDef", ProfileType="AREA", OuterCurve=outer)
+                prof = self.c("IfcArbitraryClosedProfileDef", ProfileType="AREA", OuterCurve=self.polyline(it.profile))
             fr = it.frame
             pos = self.axis(fr.origin) if fr == Frame() else self.axis(fr.origin, fr.n, fr.u)
             depth = float(round(it.depth, 6))

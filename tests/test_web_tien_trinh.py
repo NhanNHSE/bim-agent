@@ -153,7 +153,7 @@ def test_answer_to_ask_back_is_labelled_as_answer(tmp_path):
 
 
 def test_failures_are_marked_and_explained(tmp_path):
-    bad = {**HOUSE, "tang": [{"id": "T1", "ten": "Tầng 1", "cao_m": 12}]}
+    bad = {**HOUSE, "tang": [{"id": "T1", "ten": "Tầng 1", "cao_m": 13}]}
     s = run(tmp_path, [step(("viet_thiet_ke", {"ban_thiet_ke": bad})), step(("dung_va_kiem_tra", {})),
                        step(("hoan_tat", {"tom_tat": "x"})), step(("khong_co", {}))], scores=())
     steps = cac_buoc(s.dir, s, [])

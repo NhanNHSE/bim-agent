@@ -65,7 +65,13 @@ Agent gọi Gemini bằng key Google AI Studio, gói miễn phí (model mặc đ
 ```bash
 cp .env.example .env                       # rồi dán key lấy ở https://aistudio.google.com/apikey vào GEMINI_API_KEY=
 .venv/Scripts/python -m bim_agent ai-thu   # thử key, model, mạng (tốn 1 lượt gọi)
+.venv/Scripts/python scripts/do_model.py   # model nào dùng được với key này (gọi công cụ, đọc ảnh; 2 lượt mỗi model)
 ```
+
+- Đổi model: đặt `BIM_MODEL=<tên>` trong `.env` hoặc biến môi trường (biến môi trường thắng). Đợt chấm mặc định đặt tên
+  theo model nên đổi model là sang đợt mới.
+- Lỗi 402 "prepayment credits are depleted" khoá cả dự án Google của key, model nào cũng vậy (kể cả Gemma). Muốn chạy
+  miễn phí thì tạo key ở một dự án **không gắn thanh toán** rồi thay `GEMINI_API_KEY`.
 
 - `.env` nằm trong `.gitignore`; key không bao giờ được in ra log.
 - Gói miễn phí giới hạn số lượt mỗi phút và mỗi ngày (xem số thật ở https://aistudio.google.com/rate-limit). Chương trình tự giãn nhịp
@@ -79,6 +85,7 @@ cp .env.example .env                       # rồi dán key lấy ở https://ai
 .venv/Scripts/python -m bim_agent kiem designs/biet-thu-mau.json      # kiểm tra bản thiết kế
 .venv/Scripts/python -m bim_agent dung designs/biet-thu-mau.json      # → out/biet-thu-mau/model.ifc
 .venv/Scripts/python -m bim_agent render out/biet-thu-mau/model.ifc   # → render/*.png + model.glb
+.venv/Scripts/python -m bim_agent render out/nha-xuong-mau/model.ifc --views ben_trong --no-gltf   # ảnh trong lòng nhà
 .venv/Scripts/python -m ruff check .
 .venv/Scripts/python -m pytest -m "not blender"   # không cần Blender (~1 phút, có chạy lõi vẽ bản vẽ)
 .venv/Scripts/python -m pytest -m blender         # render thật (~15 s)

@@ -37,7 +37,8 @@ def main(argv: list[str] | None = None) -> int:
     d.add_argument("--out", help="thư mục kết quả (mặc định out/<ten>)")
     r = sub.add_parser("render", help="render ảnh và xuất glTF từ IFC")
     r.add_argument("ifc")
-    r.add_argument("--views", nargs="*", default=None, help="góc nhìn: phoi_canh, tam_mat, cat_ngang")
+    r.add_argument("--views", nargs="*", default=None,
+                   help="góc nhìn: phoi_canh, tam_mat, ben_trong (đứng trong không gian lớn nhất)")
     r.add_argument("--size", default="1600x1000")
     r.add_argument("--samples", type=int, default=48)
     r.add_argument("--no-gltf", action="store_true")

@@ -126,6 +126,37 @@ describe("cây bản thiết kế", () => {
     const t1 = cayThietKe(bt, kh).find((n) => n.khoa === "T1")!;
     expect(nhan(t1.con!)).toContain("Cột C1|Ø 0,36 m · gỗ");
   });
+  it("nhà xưởng: khối thông tầng, mái tôn có cửa trời, cầu trục, khung thép", () => {
+    const bt: BanThietKe = {
+      ...BT,
+      phong_cach: { goi: "cong_nghiep" },
+      khoi: [{ ...BT.khoi[0], thong_tang: true, nhip_x_m: [4, 4], nhip_y_m: [3, 3] }],
+      mai: [{ id: "M1", kieu: "ton", hcn: BT.khoi[0].hcn, tren_tang: "T2", doc_deg: 5.71, cua_troi: true }],
+      cau_truc: [{ id: "CT1", khoi: "A", nhip: 2, tai_trong_t: 10, cao_ray_m: 6.5 }],
+    };
+    const kh: KhuonMau = {
+      ...KH,
+      phong_cach: { ...KH.phong_cach, goi: [["cong_nghiep", "Công nghiệp"]], khung: { cong_nghiep: "thep" } },
+      ten_kieu_mai: { ...KH.ten_kieu_mai, ton: "Mái tôn dốc thấp" },
+    };
+    const c = nhan(cayThietKe(bt, kh));
+    expect(c).toContain("Khối A|8 × 6 m · thông tầng · tầng 1–2");
+    expect(c).toContain("Mái tôn dốc thấp M1|dốc 5,7° · cửa trời · trên tầng 2");
+    expect(c).toContain("Cầu trục CT1|10 tấn · khối A · nhịp 2");
+    expect(c).toContain("Kết cấu sơ bộ|khung thép tiền chế, cột kèo chữ I");
+    expect(timChon("CT1", bt)).toMatchObject({ muc: "cau_truc", it: { id: "CT1" } });
+    expect(viTri("CT1", bt, kh)).toBe("Chạy dọc khối A · nhịp 2 · ray cao 6,5 m");
+    // bấm trong hình 3D: kèo, xà gồ, tôn đầu hồi, cột cửa trời về mái; dầm ray, vai cột về cầu trục
+    expect(mucTuCauKien("M1-KEO03", bt)).toBe("M1");
+    expect(mucTuCauKien("M1-XG012", bt)).toBe("M1");
+    expect(mucTuCauKien("M1-HOI2", bt)).toBe("M1");
+    expect(mucTuCauKien("M1-CT004", bt)).toBe("M1");
+    expect(mucTuCauKien("CT1", bt)).toBe("CT1");
+    expect(mucTuCauKien("CT1-DR03", bt)).toBe("CT1");
+    expect(mucTuCauKien("CT1-VC11", bt)).toBe("CT1");
+    expect(mucTuCauKien("T1-OT02", bt)).toBe("T1"); // tôn ốp tường về tầng như tường
+    expect(mucTuCauKien("XGT014", bt)).toBe("_ket_cau"); // xà gồ tường thuộc khung
+  });
   it("nhiều khối thì gom vào một nhóm", () => {
     const bt = { ...BT, khoi: [...BT.khoi, { ...BT.khoi[0], id: "B" }] };
     const g = cayThietKe(bt, KH).find((n) => n.khoa === "_khoi")!;

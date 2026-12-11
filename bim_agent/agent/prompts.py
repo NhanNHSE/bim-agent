@@ -72,14 +72,15 @@ def library_text() -> str:
     return "\n".join([
         f"- loai phòng: {', '.join(get_args(LoaiPhong))}  (hoc: phòng học; can_ho: một căn hộ, dựng thành MỘT "
         "không gian, không chia phòng bên trong; thuong_mai: cửa hàng; thang_may: giếng thang máy; de_xe: hầm để xe; "
-        "van_phong: sàn văn phòng mở; ky_thuat: phòng kỹ thuật điện, nước, máy)",
+        "van_phong: sàn văn phòng mở; ky_thuat: phòng kỹ thuật điện, nước, máy; xuong: lòng nhà xưởng sản xuất, kho)",
         f"- cửa sổ (cua.loai = cua_so), mau: {', '.join(lib.WINDOW_TEMPLATES)}  (vom: đầu vòm bán nguyệt; vom_thap: "
         "vòm thấp; chu_nhat: chữ nhật; mat_kinh: vách kính khổ lớn chia ô cho mặt tiền cửa hàng, sảnh, rộng tới 6 m, "
         "bệ mặc định 0)",
         f"- cửa đi (cua.loai = cua_di), mau: {', '.join(lib.DOOR_TEMPLATES)}  (vom_go: cửa chính gỗ 2 cánh có ô kính "
         "vòm; go: cửa gỗ trong nhà; kinh: cửa kính khung ra ban công, cửa sảnh, cửa hàng; vom_kinh: cửa kính đầu vòm; "
         "thang_may: cửa thang máy hai cánh lùa; buc_ban: cửa bức bàn gỗ của chùa, đình, các cánh 0,8 m, song con tiện "
-        "phía trên, ván pano phía dưới, rộng gần trọn một gian)",
+        "phía trên, ván pano phía dưới, rộng gần trọn một gian; cuon: cửa cuốn thép của nhà xưởng, kho, rộng tới 8 m, "
+        "cao tới 7 m; các mẫu khác tối đa 6 × 5 m)",
         f"- cua.loai: {' | '.join(get_args(Cua.model_fields['loai'].annotation))}",
         "- mái: kieu = chop (mái chóp, dốc 15–50°, vươn 0–1,5 m, lợp ngói; muốn lợp tôn giả ngói thì đổi "
         "phong_cach.vat_lieu.mai = ton_gia_ngoi_do) hoặc kieu = bang (mái bằng: lớp chống thấm và tường chắn mái cao "
@@ -92,7 +93,8 @@ def library_text() -> str:
         "ngói mũi hài; dốc 30–45°, vươn 1–2 m). Góc mái nằm dưới một mái dốc khác (chỗ hai toà nối nhau) tự không "
         "vểnh. Thêm chong_diem = true cho mái hai tầng (gác chuông, tam quan, thượng điện): tầng mái dưới bao quanh, "
         "cổ diêm gỗ lộ ra cao co_diem_m (1–1,5 m) trên hình chữ nhật lùi vào lui_m (1,5–3 m) từ mép tường, tầng mái "
-        "trên che hình chữ nhật đó; hình vuông thì tầng trên thành mái chóp nhọn",
+        "trên che hình chữ nhật đó; hình vuông thì tầng trên thành mái chóp nhọn. Nhà xưởng dùng kieu = ton (mái tôn "
+        "dốc thấp, xem mục nhà xưởng)",
         "- kiểu lan can (dùng cho ban_cong.lan_can và phong.ho): con_tien (con tiện), song_thep (song thép đứng), "
         "tuong_lung (tường lửng xây, màu tường ngoài), kinh (tấm kính giữa các trụ thép, tay vịn thép) hoặc khong. Đây "
         "là KIỂU lan can, không phải vật liệu; màu đổi qua phong_cach.vat_lieu.lan_can (con tiện) và "
@@ -121,7 +123,8 @@ def library_text() -> str:
         "cửa vòm, lan can con tiện; hien_dai: hiện đại, không chỉ cửa, gờ tầng phẳng, khung nhôm xám, lan can 1,1 m, "
         "hợp chung cư, văn phòng; truyen_thong_bac_bo: chùa, đình, nhà thờ họ Bắc Bộ, khung gỗ lim (máy sinh cột gỗ "
         "tròn kê chân tảng đá và xà gỗ thay cho khung bê tông), tường vôi vàng, nền và bậc đá xanh, sân lát gạch bát, "
-        "ngói mũi hài). Phong cách khác chưa có gói thì chọn gói gần nhất, đổi màu qua vat_lieu, phần còn "
+        "ngói mũi hài; cong_nghiep: nhà xưởng, kho khung thép tiền chế, xem mục nhà xưởng). Phong cách khác chưa có "
+        "gói thì chọn gói gần nhất, đổi màu qua vat_lieu, phần còn "
         "thiếu ghi vào chua_dung_duoc",
         f"- đổi vật liệu theo vai trò (phong_cach.vat_lieu = {{vai_trò: vật_liệu}}): vai trò {', '.join(roles)}; "
         f"vật liệu {', '.join(f'{k} ({v.ten})' for k, v in mats.items())}",
@@ -154,6 +157,32 @@ def library_text() -> str:
         "định 0,6 m), nhô ra sau_m (0,35 m), chạy liền từ chân tu_tang tới đỉnh den_tang trên một mặt khối; mặt có "
         "vách kính thì lam đứng ngoài khung. Hợp mặt hướng tây hay mặt tường có cửa sổ. Lam không được che cửa đi (lỗi "
         "lam_che_cua): cho lam bắt đầu từ tầng 2 nếu tầng 1 có cửa ở mặt đó",
+        "- nhà xưởng khung thép tiền chế (loai_cong_trinh = nha_xuong): phong_cach.goi = cong_nghiep. Máy tự sinh "
+        "khung thép chữ I (cột, kèo, dầm), xà gồ mái và xà gồ tường chữ C, giằng móng bê tông; tường bao xây gạch cao "
+        "1,5 m, phía trên ốp tôn sóng tới mái. Lòng xưởng là MỘT khối thong_tang = true: một không gian cao suốt từ "
+        "tu_tang tới hết den_tang, không sàn, không dầm bên trong. Cao tới đỉnh cột = tổng cao các tầng của khối "
+        "(tang.cao_m tới 12 m, chỉ nhà xưởng được quá 6 m). Nhịp và bước cột khai bằng khoi.nhip_x_m, khoi.nhip_y_m "
+        "(mỗi nhịp tới 36 m; khung bê tông chỉ tới 12 m). Ví dụ xưởng 60 × 120 m, hai nhịp 30 m, bước cột 8 m, cao 10 "
+        "m tới đỉnh cột: khối X hcn rong 120, sau 60, nhip_x_m 15 lần 8, nhip_y_m [30, 30], tầng T1, T2 mỗi tầng 5 m, "
+        "X từ T1 tới T2. Phòng loai xuong lát kín khối xưởng ở tầng tu_tang (chia vài phòng xuong thì ghi mo_thong "
+        "với nhau); tầng trên trong lòng xưởng KHÔNG có phòng (lỗi phong_tren_khoang_thong), trừ khối văn phòng",
+        "- văn phòng trong nhà xưởng (khối 2 tầng ở góc xưởng): một khối THƯỜNG (không thong_tang) có hcn nằm gọn "
+        "trong góc khối xưởng, cùng tu_tang và den_tang, có phòng ở cả hai tầng (van_phong, wc, thang, kho). Ở tầng 1 "
+        "phòng xưởng chừa đúng chỗ của văn phòng; tường giữa văn phòng và xưởng máy tự dựng. Máy sinh cột, dầm, sàn "
+        "tầng 2 cho riêng khối văn phòng; mái xưởng che luôn văn phòng",
+        "- mái tôn (kieu = ton): dốc 3–15° (đổi từ %: 10 % ≈ 5,7°, 15 % ≈ 8,5°), vươn 0,3–1 m, tôn sóng trên xà gồ "
+        "chữ C cách nhau xa_go_m (1–2 m), có máng xối, tôn ốp đầu hồi; nóc chạy theo cạnh dài của hcn mái. Xưởng "
+        "nhiều nhịp: MỖI NHỊP MỘT MÁI riêng (hcn mái = dải của nhịp đó, vd hai mái 120 × 30 m), giữa hai mái có máng "
+        "xối, nhà không bị quá cao. cua_troi = true: cửa trời thông gió chạy dọc nóc, có lá chớp hai bên, rộng "
+        "cua_troi_rong_m (1,5–6 m, không quá 1/3 cạnh ngắn của mái)",
+        "- cầu trục (cau_truc: id, khoi, nhip, tai_trong_t, cao_ray_m): cầu trục dầm đơn chạy dọc khối xưởng trên hai "
+        "dầm ray thép đặt trên vai cột ở hai hàng cột của nhịp thứ nhip (đếm từ 1 ở cạnh trước khi khối dài theo x, ở "
+        "cạnh trái khi khối dài theo y). cao_ray_m là cao độ mặt ray: thấp hơn đỉnh cột ít nhất 1,5 m và cao hơn nền "
+        "ít nhất 3 m (cột 10 m thì ray 6–8,5 m). Cầu trục chạy dọc xưởng hai nhịp: một mục cau_truc cho mỗi nhịp có "
+        "cầu trục (mô tả không nói nhịp nào thì đặt ở mọi nhịp hoặc nhịp lớn nhất, ghi vào gia_dinh)",
+        "- cửa cuốn nhà xưởng (cua_di mau cuon) đặt trên tường của phòng xuong; ở đầu hồi là cạnh ngắn của khối (khối "
+        "dài theo x thì đầu hồi là trai và phai). Cửa sổ nhà xưởng (chu_nhat) đặt cao trên phần tôn hoặc ở khối văn "
+        "phòng",
     ])
 
 

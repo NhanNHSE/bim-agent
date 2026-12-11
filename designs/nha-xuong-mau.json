@@ -1,0 +1,488 @@
+{
+ "khuon": "ban-thiet-ke/1",
+ "ten": "nha-xuong-mau",
+ "tieu_de": "Nhà xưởng mẫu: hai xưởng khung thép nối nhau so le",
+ "loai_cong_trinh": "nha_xuong",
+ "mo_ta": "Căn mẫu nhà xưởng (ảnh mốc): xưởng chính 96 × 36 m hai nhịp 18 m, bước cột 8 m, có cầu trục 5 tấn và cửa trời dọc nóc; xưởng phụ 48 × 36 m nối vào cạnh dài, lệch về một đầu. Khung thép tiền chế, mái tôn dốc 10 %, tường chân gạch 1,5 m, phía trên ốp tôn sóng; cửa cuốn ở đầu hồi và cạnh dài; văn phòng hai tầng trong góc xưởng phụ.",
+ "khu_dat": {
+  "rong_m": 130.0,
+  "dai_m": 104.0,
+  "cot_san_m": -0.3
+ },
+ "phong_cach": {
+  "goi": "cong_nghiep"
+ },
+ "tang": [
+  {
+   "id": "T1",
+   "ten": "Tầng 1",
+   "cao_m": 4.5
+  },
+  {
+   "id": "T2",
+   "ten": "Tầng 2",
+   "cao_m": 4.5
+  }
+ ],
+ "khoi": [
+  {
+   "id": "XA",
+   "hcn": {
+    "x": 14,
+    "y": 52,
+    "rong": 96,
+    "sau": 36
+   },
+   "tu_tang": "T1",
+   "den_tang": "T2",
+   "thong_tang": true,
+   "nhip_x_m": [
+    8.0,
+    8.0,
+    8.0,
+    8.0,
+    8.0,
+    8.0,
+    8.0,
+    8.0,
+    8.0,
+    8.0,
+    8.0,
+    8.0
+   ],
+   "nhip_y_m": [
+    18.0,
+    18.0
+   ]
+  },
+  {
+   "id": "XB",
+   "hcn": {
+    "x": 14,
+    "y": 16,
+    "rong": 48,
+    "sau": 36
+   },
+   "tu_tang": "T1",
+   "den_tang": "T2",
+   "thong_tang": true,
+   "nhip_x_m": [
+    8.0,
+    8.0,
+    8.0,
+    8.0,
+    8.0,
+    8.0
+   ],
+   "nhip_y_m": [
+    18.0,
+    18.0
+   ]
+  },
+  {
+   "id": "VP",
+   "hcn": {
+    "x": 14,
+    "y": 16,
+    "rong": 12,
+    "sau": 18
+   },
+   "tu_tang": "T1",
+   "den_tang": "T2"
+  }
+ ],
+ "phong": [
+  {
+   "id": "P-XA",
+   "ten": "Xưởng sản xuất chính",
+   "tang": "T1",
+   "loai": "xuong",
+   "hcn": {
+    "x": 14,
+    "y": 52,
+    "rong": 96,
+    "sau": 36
+   },
+   "mo_thong": [
+    "P-XB1",
+    "P-XB2"
+   ]
+  },
+  {
+   "id": "P-XB1",
+   "ten": "Xưởng lắp ráp",
+   "tang": "T1",
+   "loai": "xuong",
+   "hcn": {
+    "x": 26,
+    "y": 16,
+    "rong": 36,
+    "sau": 36
+   },
+   "mo_thong": [
+    "P-XA",
+    "P-XB2"
+   ]
+  },
+  {
+   "id": "P-XB2",
+   "ten": "Xưởng lắp ráp",
+   "tang": "T1",
+   "loai": "xuong",
+   "hcn": {
+    "x": 14,
+    "y": 34,
+    "rong": 12,
+    "sau": 18
+   },
+   "mo_thong": [
+    "P-XA",
+    "P-XB1"
+   ]
+  },
+  {
+   "id": "P-VP1",
+   "ten": "Văn phòng xưởng",
+   "tang": "T1",
+   "loai": "van_phong",
+   "hcn": {
+    "x": 14,
+    "y": 16,
+    "rong": 12,
+    "sau": 12
+   }
+  },
+  {
+   "id": "P-TH1",
+   "ten": "Cầu thang",
+   "tang": "T1",
+   "loai": "thang",
+   "hcn": {
+    "x": 14,
+    "y": 28,
+    "rong": 3.6,
+    "sau": 6
+   }
+  },
+  {
+   "id": "P-WC1",
+   "ten": "Vệ sinh",
+   "tang": "T1",
+   "loai": "wc",
+   "hcn": {
+    "x": 17.6,
+    "y": 28,
+    "rong": 3.6,
+    "sau": 6
+   }
+  },
+  {
+   "id": "P-KHO1",
+   "ten": "Kho vật tư",
+   "tang": "T1",
+   "loai": "kho",
+   "hcn": {
+    "x": 21.2,
+    "y": 28,
+    "rong": 4.8,
+    "sau": 6
+   }
+  },
+  {
+   "id": "P-VP2",
+   "ten": "Văn phòng điều hành",
+   "tang": "T2",
+   "loai": "van_phong",
+   "hcn": {
+    "x": 14,
+    "y": 16,
+    "rong": 12,
+    "sau": 12
+   }
+  },
+  {
+   "id": "P-TH2",
+   "ten": "Cầu thang",
+   "tang": "T2",
+   "loai": "thang",
+   "hcn": {
+    "x": 14,
+    "y": 28,
+    "rong": 3.6,
+    "sau": 6
+   }
+  },
+  {
+   "id": "P-HOP2",
+   "ten": "Phòng họp",
+   "tang": "T2",
+   "loai": "lam_viec",
+   "hcn": {
+    "x": 17.6,
+    "y": 28,
+    "rong": 8.4,
+    "sau": 6
+   }
+  }
+ ],
+ "cua": [
+  {
+   "id": "CC1",
+   "loai": "cua_di",
+   "mau": "cuon",
+   "phong": "P-XA",
+   "canh": "phai",
+   "cach_m": 9.0,
+   "rong_m": 6.0,
+   "cao_m": 6.0
+  },
+  {
+   "id": "CC2",
+   "loai": "cua_di",
+   "mau": "cuon",
+   "phong": "P-XA",
+   "canh": "phai",
+   "cach_m": 27.0,
+   "rong_m": 6.0,
+   "cao_m": 6.0
+  },
+  {
+   "id": "CC3",
+   "loai": "cua_di",
+   "mau": "cuon",
+   "phong": "P-XB1",
+   "canh": "phai",
+   "cach_m": 18.0,
+   "rong_m": 6.0,
+   "cao_m": 6.0
+  },
+  {
+   "id": "CC4",
+   "loai": "cua_di",
+   "mau": "cuon",
+   "phong": "P-XA",
+   "canh": "sau",
+   "cach_m": 12.0,
+   "rong_m": 4.5,
+   "cao_m": 5.0
+  },
+  {
+   "id": "CC5",
+   "loai": "cua_di",
+   "mau": "cuon",
+   "phong": "P-XA",
+   "canh": "sau",
+   "cach_m": 36.0,
+   "rong_m": 4.5,
+   "cao_m": 5.0
+  },
+  {
+   "id": "CC6",
+   "loai": "cua_di",
+   "mau": "cuon",
+   "phong": "P-XA",
+   "canh": "sau",
+   "cach_m": 60.0,
+   "rong_m": 4.5,
+   "cao_m": 5.0
+  },
+  {
+   "id": "CC7",
+   "loai": "cua_di",
+   "mau": "cuon",
+   "phong": "P-XA",
+   "canh": "sau",
+   "cach_m": 84.0,
+   "rong_m": 4.5,
+   "cao_m": 5.0
+  },
+  {
+   "id": "CC8",
+   "loai": "cua_di",
+   "mau": "cuon",
+   "phong": "P-XB1",
+   "canh": "truoc",
+   "cach_m": 24.0,
+   "rong_m": 4.5,
+   "cao_m": 5.0
+  },
+  {
+   "id": "CC9",
+   "loai": "cua_di",
+   "mau": "cuon",
+   "phong": "P-XA",
+   "canh": "truoc",
+   "cach_m": 70.0,
+   "rong_m": 4.5,
+   "cao_m": 5.0
+  },
+  {
+   "id": "DVP",
+   "loai": "cua_di",
+   "mau": "kinh",
+   "phong": "P-VP1",
+   "canh": "truoc",
+   "cach_m": 9.0,
+   "rong_m": 1.8,
+   "cao_m": 2.6
+  },
+  {
+   "id": "DVX",
+   "loai": "cua_di",
+   "mau": "go",
+   "phong": "P-VP1",
+   "canh": "phai",
+   "cach_m": 6.0,
+   "rong_m": 1.2,
+   "cao_m": 2.4
+  },
+  {
+   "id": "DTH",
+   "loai": "cua_di",
+   "mau": "go",
+   "phong": "P-TH1",
+   "canh": "truoc",
+   "rong_m": 1.0,
+   "cao_m": 2.2
+  },
+  {
+   "id": "DWC",
+   "loai": "cua_di",
+   "mau": "go",
+   "phong": "P-WC1",
+   "canh": "truoc",
+   "rong_m": 0.8,
+   "cao_m": 2.2
+  },
+  {
+   "id": "DKH",
+   "loai": "cua_di",
+   "mau": "go",
+   "phong": "P-KHO1",
+   "canh": "truoc",
+   "rong_m": 1.0,
+   "cao_m": 2.2
+  },
+  {
+   "id": "DH2",
+   "loai": "cua_di",
+   "mau": "go",
+   "phong": "P-HOP2",
+   "canh": "truoc",
+   "rong_m": 1.0,
+   "cao_m": 2.2
+  },
+  {
+   "id": "DT2",
+   "loai": "cua_di",
+   "mau": "go",
+   "phong": "P-TH2",
+   "canh": "truoc",
+   "rong_m": 1.0,
+   "cao_m": 2.2
+  },
+  {
+   "id": "W11",
+   "loai": "cua_so",
+   "mau": "chu_nhat",
+   "phong": "P-VP1",
+   "canh": "truoc",
+   "cach_m": 3.5,
+   "rong_m": 2.4,
+   "cao_m": 1.6
+  },
+  {
+   "id": "W12",
+   "loai": "cua_so",
+   "mau": "chu_nhat",
+   "phong": "P-VP1",
+   "canh": "trai",
+   "cach_m": 6.0,
+   "rong_m": 2.4,
+   "cao_m": 1.6
+  },
+  {
+   "id": "W21",
+   "loai": "cua_so",
+   "mau": "chu_nhat",
+   "phong": "P-VP2",
+   "canh": "truoc",
+   "cach_m": 3.5,
+   "rong_m": 2.4,
+   "cao_m": 1.6
+  },
+  {
+   "id": "W22",
+   "loai": "cua_so",
+   "mau": "chu_nhat",
+   "phong": "P-VP2",
+   "canh": "truoc",
+   "cach_m": 8.5,
+   "rong_m": 2.4,
+   "cao_m": 1.6
+  },
+  {
+   "id": "W23",
+   "loai": "cua_so",
+   "mau": "chu_nhat",
+   "phong": "P-VP2",
+   "canh": "trai",
+   "cach_m": 6.0,
+   "rong_m": 2.4,
+   "cao_m": 1.6
+  },
+  {
+   "id": "W24",
+   "loai": "cua_so",
+   "mau": "chu_nhat",
+   "phong": "P-HOP2",
+   "canh": "sau",
+   "rong_m": 2.4,
+   "cao_m": 1.6
+  }
+ ],
+ "mai": [
+  {
+   "id": "M-XA",
+   "kieu": "ton",
+   "hcn": {
+    "x": 14,
+    "y": 52,
+    "rong": 96,
+    "sau": 36
+   },
+   "tren_tang": "T2",
+   "doc_deg": 5.71,
+   "vuon_m": 0.8,
+   "cua_troi": true,
+   "cua_troi_rong_m": 3.0
+  },
+  {
+   "id": "M-XB",
+   "kieu": "ton",
+   "hcn": {
+    "x": 14,
+    "y": 16,
+    "rong": 48,
+    "sau": 36
+   },
+   "tren_tang": "T2",
+   "doc_deg": 5.71,
+   "vuon_m": 0.8
+  }
+ ],
+ "cau_truc": [
+  {
+   "id": "CT1",
+   "khoi": "XA",
+   "nhip": 2,
+   "tai_trong_t": 5,
+   "cao_ray_m": 6.5
+  }
+ ],
+ "gia_dinh": [
+  "Khung thép tiền chế: cột, kèo tổ hợp chữ I; xà gồ C200 mái cách 1,5 m; xà gồ tường C150.",
+  "Hai xưởng cao bằng nhau 9 m tới đỉnh cột; văn phòng hai tầng 4,5 m là khối thường trong góc xưởng phụ.",
+  "Cầu trục 5 tấn chạy ở nhịp sau của xưởng chính, mặt ray cao 6,5 m."
+ ]
+}

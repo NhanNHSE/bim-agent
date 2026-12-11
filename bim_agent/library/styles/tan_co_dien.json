@@ -38,7 +38,13 @@
     "khung_go": "go_nau",
     "chan_tang": "da_granite",
     "bo_mai": "bo_mai_nau",
-    "co_diem": "go_nau"
+    "co_diem": "go_nau",
+    "ton_mai": "ton_song_mai",
+    "ton_tuong": "ton_song_tuong",
+    "thep_ket_cau": "thep_ket_cau",
+    "xa_go": "xa_go_thep",
+    "cua_cuon": "cua_cuon_thep",
+    "cau_truc": "thep_son_vang"
   },
   "phao_chi": {
     "tang": [[0, -0.12], [0.04, -0.12], [0.04, -0.09], [0.08, -0.06], [0.08, 0.08], [0.11, 0.1], [0.11, 0.14], [0, 0.14]],

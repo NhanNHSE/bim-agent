@@ -31,6 +31,7 @@ DOOR_TEMPLATES: dict[str, tuple[str, float | None]] = {
     "vom_kinh": ("kinh", None),
     "thang_may": ("thep", 0.0),  # cửa thang máy: hai cánh lùa thép không gỉ
     "buc_ban": ("go", 0.0),  # cửa bức bàn: nhiều cánh gỗ hẹp ghép kín cả gian (chùa, đình)
+    "cuon": ("cuon", 0.0),  # cửa cuốn thép khổ lớn (nhà xưởng, gara): lá cuốn, ray dẫn hai bên, hộp cuốn trên đầu
 }
 
 
@@ -132,6 +133,35 @@ def lift_door(width: float, height: float, wall_t: float) -> Parts:
     ym, lt = wall_t / 2, 0.04
     for x0, x1 in ((-half + f, -0.003), (0.003, half - f)):
         parts.append((box(x0, ym - lt / 2, 0.01, x1, ym + lt / 2, height - f).rounded(), "thang_may"))
+    return parts
+
+
+ROLLER_SLAT = 0.1  # bước lá cuốn
+
+
+def roller_door(width: float, height: float, wall_t: float) -> Parts:
+    """Cửa cuốn thép: các lá cuốn nằm ngang ghép kín lỗ (lùi 0,1 m sau mặt ngoài), thanh đáy, hai ray dẫn ở hai mép
+    lỗ phía trong, hộp cuốn tròn phía trên lỗ ở mặt trong tường."""
+    half = width / 2
+    y0, y1 = 0.08, 0.11
+    parts: Parts = []
+    n = max(1, round((height - 0.12) / ROLLER_SLAT))
+    step = (height - 0.12) / n
+    slats = Mesh()
+    for k in range(n):  # lá cuốn: mỗi lá hơi nhô ở giữa để thấy nếp
+        z = 0.12 + k * step
+        slats.add(box(-half, y0, z + 0.004, half, y1, z + step - 0.004))
+        slats.add(box(-half, y0 - 0.012, z + step * 0.35, half, y0, z + step * 0.65))
+    parts.append((slats, "cua_cuon"))
+    parts.append((box(-half, y0 - 0.02, 0.0, half, y1 + 0.02, 0.12).rounded(), "lan_can_thep"))  # thanh đáy
+    for x0, x1 in ((-half - 0.1, -half + 0.02), (half - 0.02, half + 0.1)):  # ray dẫn
+        parts.append((box(x0, wall_t, 0.0, x1, wall_t + 0.12, height + 0.15).rounded(), "lan_can_thep"))
+    r = 0.3  # hộp cuốn: lăng trụ 8 cạnh nằm ngang phía trên lỗ, mặt trong tường
+    yc, zc = wall_t + r, height + r + 0.05
+    ring = [(round(r * math.cos(math.pi / 8 + k * math.pi / 4), 6),
+             round(r * math.sin(math.pi / 8 + k * math.pi / 4), 6)) for k in range(8)]
+    plane = Frame((-half - 0.1, yc, zc), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0))  # pháp tuyến +x: dọc bề rộng lỗ
+    parts.append((extrude(ring, plane, 0.0, width + 0.2), "cua_cuon"))
     return parts
 
 

@@ -29,7 +29,8 @@ LOAI = {"IfcWall": "Tường", "IfcSlab": "Sàn", "IfcRoof": "Mái", "IfcDoor": 
         "IfcStairFlight": "Vế thang",
         "IfcRailing": "Lan can", "IfcCovering": "Lớp hoàn thiện", "IfcMember": "Thanh", "IfcPlate": "Tấm",
         "IfcOpeningElement": "Lỗ mở", "IfcSpace": "Phòng", "IfcCurtainWall": "Vách kính",
-        "IfcShadingDevice": "Lam che nắng", "IfcGeographicElement": "Cây xanh", "IfcRamp": "Dốc xe"}
+        "IfcShadingDevice": "Lam che nắng", "IfcGeographicElement": "Cây xanh", "IfcRamp": "Dốc xe",
+        "IfcTransportElement": "Cầu trục"}
 BO_QUA = ("IfcOpeningElement", "IfcSpace", "IfcFooting")
 ARRAY_BUFFER, ELEMENT_ARRAY_BUFFER = 34962, 34963
 FLOAT, USHORT, UINT = 5126, 5123, 5125
@@ -43,17 +44,24 @@ def thong_so(props: dict[str, Any]) -> list[list[str]]:
     """Thông số trong bộ thuộc tính của cấu kiện → các dòng [tên, giá trị] đọc được."""
     rows: list[list[str]] = []
     p = dict(props)
+    if isinstance(p.get("tiet_dien"), str) and p["tiet_dien"]:  # thép hình: I750×250, C200×70
+        rows.append(["Tiết diện", p["tiet_dien"]])
     if "rong_m" in p and "cao_m" in p:
         rows.append(["Rộng × cao", f"{_so(p.pop('rong_m'))} × {_so(p.pop('cao_m'))} m"])
     labels = [("be_cua_m", "Bệ cửa", " m"), ("rong_m", "Rộng", " m"), ("cao_m", "Cao", " m"), ("day_m", "Dày", " m"),
               ("dai_m", "Dài", " m"), ("duong_kinh_m", "Đường kính", " m"), ("doc_deg", "Độ dốc", "°"),
               ("vuon_m", "Vươn ra", " m"), ("sau_m", "Nhô ra", " m"), ("buoc_m", "Khoảng cách", " m"),
               ("dien_tich_m2", "Diện tích", " m²"), ("lui_m", "Cổ diêm lùi vào", " m"),
-              ("co_diem_m", "Cổ diêm cao", " m"), ("dai_bo_m", "Dài bờ nóc, bờ dải", " m")]
+              ("co_diem_m", "Cổ diêm cao", " m"), ("dai_bo_m", "Dài bờ nóc, bờ dải", " m"),
+              ("doc_phan_tram", "Độ dốc theo %", " %"), ("nhip_m", "Nhịp", " m"), ("kg_m", "Khối lượng", " kg/m"),
+              ("cao_do_noc_m", "Cao độ nóc", " m"), ("cua_troi_dai_m", "Cửa trời dài", " m"),
+              ("cua_troi_rong_m", "Cửa trời rộng", " m"), ("tai_trong_t", "Sức nâng", " tấn"),
+              ("khau_do_m", "Khẩu độ", " m"), ("cao_ray_m", "Cao độ mặt ray", " m")]
     for key, label, unit in labels:
         if isinstance(p.get(key), int | float):
             rows.append([label, f"{_so(float(p[key]))}{unit}"])
-    for key, label in (("so_lam", "Số lam"), ("so_bon", "Số bồn cây"), ("so_dau_dao", "Số đầu đao")):
+    for key, label in (("so_lam", "Số lam"), ("so_bon", "Số bồn cây"), ("so_dau_dao", "Số đầu đao"),
+                       ("nhip", "Chạy ở nhịp số")):
         if isinstance(p.get(key), int):
             rows.append([label, str(p[key])])
     if isinstance(p.get("khe_ho_m"), int | float):

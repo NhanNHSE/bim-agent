@@ -75,7 +75,7 @@ def test_round_budget(tmp_path):
 
 
 def test_invalid_design_counts_as_a_round(tmp_path):
-    bad = {**HOUSE, "tang": [{"id": "T1", "ten": "Tầng 1", "cao_m": 12}]}
+    bad = {**HOUSE, "tang": [{"id": "T1", "ten": "Tầng 1", "cao_m": 13}]}
     s, model, box = setup(tmp_path, [step(("viet_thiet_ke", {"ban_thiet_ke": bad}))] * 3)
     r = run_agent(s, model, box, max_rounds=2)
     assert r.ly_do == "het_vong" and r.vong == 2 and s.latest is None
