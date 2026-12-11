@@ -3,6 +3,8 @@
 Quy tắc:
 - **Cột** ở bốn góc mỗi khối. Cạnh dài của khối được chia đều để khoảng cột không quá `s_max`; khối lớn chia
   trước, khối nhỏ dùng lại đường chia của khối lớn nếu rơi vào cạnh của nó, để các hàng cột thẳng nhau.
+- Cạnh ngắn của khối mà có phòng hở (hành lang hở, hiên) chạy dọc cũng được chia đều như vậy: cột ở đó lộ ra
+  thành hàng cột hiên, không để nhịp trống dài.
 - Tâm cột lùi vào khối "chủ" nửa bề dày tường bao, nên cột nằm trong tường. Khối chủ là khối cao nhất có điểm đó
   trên biên, để cột vẫn nằm trong tường ở các tầng trên, nơi chỉ còn khối cao.
 - **Dầm** ở đỉnh mỗi tầng: theo cạnh các khối giữa hai cột liền nhau (cạnh chung của hai khối chỉ có một dầm),
@@ -213,7 +215,34 @@ class _Deriver:
             axis, vals = self.bays[k.id]
             for v in vals[1:-1]:
                 pts |= {(r6(x0), v), (r6(x1), v)} if axis == "y" else {(v, r6(y0)), (v, r6(y1))}
+            for a, b in self.open_short_edges(k, axis):
+                n = max(1, math.ceil(math.dist(a, b) / self.rules.s_max - 1e-9))
+                pts |= {(r6(a[0] + (b[0] - a[0]) * j / n), r6(a[1] + (b[1] - a[1]) * j / n)) for j in range(1, n)}
         return sorted(pts, key=lambda p: (p[1], p[0]))
+
+    def open_short_edges(self, k: Khoi, axis: str) -> list[tuple[Pt, Pt]]:
+        """Cạnh ngắn của khối có phòng hở (`ho`) chạy dọc theo một đoạn dài hơn khoảng cột tối đa (đầu hành lang hở
+        ngắn hơn thì đã có cột góc đỡ, không cần chia)."""
+        x0, y0, x1, y1 = self.rects[k.id]
+        lo, hi = self.span[k.id]
+        short = [((x0, y0), (x1, y0)), ((x0, y1), (x1, y1))] if axis == "y" else [((x0, y0), (x0, y1)),
+                                                                               ((x1, y0), (x1, y1))]
+        out = []
+        for a, b in short:
+            for p in self.bt.phong:
+                if p.ho is None or not lo <= self.bt.storey_index(p.tang) <= hi:
+                    continue
+                r = rect(p.hcn)
+                if not (x0 - EPS <= r[0] and r[2] <= x1 + EPS and y0 - EPS <= r[1] and r[3] <= y1 + EPS):
+                    continue
+                if axis == "y":  # cạnh ngắn nằm ngang: phòng có cạnh trên đường y đó
+                    run = r[2] - r[0] if abs(r[1] - a[1]) < EPS or abs(r[3] - a[1]) < EPS else 0.0
+                else:
+                    run = r[3] - r[1] if abs(r[0] - a[0]) < EPS or abs(r[2] - a[0]) < EPS else 0.0
+                if run > self.rules.s_max + EPS:
+                    out.append((a, b))
+                    break
+        return out
 
     def columns(self) -> list[Column]:
         raw: list[tuple[Pt, Pt, tuple[float, float], tuple[str, ...], tuple[str, ...]]] = []

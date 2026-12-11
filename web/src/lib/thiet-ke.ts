@@ -5,7 +5,15 @@ import { so } from "./so";
 export type HCN = { x: number; y: number; rong: number; sau: number };
 export type Tang = { id: string; ten: string; cao_m: number; giong_tang?: string | null };
 export type Khoi = { id: string; hcn: HCN; tu_tang: string; den_tang: string };
-export type Phong = { id: string; ten: string; tang: string; loai: string; hcn: HCN; mo_thong?: string[] };
+export type Phong = {
+  id: string;
+  ten: string;
+  tang: string;
+  loai: string;
+  hcn: HCN;
+  mo_thong?: string[];
+  ho?: string | null; // phòng hở: kiểu lan can ở các cạnh giáp ngoài trời
+};
 export type Cua = {
   id: string;
   loai: "cua_so" | "cua_di";

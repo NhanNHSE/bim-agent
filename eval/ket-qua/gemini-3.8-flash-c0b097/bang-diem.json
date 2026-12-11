@@ -1,0 +1,92 @@
+{
+ "dot": "gemini-3.8-flash-c0b097",
+ "model": "gemini-3.8-flash",
+ "render": true,
+ "cap_nhat": "2026-12-11 07:34",
+ "tong": {
+  "du_kien": 2,
+  "xong": 2,
+  "dang_do": 0,
+  "dat": 0,
+  "luot_goi": 34,
+  "thoi_gian_s": 973.3
+ },
+ "ca": {
+  "08-truong-tieu-hoc": {
+   "ten": "Trường tiểu học 3 tầng hình chữ U",
+   "du_kien": 2,
+   "xong": 2,
+   "dat": 0,
+   "agent_dat": 1,
+   "dung_vi": {
+    "dat": 1,
+    "anh_chua_dat": 1
+   },
+   "tieu_chi_dat": 0.9,
+   "vong_tb": 4.0,
+   "luot_goi_tb": 17.0,
+   "thoi_gian_tb_s": 486.6,
+   "truot": {
+    "IfcWall": 2,
+    "kết quả": 1
+   },
+   "chua_dung_duoc": [
+    "Thiết bị trường học chuyên dụng, bàn ghế học sinh, bảng chống loá, thiết bị PCCC chuyên dụng",
+    "Cửa đi 2 cánh mở ra ngoài tiêu chuẩn lớp học (thư viện hiện có cửa kính, cửa gỗ quy chuẩn chung)",
+    "Thư viện hiện chưa hỗ trợ mái ngói phức tạp hình chữ U liền khối hoặc mái bằng seno thu nước trường học (hiện dùng mái chóp riêng theo từng khối chữ nhật)",
+    "Chưa có ký hiệu trang thiết bị trường học chuyên dụng (bảng đen, bàn ghế học sinh, bục giảng)"
+   ]
+  }
+ },
+ "lan_chay": [
+  {
+   "ca": "08-truong-tieu-hoc",
+   "lan": 1,
+   "thu_muc": "08-truong-tieu-hoc/lan-1",
+   "vong": 4,
+   "luot_goi": 20,
+   "token": 393953,
+   "thoi_gian_s": 534.0,
+   "chua_dung_duoc": [
+    "Thiết bị trường học chuyên dụng, bàn ghế học sinh, bảng chống loá, thiết bị PCCC chuyên dụng",
+    "Cửa đi 2 cánh mở ra ngoài tiêu chuẩn lớp học (thư viện hiện có cửa kính, cửa gỗ quy chuẩn chung)"
+   ],
+   "trang_thai": "xong",
+   "ly_do": "dat",
+   "phien_ban": 5,
+   "diem_anh": 7.24,
+   "diem_anh_cao_nhat": 7.24,
+   "dat": false,
+   "so_dat": 20,
+   "so_tieu_chi": 21,
+   "truot": [
+    "IfcWall"
+   ]
+  },
+  {
+   "ca": "08-truong-tieu-hoc",
+   "lan": 2,
+   "thu_muc": "08-truong-tieu-hoc/lan-2",
+   "vong": 4,
+   "luot_goi": 14,
+   "token": 272868,
+   "thoi_gian_s": 439.3,
+   "chua_dung_duoc": [
+    "Thư viện hiện chưa hỗ trợ mái ngói phức tạp hình chữ U liền khối hoặc mái bằng seno thu nước trường học (hiện dùng mái chóp riêng theo từng khối chữ nhật)",
+    "Chưa có ký hiệu trang thiết bị trường học chuyên dụng (bảng đen, bàn ghế học sinh, bục giảng)"
+   ],
+   "trang_thai": "xong",
+   "ly_do": "anh_chua_dat",
+   "phien_ban": 3,
+   "diem_anh": 6.48,
+   "diem_anh_cao_nhat": 6.48,
+   "dat": false,
+   "so_dat": 19,
+   "so_tieu_chi": 21,
+   "truot": [
+    "kết quả",
+    "IfcWall"
+   ]
+  }
+ ]
+}

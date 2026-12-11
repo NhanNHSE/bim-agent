@@ -170,6 +170,20 @@ def classical_column(diameter: float, height: float, segments: int = 24) -> Part
     ]
 
 
+def square_column(width: float, height: float) -> Parts:
+    """Cột vuông: đế hai cấp, thân vuông, mũ hai cấp (trang trí giản dị cho trường học, nhà công cộng)."""
+    w, h = width, height
+    base, step = 0.1, 0.06
+    a, b = 0.65 * w, 0.58 * w
+    return [
+        (box(-a, -a, 0.0, a, a, base), "cot"),
+        (box(-b, -b, base, b, b, base + step), "cot"),
+        (box(-w / 2, -w / 2, base + step, w / 2, w / 2, h - base - step), "cot"),
+        (box(-b, -b, h - base - step, b, b, h - base), "cot"),
+        (box(-a, -a, h - base, a, a, h), "cot"),
+    ]
+
+
 def baluster(height: float, segments: int = 12) -> Mesh:
     """Con tiện: khối vuông ở hai đầu, thân tiện hình bình."""
     blk_b, blk_t = 0.06, 0.05
@@ -227,6 +241,58 @@ def balustrade(path: Sequence[P2], height: float, z0: float = 0.0, max_gap: floa
             cx, cy = a2[0] + ux * step * k, a2[1] + uy * step * k
             parts.append((_rotate_z(bal, ang).moved(cx, cy, z0 + rail_b), "lan_can"))
     return parts
+
+
+STEEL_POST = 0.05  # trụ thép hộp 50 × 50
+STEEL_BAR = 0.02  # song đứng thép vuông 20 × 20
+STEEL_STEP = 0.11  # khoảng tâm tối đa giữa hai song (kể cả từ mặt trụ tới tâm song đầu tiên)
+STEEL_POST_SPAN = 2.0  # khoảng trụ tối đa
+
+
+def steel_railing_gap() -> float:
+    """Khe hở lớn nhất của lan can song thép: giữa mặt trụ và song đầu tiên (lớn hơn khe giữa hai song)."""
+    return round(STEEL_STEP - STEEL_BAR / 2, 4)
+
+
+def steel_railing(path: Sequence[P2], height: float, z0: float = 0.0) -> Parts:
+    """Lan can song thép dọc đường gấp khúc: trụ hộp ở hai đầu, mỗi góc và cách nhau ≤ 2 m, tay vịn liền, thanh dưới
+    cách sàn 6 cm, song đứng giữa các trụ."""
+    post, bar = STEEL_POST, STEEL_BAR
+    rail_h, rail_w = 0.05, 0.06
+    bottom = (0.06, 0.1)  # thanh dưới: từ 6 tới 10 cm
+    top = height - rail_h
+    plane = Frame((0.0, 0.0, z0), (1.0, 0.0, 0.0), (0.0, 1.0, 0.0))
+    parts: Parts = [(sweep([(-rail_w / 2, top), (rail_w / 2, top), (rail_w / 2, height), (-rail_w / 2, height)],
+                           list(path), False, plane), "lan_can_thep")]
+    posts = _posts(path, STEEL_POST_SPAN)
+    for p in posts:
+        parts.append((box(p[0] - post / 2, p[1] - post / 2, z0, p[0] + post / 2, p[1] + post / 2, z0 + top),
+                      "lan_can_thep"))
+    for a, b in _runs(posts):
+        length = math.dist(a, b)
+        ux, uy = (b[0] - a[0]) / length, (b[1] - a[1]) / length
+        a2 = (a[0] + ux * post / 2, a[1] + uy * post / 2)
+        b2 = (b[0] - ux * post / 2, b[1] - uy * post / 2)
+        parts.append((sweep([(-bar, bottom[0]), (bar, bottom[0]), (bar, bottom[1]), (-bar, bottom[1])], [a2, b2],
+                            False, plane), "lan_can_thep"))
+        clear = length - post
+        n = max(1, math.ceil(clear / STEEL_STEP - 1e-9) - 1)
+        step = clear / (n + 1)
+        for k in range(1, n + 1):
+            cx, cy = a2[0] + ux * step * k, a2[1] + uy * step * k
+            parts.append((box(cx - bar / 2, cy - bar / 2, z0 + bottom[1], cx + bar / 2, cy + bar / 2, z0 + top),
+                          "lan_can_thep"))
+    return parts
+
+
+def parapet(path: Sequence[P2], height: float, thickness: float, z0: float = 0.0) -> Parts:
+    """Lan can tường lửng dọc đường gấp khúc (đường tim tường): tường xây mỏng, gờ đỉnh nhô 3 cm mỗi bên."""
+    t, cap, over = thickness / 2, 0.06, 0.03
+    plane = Frame((0.0, 0.0, z0), (1.0, 0.0, 0.0), (0.0, 1.0, 0.0))
+    wall = [(-t, 0.0), (t, 0.0), (t, height - cap), (-t, height - cap)]
+    coping = [(-t - over, height - cap), (t + over, height - cap), (t + over, height), (-t - over, height)]
+    return [(sweep(wall, list(path), False, plane), "tuong_ngoai"),
+            (sweep(coping, list(path), False, plane), "phao")]
 
 
 def _posts(path: Sequence[P2], max_span: float) -> list[P2]:

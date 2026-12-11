@@ -71,7 +71,7 @@ TRUONG: dict[str, list[tuple[str, str]]] = {
     "tang": [("ten", "Tên"), ("cao_m", "Chiều cao tầng"), ("giong_tang", "Giống tầng (tầng điển hình)")],
     "khoi": [*O_HCN, ("tu_tang", "Từ tầng"), ("den_tang", "Đến tầng")],
     "phong": [("ten", "Tên"), ("loai", "Công năng"), *O_HCN, ("mo_thong", "Thông với (không có tường ngăn)"),
-              ("dt_yeu_cau_m2", "Diện tích yêu cầu")],
+              ("ho", "Hở ra ngoài trời (hành lang hở, hiên)"), ("dt_yeu_cau_m2", "Diện tích yêu cầu")],
     "cua": [("mau", "Kiểu cửa"), ("canh", "Nằm ở cạnh"), ("cach_m", "Tâm cửa cách đầu cạnh"), ("rong_m", "Rộng"),
             ("cao_m", "Cao, kể cả vòm"), ("be_cua_m", "Bệ cửa cách sàn")],
     "cot": [("x", "Cách mép trái khu đất (x)"), ("y", "Cách mép đường (y)"), ("duong_kinh_m", "Đường kính")],
@@ -84,25 +84,27 @@ NHAN_AN = {"id": "Mã", "tang": "Tầng", "loai": "Loại", "phong": "Phòng", "
            "tren_tang": "Trên tầng"}
 TRONG = {("cua", "cach_m"): "giữa cạnh", ("cua", "be_cua_m"): "mặc định (cửa sổ 0,9 m, cửa đi 0)",
          ("ban_cong", "canh_lan_can"): "mọi cạnh không giáp nhà", ("phong", "dt_yeu_cau_m2"): "chưa nêu",
-         ("tang", "giong_tang"): "không (tầng có phòng riêng)"}
+         ("tang", "giong_tang"): "không (tầng có phòng riêng)", ("phong", "ho"): "không (phòng kín)"}
 THAM_CHIEU = {("khoi", "tu_tang"): "tang", ("khoi", "den_tang"): "tang", ("phong", "mo_thong"): "phong_cung_tang",
               ("tang", "giong_tang"): "tang"}
 BUOC = {"doc_deg": 1, "cot_san_m": 0.05, "dt_yeu_cau_m2": 0.5}
 
 LOAI_PHONG = {"khach": "Phòng khách", "an": "Phòng ăn", "bep": "Bếp", "ngu": "Phòng ngủ", "wc": "WC",
               "thang": "Cầu thang", "sanh": "Sảnh", "hanh_lang": "Hành lang", "tho": "Phòng thờ", "giat": "Giặt phơi",
-              "sinh_hoat": "Sinh hoạt chung", "lam_viec": "Phòng làm việc", "kho": "Kho", "khac": "Khác"}
+              "sinh_hoat": "Sinh hoạt chung", "lam_viec": "Phòng làm việc", "kho": "Kho", "hoc": "Phòng học",
+              "khac": "Khác"}
 CANH = {"truoc": "Phía trước (giáp đường)", "sau": "Phía sau", "trai": "Bên trái", "phai": "Bên phải"}
-LAN_CAN = {"con_tien": "Con tiện", "khong": "Không có"}
+LAN_CAN = {"con_tien": "Con tiện", "song_thep": "Song thép", "tuong_lung": "Tường lửng", "khong": "Không có"}
 MAU_CUA = {"vom": "Vòm bán nguyệt", "vom_thap": "Vòm thấp", "chu_nhat": "Chữ nhật", "vom_go": "Gỗ, ô kính vòm",
            "go": "Gỗ pano", "kinh": "Kính khung nhôm", "vom_kinh": "Kính, đỉnh vòm"}
 KIEU_MAI = {"chop": "Mái chóp"}
 LUA_CHON = {"loai": LOAI_PHONG, "canh": CANH, "huong_xuong": CANH, "canh_lan_can": CANH, "lan_can": LAN_CAN,
-            "kieu": KIEU_MAI}
+            "ho": LAN_CAN, "kieu": KIEU_MAI}
 VAI_TRO = {"tuong_ngoai": "Tường ngoài", "tuong_trong": "Tường trong", "phao": "Phào chỉ", "mai": "Mái",
            "diem_mai": "Diềm mái", "bung_mai": "Bụng mái", "san": "Sàn", "ket_cau": "Kết cấu",
            "san_ngoai": "Sàn ngoài trời", "nen": "Nền", "bac": "Bậc", "cau_thang": "Cầu thang",
-           "khung_cua": "Khung cửa", "canh_cua": "Cánh cửa", "kinh": "Kính", "cot": "Cột", "lan_can": "Lan can"}
+           "khung_cua": "Khung cửa", "canh_cua": "Cánh cửa", "kinh": "Kính", "cot": "Cột", "lan_can": "Lan can",
+           "lan_can_thep": "Lan can thép"}
 TEN_LOAI_CUA = {"cua_so": "Cửa sổ", "cua_di": "Cửa đi"}
 
 

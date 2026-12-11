@@ -258,3 +258,25 @@ def test_answer_to_ask_back_continues_from_description(tmp_path):
     assert r.ly_do == "dat"
     text = model2.requests[0]["history"][0].text
     assert "Bỏ hồ bơi." in text and "Hồ bơi 20 m" in text  # agent biết đã hỏi gì và người dùng chọn gì
+
+
+def test_session_read_waits_while_windows_replaces_the_state_file(tmp_path, monkeypatch):
+    """Giao diện web đọc state.json đúng lúc agent thay file: Windows tạm báo PermissionError, phải đợi rồi đọc lại."""
+    from pathlib import Path
+
+    from bim_agent.agent.session import Session
+
+    s = Session.create(tmp_path, "Nhà thử.")
+    s.data["x"] = 1
+    s.save()
+    real = Path.read_text
+    fails = {"n": 2}
+
+    def flaky(self, *a, **k):
+        if self.name == "state.json" and fails["n"] > 0:
+            fails["n"] -= 1
+            raise PermissionError(13, "file đang được thay")
+        return real(self, *a, **k)
+
+    monkeypatch.setattr(Path, "read_text", flaky)
+    assert Session(s.dir).data["x"] == 1 and fails["n"] == 0

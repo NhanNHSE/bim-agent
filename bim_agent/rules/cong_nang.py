@@ -148,6 +148,8 @@ def access_graph(ctx: Context) -> tuple[dict[str, set[str]], list[Cua]]:
         for o in p.mo_thong:
             if o in g:
                 link(p.id, o)
+    for e in ctx.asm.open_edges.get(ctx.bt.tang[0].id, []):  # phòng hở ở tầng 1 (hiên, hành lang hở) thông ra sân
+        link(e.room, "ngoai")
     tang = [t.id for t in ctx.bt.tang]
     for i in range(len(tang) - 1):
         for p in ctx.bt.phong:
@@ -211,6 +213,8 @@ def column_in_room(ctx: Context):
         if c.round:
             continue
         for s in c.storeys:
+            if ctx.asm.on_open_edge(s, c.src, st.t_int / 2):
+                continue  # cột ở mép phòng hở (hiên, hành lang hở) lộ ra là có chủ ý
             if not _in_wall(ctx, (c.x, c.y), s, st.t_ext):
                 room = ctx.room_at(s, (c.x, c.y))
                 where = f"giữa {room.ten.lower()} ({room.id})" if room else "ngoài tường"

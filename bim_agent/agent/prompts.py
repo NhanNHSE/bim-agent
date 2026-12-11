@@ -70,17 +70,25 @@ def library_text() -> str:
     roles = sorted(load_style(style_keys[0]).roles) if style_keys else []
     mats = load_materials()
     return "\n".join([
-        f"- loai phòng: {', '.join(get_args(LoaiPhong))}",
+        f"- loai phòng: {', '.join(get_args(LoaiPhong))}  (hoc: phòng học)",
         f"- cửa sổ (cua.loai = cua_so), mau: {', '.join(lib.WINDOW_TEMPLATES)}  (vom: đầu vòm bán nguyệt; vom_thap: "
         "vòm thấp; chu_nhat: chữ nhật)",
         f"- cửa đi (cua.loai = cua_di), mau: {', '.join(lib.DOOR_TEMPLATES)}  (vom_go: cửa chính gỗ 2 cánh có ô kính "
         "vòm; go: cửa gỗ trong nhà; kinh: cửa kính khung ra ban công; vom_kinh: cửa kính đầu vòm)",
         f"- cua.loai: {' | '.join(get_args(Cua.model_fields['loai'].annotation))}",
-        "- mái: chỉ có mái chóp (kieu = chop), dốc 15–50°, vươn 0–1,5 m, lợp ngói",
-        "- ban công, hiên, sảnh, sân thượng: trường lan_can của chính mục đó = con_tien (lan can con tiện) hoặc "
-        "khong. Đây là KIỂU lan can, không phải vật liệu; màu lan can đổi qua phong_cach.vat_lieu.lan_can",
-        "- cột: mau = tron_tan_co_dien (cột tròn có đầu, chân cột); cột chỉ là trang trí, không đỡ mái (chưa có mái "
-        "hiên, mái sảnh)",
+        "- mái: chỉ có mái chóp (kieu = chop), dốc 15–50°, vươn 0–1,5 m, lợp ngói; muốn lợp tôn giả ngói thì đổi "
+        "phong_cach.vat_lieu.mai = ton_gia_ngoi_do",
+        "- kiểu lan can (dùng cho ban_cong.lan_can và phong.ho): con_tien (con tiện), song_thep (song thép đứng), "
+        "tuong_lung (tường lửng xây, màu tường ngoài) hoặc khong. Đây là KIỂU lan can, không phải vật liệu; màu đổi "
+        "qua phong_cach.vat_lieu.lan_can (con tiện) và vat_lieu.lan_can_thep (song thép). Công trình không phải nhà ở "
+        "thì lan can tự cao 1,1 m",
+        "- phòng hở (hành lang hở, hiên có hàng cột, hành lang ngoài của trường học): ghi ho = kiểu lan can cho "
+        "phòng đó. Các cạnh giáp ngoài trời của phòng hở không xây tường và không đặt cửa ở đó (cửa đặt trên tường "
+        "ngăn giữa phòng hở và phòng bên trong); cột khung ở mép ngoài lộ ra thành hàng cột đều, sơn theo vai trò "
+        "cot; lan can chạy dọc các cạnh đó từ tầng 2 trở lên; ở tầng 1 phòng hở thông thẳng ra sân (tính là lối "
+        "vào). Phòng hở nằm TRONG khối nhà nên mái của khối che luôn",
+        "- cột (cot): mau = tron_tan_co_dien (cột tròn có đầu, chân cột) hoặc vuong (cột vuông có đế, mũ đơn giản; "
+        "duong_kinh_m là cạnh cột); cột chỉ là trang trí, không đỡ mái (chưa có mái hiên, mái sảnh riêng)",
         f"- gói phong cách (phong_cach.goi): {', '.join(style_keys)}"
         + (" (hiện chỉ có gói này: phong cách khác vẫn dùng gói này, đổi màu qua vat_lieu, phần còn thiếu ghi vào "
            "chua_dung_duoc)" if len(style_keys) == 1 else ""),
@@ -89,7 +97,8 @@ def library_text() -> str:
         "- khung bê tông cốt thép (cột, dầm, giằng, móng) do máy tự sinh từ các khối nhà, không ghi vào bản thiết kế. "
         "Cột ở 4 góc mỗi khối và chia đều dọc cạnh dài (cách nhau ≤ 4,5 m); cạnh ngắn không có cột giữa nên CẠNH "
         "NGẮN MỖI KHỐI KHÔNG QUÁ 8 m (nên ≤ 6 m). Nhà sâu hoặc rộng hơn thì ghép nhiều khối kề nhau và đặt tường ngăn "
-        "dọc chỗ hai khối giáp nhau (cột nằm trên đường đó). Thêm tường không sinh thêm cột",
+        "dọc chỗ hai khối giáp nhau (cột nằm trên đường đó). Thêm tường không sinh thêm cột. Cạnh ngắn có phòng hở "
+        "chạy dọc cũng được chia cột ≤ 4,5 m",
         "- cầu thang do máy tự sinh trong phòng loai = thang (thang chữ U); các tầng có thang phải xếp phòng thang "
         "chồng đúng vị trí nhau",
     ])
@@ -125,9 +134,11 @@ vào trong, z lên. ±0.00 là mặt sàn tầng 1; sân thấp hơn (khu_dat.co
 - Phòng của mỗi tầng LÁT KÍN mặt bằng khối của tầng đó, đo tới mặt ngoài tường bao, không chồng lên nhau, không để \
 hở. Ranh giới hai phòng thành tường ngăn, trừ khi hai phòng ghi nhau trong mo_thong.
 - Cửa gắn vào một cạnh (canh) của phòng: truoc (phía đường, y nhỏ), sau, trai (x nhỏ), phai. Cạnh đó phải có tường \
-(tường bao, hoặc tường ngăn với phòng bên cạnh). cach_m đo từ đầu cạnh (x nhỏ hoặc y nhỏ) tới tâm cửa.
+(tường bao, hoặc tường ngăn với phòng bên cạnh); cạnh giáp ngoài trời của phòng hở không có tường. cach_m đo từ đầu \
+cạnh (x nhỏ hoặc y nhỏ) tới tâm cửa.
 - Mỗi phòng ở phải có cửa đi tới được từ cửa chính; phòng ngủ, phòng khách, bếp nên có cửa sổ ra ngoài.
-- Ban công, sảnh, hiên, sân thượng nằm ngoài khối nhà (hoặc trên mái bằng của khối thấp hơn với co_san = false).
+- Ban công, sảnh, sân thượng (và hiên không có hàng cột) nằm ngoài khối nhà (hoặc trên mái bằng của khối thấp hơn \
+với co_san = false). Hiên, hành lang có hàng cột và chung mái với nhà thì làm bằng phòng hở (ho) trong khối nhà.
 - Mái chóp đặt lên đỉnh tầng tren_tang của một khối (hcn của mái trùng hcn của khối).
 - Mô tả nêu diện tích phòng nào thì chép đúng số đó vào dt_yeu_cau_m2 của phòng đó, không tự đổi số này. Đó là \
 diện tích lọt lòng (trừ tường, như ghi trên bản vẽ), nên hcn phải rộng hơn khoảng 10–15 %. Bộ luật báo khi phòng lệch \

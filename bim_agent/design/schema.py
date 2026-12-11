@@ -26,8 +26,10 @@ TEN_LOAI_CONG_TRINH: dict[str, str] = {
 NHAN_CHUA_KIEM = "Chưa kiểm quy chuẩn và kết cấu"  # nhãn gắn trên kết quả của loại khác nhà ở (thiết kế mục 1)
 LoaiPhong = Literal[
     "khach", "an", "bep", "ngu", "wc", "thang", "sanh", "hanh_lang", "tho", "giat", "sinh_hoat",
-    "lam_viec", "kho", "khac",
+    "lam_viec", "kho", "hoc", "khac",
 ]
+LanCan = Literal["con_tien", "song_thep", "tuong_lung", "khong"]
+TEN_LAN_CAN: dict[str, str] = {"con_tien": "con tiện", "song_thep": "song thép", "tuong_lung": "tường lửng"}
 
 
 class _Model(BaseModel):
@@ -86,6 +88,7 @@ class Phong(_Model):
     """Phòng của một tầng. Các phòng lát kín mặt bằng tầng, đo tới mặt ngoài tường bao.
 
     Ranh giới giữa hai phòng thành tường ngăn, trừ khi hai phòng ghi nhau trong `mo_thong`.
+    Phòng hở (`ho`, vd hành lang hở, hiên): các cạnh giáp ngoài trời không có tường bao.
     """
 
     id: Id
@@ -98,6 +101,12 @@ class Phong(_Model):
         default=None, gt=0, le=1000,
         description="diện tích người dùng nêu cho phòng này (m², lọt lòng); chép đúng số trong mô tả, "
                     "không nêu thì bỏ trống",
+    )
+    ho: LanCan | None = Field(
+        default=None,
+        description="phòng hở (hành lang hở, hiên): các cạnh giáp ngoài trời KHÔNG xây tường, không đặt cửa; lộ ra "
+                    "hàng cột khung. Giá trị là kiểu lan can ở các cạnh đó từ tầng 2 trở lên (tầng 1 đi thẳng ra "
+                    "sân); 'khong' là không lan can. Bỏ trống là phòng kín",
     )
 
 
@@ -127,11 +136,11 @@ class Cot(_Model):
     """Cột đứng trên sàn tầng `tang`, cao tới mặt dưới sàn tầng trên."""
 
     id: Id
-    mau: str = "tron_tan_co_dien"
+    mau: Literal["tron_tan_co_dien", "vuong"] = "tron_tan_co_dien"
     x: float
     y: float
     tang: Id
-    duong_kinh_m: float = Field(default=0.32, ge=0.15, le=1.0)
+    duong_kinh_m: float = Field(default=0.32, ge=0.15, le=1.0, description="đường kính cột tròn, hoặc cạnh cột vuông")
 
 
 class BanCong(_Model):
@@ -145,7 +154,7 @@ class BanCong(_Model):
     ten: str
     tang: Id
     hcn: HCN
-    lan_can: Literal["con_tien", "khong"] = "con_tien"
+    lan_can: LanCan = "con_tien"
     canh_lan_can: list[Canh] | None = None
     co_san: bool = True
 

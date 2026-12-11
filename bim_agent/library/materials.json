@@ -3,11 +3,16 @@
   "son_kem":      {"ten": "Sơn nước ngoại thất màu kem",        "mau": "#E6D2A8", "nham": 0.85, "van": "tuong_vua", "co_van_m": 2.5, "nhuom": 1.0, "loi": 0.15},
   "son_trang":    {"ten": "Sơn nước ngoại thất màu trắng",      "mau": "#F4F2EC", "nham": 0.7,  "van": "tuong_vua", "co_van_m": 2.5, "nhuom": 1.0, "loi": 0.1},
   "son_noi_that": {"ten": "Sơn nước nội thất màu trắng ngà",    "mau": "#ECE7DA", "nham": 0.9},
+  "son_vang_nhat": {"ten": "Sơn nước ngoại thất màu vàng nhạt", "mau": "#EBD48C", "nham": 0.85, "van": "tuong_vua", "co_van_m": 2.5, "nhuom": 1.0, "loi": 0.15},
+  "son_xam":      {"ten": "Sơn nước ngoại thất màu xám nhạt",   "mau": "#B9B7B1", "nham": 0.85, "van": "tuong_vua", "co_van_m": 2.5, "nhuom": 1.0, "loi": 0.15},
+  "son_xanh_nhat": {"ten": "Sơn nước ngoại thất màu xanh nhạt", "mau": "#A9CBD8", "nham": 0.85, "van": "tuong_vua", "co_van_m": 2.5, "nhuom": 1.0, "loi": 0.15},
   "ngoi_nau_do":  {"ten": "Ngói đất nung màu nâu đỏ",           "mau": "#7A2A18", "nham": 0.65, "van": "ngoi", "co_van_m": 4.0, "nhuom": 0.7, "anh_xa": "mai", "loi": 0.8},
+  "ton_gia_ngoi_do": {"ten": "Tôn giả ngói màu đỏ",         "mau": "#8A2219", "nham": 0.62, "anh_xa": "mai"},
   "go_nau":       {"ten": "Gỗ tự nhiên sơn màu nâu",            "mau": "#5E3A22", "nham": 0.45, "van": "go", "co_van_m": 1.2, "nhuom": 0.3, "loi": 0.05},
   "khung_trang":  {"ten": "Khung nhôm sơn tĩnh điện màu trắng", "mau": "#EFEFEA", "nham": 0.35},
   "kinh":         {"ten": "Kính trong",                         "mau": "#33454F", "nham": 0.03, "trong_suot": 0.6},
   "da_granite":   {"ten": "Đá granite xám",                     "mau": "#A7A199", "nham": 0.4,  "van": "da", "co_van_m": 0.8, "nhuom": 0.0, "loi": 0.05},
   "gach_lat":     {"ten": "Gạch lát nền ngoài trời",            "mau": "#D2C4AA", "nham": 0.6,  "van": "gach_lat", "co_van_m": 1.8, "nhuom": 0.0, "loi": 0.2},
+  "thep_son_xam": {"ten": "Thép sơn tĩnh điện màu xám đậm",   "mau": "#4A4D50", "nham": 0.45},
   "be_tong":      {"ten": "Bê tông cốt thép",                   "mau": "#A3A39E", "nham": 0.9}
 }

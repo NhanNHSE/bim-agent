@@ -28,8 +28,8 @@ bim_agent/
   design/      bản thiết kế: khuôn mẫu (schema.py), đọc file, kiểm tra tính nhất quán (check.py),
                tầng điển hình (typical.py: nở bản thiết kế, gộp phát hiện lặp về mục gốc)
   geometry/    hình học thuần Python: ghép hình chữ nhật, suy ra tường, mái chóp, quét profile, tiện tròn
-  library/     thư viện cấu kiện (cửa vòm, cột tròn, lan can con tiện, phào chỉ, cầu thang…),
-               gói phong cách (styles/*.json), bảng vật liệu (materials.json)
+  library/     thư viện cấu kiện (cửa vòm, cột tròn, cột vuông, lan can con tiện, song thép, tường lửng, phào chỉ,
+               cầu thang…), gói phong cách (styles/*.json), bảng vật liệu (materials.json)
   structure/   khung BTCT sơ bộ tự sinh từ khối nhà: cột, dầm, giằng, móng (frame.py)
   build/       bản thiết kế → mô hình trung gian (model.py) → file IFC (ifc_writer.py)
   render/      chạy Blender: runner.py (trong .venv) gọi scene.py (chạy bên trong Blender)
@@ -172,6 +172,13 @@ phiên: out/phien/<ngày-giờ>/  mo-ta.txt, vNNN.json, ifc/, xem/, nhat-ky.json
   Không có tầng điển hình thì `expand` trả lại đúng đối tượng cũ: IFC giống từng byte.
 - `typical.merge_copies` gộp phát hiện lặp lại ở các bản sao về mục gốc (tầng mẫu cũng có thì bỏ; chỉ bản sao có thì
   giữ một dòng, ghi "lặp lại ở tầng …"). Ở giao diện, bấm vào bản sao trong hình 3D (`P2-ngu~T5`) mở mục gốc ở tầng mẫu.
+- Phòng hở (`Phong.ho`, quyết định 34): `Assembly.storey_walls` chia mỗi cạnh đường bao thành khoảng có tường và khoảng
+  giáp phòng hở; tường bao chỉ dựng ở khoảng có tường (đầu giáp khoảng hở cắt vuông và kéo thêm nửa bề dày tường ngăn để
+  che đầu tường ngăn). `asm.open_edges[tầng]` (theo phòng) và `asm.open_runs[tầng]` (đã gộp) ghi các đoạn không tường;
+  `on_open_edge()` dùng cho: sơn cột, dầm khung lộ ra (vai trò `cot`, vật liệu IFC vẫn là bê tông), luật `cot_trong_phong`
+  bỏ qua cột ở mép hở, luật `loi_di` nối phòng hở tầng 1 ra ngoài. Lan can phòng hở (`<phòng>-LC`, từ tầng 2) và lan can
+  ban công dùng chung `Assembly.railing()` theo kiểu `con_tien | song_thep | tuong_lung`. `structure/frame.py` chia thêm
+  cột ở cạnh ngắn của khối khi phòng hở chạy dọc cạnh đó dài hơn 4,5 m.
 
 ### Bộ chấm (đợt 3)
 
@@ -196,7 +203,8 @@ eval/cases.toml ─► mỗi ca × 3 lần: phiên agent ở eval/ket-qua/<đợ
 - Cao độ ±0.00 là mặt sàn tầng 1. Sân nằm ở `khu_dat.cot_san_m` (thường âm).
 - Cạnh của phòng: `truoc` (phía đường, y nhỏ), `sau`, `trai` (x nhỏ), `phai`.
 - Phòng của một tầng lát kín mặt bằng tầng đó, đo tới **mặt ngoài** tường bao. Tường bao nằm phía trong đường bao. Tường ngăn nằm giữa ranh giới hai phòng.
-- Góc tường bao được vát chéo (mỗi tường là một hình thang trên mặt bằng), nên không có khối chồng lên nhau ở góc.
+- Góc tường bao được vát chéo (mỗi tường là một hình thang trên mặt bằng), nên không có khối chồng lên nhau ở góc. Đầu tường
+  giáp đoạn không tường của phòng hở thì cắt vuông.
 
 ## 6. Dựng tất định
 

@@ -48,6 +48,20 @@ def test_field_table_covers_every_schema_field_with_limits_from_the_schema():
     assert all(r in cs.VAI_TRO for r in pc["vai_tro"]["tan_co_dien"])  # mọi vai trò vật liệu có nhãn
 
 
+def test_open_room_field_and_new_railing_types_have_plain_labels():
+    k = cs.khuon_mau()
+    phong = {f["khoa"]: f for f in k["muc"]["phong"]["truong"]}
+    ho = phong["ho"]
+    assert ho["kieu"] == "chon" and ho["trong"] == "không (phòng kín)" and ho["nhan"].startswith("Hở ra ngoài trời")
+    assert dict(ho["lua_chon"]) == {"con_tien": "Con tiện", "song_thep": "Song thép", "tuong_lung": "Tường lửng",
+                                    "khong": "Không có"}
+    assert dict(phong["loai"]["lua_chon"])["hoc"] == "Phòng học"
+    bc = {f["khoa"]: f for f in k["muc"]["ban_cong"]["truong"]}
+    assert dict(bc["lan_can"]["lua_chon"])["tuong_lung"] == "Tường lửng"
+    assert cs.VAI_TRO["lan_can_thep"] == "Lan can thép"
+    assert dict(k["phong_cach"]["vat_lieu"])["ton_gia_ngoi_do"] == "Tôn giả ngói màu đỏ"
+
+
 # ── bản nháp, kiểm tra nhanh ──
 
 

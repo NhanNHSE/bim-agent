@@ -84,6 +84,9 @@ Tính chất:
 - **Tầng điển hình** (quyết định 31): tầng ghi `giong_tang` nhận lại phòng, cửa, ban công, cột của tầng mẫu. Bản lưu chỉ có
   tầng mẫu; dựng, kiểm tra, vẽ đều chạy trên bản đã nở. Bản sao mang id `<id gốc>~<id tầng>`, nên từ hình 3D hay một phát
   hiện luôn lần được về mục gốc.
+- **Phòng hở** (quyết định 34): phòng ghi `ho` (hành lang hở, hiên) không có tường ở các cạnh giáp ngoài trời. Cột khung
+  tự sinh dọc mép đó lộ ra thành hàng cột và được sơn; lan can chạy dọc các cạnh đó từ tầng 2; ở tầng 1 phòng hở là lối
+  vào từ sân.
 
 Mọi đầu ra đều sinh từ **một file IFC duy nhất của mỗi phiên bản**.
 
@@ -238,6 +241,9 @@ Cách làm mỗi đợt: Claude viết đặc tả và test nghiệm thu, khoá 
 | 31 | **Tầng điển hình** `giong_tang`: bản lưu gọn, mọi bước dựng, kiểm, vẽ chạy trên bản đã nở; phát hiện lặp ở các tầng giống nhau gộp về mục gốc | Agent viết đủ mọi tầng; nhân tầng ngầm lúc dựng | Trường 15 phòng đã làm Gemini quá giờ 5 lần (đợt 3); bản ngắn tốn ít token; sửa tầng mẫu là sửa mọi tầng. Duyệt cùng kế hoạch đợt 5 |
 | 32 | **Luật theo loại:** luật viết cho nhà ở riêng lẻ (TCVN 13967, mật độ xây dựng, kết cấu sơ bộ BTCT) chỉ chạy với nhà ở. Loại khác chạy luật nguyên tắc (lối đi, ranh đất), luật mô hình 3D và diện tích người dùng nêu; kết quả mang nhãn "Chưa kiểm quy chuẩn và kết cấu" ở màn kết quả, báo cáo và khung tên bản vẽ, kèm danh sách luật không áp dụng | Chạy luật nhà ở cho mọi loại; tự đặt số cho loại chưa có nguồn | Luật nhà ở áp vào trường học cho kết quả sai; không có nguồn thì không kiểm và nói rõ là chưa kiểm. Duyệt cùng kế hoạch đợt 5 |
 | 33 | **Ảnh mốc theo loại:** mỗi loại một căn mẫu viết tay (khác công trình trong ca chấm) dựa vào ảnh ★; chủ dự án duyệt render của nó, ảnh đó thành ảnh mốc 7/10 của loại (`agent/anh_moc/<loai>.jpg`). Loại chưa có ảnh mốc thì chấm theo ảnh mốc biệt thự và ghi chú lại | Một ảnh mốc biệt thự cho mọi loại | So trường học với biệt thự thì điểm không nói lên gì; căn mẫu khác ca chấm để ảnh mốc không khớp sẵn đáp án. Duyệt cùng kế hoạch đợt 5 |
+| 34 | **Phòng hở** `phong.ho`: hành lang hở, hiên là một phòng trong khối nhà; cạnh giáp ngoài trời không xây tường, giá trị là kiểu lan can ở các cạnh đó từ tầng 2. Cột, dầm khung ở mép hở sơn như cột (vật liệu IFC vẫn là bê tông); cạnh ngắn của khối có phòng hở dài hơn 4,5 m được chia thêm cột; tường ngăn giáp phòng hở sơn màu tường ngoài; tầng 1 phòng hở tính là lối vào | Mục `hanh_lang_ho` riêng ngoài khối, có cột và mái riêng; hiên dựng như ban công | Dùng lại khung tự sinh (cột ≤ 4,5 m đã nằm dọc mép khối) nên hàng cột đều sẵn; mái khối che luôn hành lang; agent chỉ thêm một trường. Claude chốt khi làm bước 1 (2026-12-11) |
+| 35 | **Kiểu lan can** chung cho ban công và phòng hở: `con_tien`, `song_thep` (song đứng khe ≤ 10 cm, trụ ≤ 2 m), `tuong_lung` (tường 11 cm có gờ đỉnh, màu tường ngoài), `khong`. Công trình không phải nhà ở: lan can cao ít nhất 1,1 m | Một kiểu lan can cho mỗi gói phong cách | Trường học, chung cư dùng song thép hoặc tường lửng; chọn theo từng chỗ. Claude chốt khi làm bước 1 (2026-12-11) |
+| 36 | Từ vựng thêm cho trường học: phòng `hoc`, cột vuông (`cot.mau = vuong`), sơn vàng nhạt, xám, xanh nhạt, tôn giả ngói đỏ, thép sơn xám (vai trò `lan_can_thep`). Bảng khối lượng tách lợp tôn với lợp ngói, tách lan can theo kiểu, đếm cột vuông riêng | Thêm gói phong cách riêng cho trường học | Đổi màu và vật liệu đã đủ cho ảnh mẫu trường học; gói phong cách hiện đại để bước 2. Claude chốt khi làm bước 1 (2026-12-11) |
 
 ## 6. Câu hỏi còn mở
 

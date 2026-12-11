@@ -157,12 +157,19 @@ def textured(nt, bsdf, tex: Path, spec: dict, rgb) -> None:
 # ───────────────────────── nạp IFC ─────────────────────────
 
 
+def _exposed(pset) -> bool:
+    """Cột, dầm khung có thuộc tính lo_ra = 1: lộ ra ở mép phòng hở (hành lang hở, hiên) nên vẫn phải vẽ."""
+    return any(p.Name == "lo_ra" and p.NominalValue is not None and p.NominalValue.wrappedValue
+               for p in pset.HasProperties)
+
+
 def load_ifc(path: str) -> list[bpy.types.Object]:
     f = ifcopenshell.open(path)
     s = ifcopenshell.geom.settings()
     s.set("use-world-coords", True)
     hidden = [o for r in f.by_type("IfcRelDefinesByProperties")
-              if r.RelatingPropertyDefinition.Name == "BimAgent_KetCau" for o in r.RelatedObjects]
+              if r.RelatingPropertyDefinition.Name == "BimAgent_KetCau" and not _exposed(r.RelatingPropertyDefinition)
+              for o in r.RelatedObjects]
     hidden += [o for c in SKIP for o in f.by_type(c)]
     it = ifcopenshell.geom.iterator(s, f, int(ARGS.get("threads", 2)), exclude=hidden)  # khung nằm khuất trong tường
     col = bpy.data.collections.new("IFC")

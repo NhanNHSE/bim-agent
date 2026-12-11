@@ -330,3 +330,13 @@ def test_prompt_explains_building_types_and_typical_storeys():
         assert word in p, word
     rule = next(line for line in p.splitlines() if "giong_tang" in line and line.startswith("- "))
     assert "tầng mẫu" in rule
+
+def test_prompt_explains_open_rooms_railings_square_columns_and_new_materials():
+    from bim_agent.agent.prompts import system_prompt
+
+    p = system_prompt()
+    for word in ("song_thep", "tuong_lung", "vuong", "hoc", "lan_can_thep", "ton_gia_ngoi_do", "son_vang_nhat",
+                 "son_xanh_nhat"):
+        assert word in p, word
+    rule = next(line for line in p.splitlines() if line.startswith("- phòng hở"))
+    assert "ho =" in rule and "không đặt cửa" in rule and "lan can" in rule and "cột" in rule

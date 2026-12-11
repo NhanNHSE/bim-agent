@@ -31,7 +31,7 @@ class Session:
     def __init__(self, directory: Path):
         self.dir = Path(directory)
         state = self.dir / "state.json"
-        self.data: dict[str, Any] = json.loads(state.read_text(encoding="utf-8")) if state.exists() else {}
+        self.data: dict[str, Any] = json.loads(read_text_retry(state)) if state.exists() else {}
 
     @classmethod
     def create(cls, root: Path, mo_ta: str) -> Session:
@@ -106,6 +106,19 @@ class Session:
         tmp = self.dir / "state.json.tmp"
         tmp.write_text(json.dumps(self.data, ensure_ascii=False, indent=1, default=str), encoding="utf-8")
         replace_file(tmp, self.dir / "state.json")
+
+
+def read_text_retry(path: Path, wait_s: float = 5.0) -> str:
+    """Đọc file văn bản, đợi khi Windows tạm từ chối vì tiến trình khác đang thay file đó (agent ghi state.json đúng
+    lúc giao diện web đọc). Hết thời gian đợi thì báo lỗi như bình thường."""
+    deadline = time.monotonic() + wait_s
+    while True:
+        try:
+            return path.read_text(encoding="utf-8")
+        except PermissionError:
+            if time.monotonic() > deadline:
+                raise
+            time.sleep(0.02)
 
 
 def replace_file(tmp: Path, target: Path, wait_s: float = 5.0) -> None:

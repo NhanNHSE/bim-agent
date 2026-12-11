@@ -14,7 +14,7 @@ from pathlib import Path
 
 from shapely.geometry import Polygon
 
-from bim_agent.build.assemble import Assembly
+from bim_agent.build.assemble import PARAPET_T, Assembly
 from bim_agent.build.model import Element, Extrusion
 from bim_agent.design.check import floor_area
 from bim_agent.library.components import DOOR_TEMPLATES
@@ -145,8 +145,12 @@ def bill(asm: Assembly, measured: dict[str, Measured], coef: dict | None = None)
 
     # ───── mái
     tile_style = asm.m("mai")
-    add("LOP_NGOI", 3, "Lợp ngói trên hệ xà gồ, li tô thép", "m2",
-        sum(m.up_by_style.get(tile_style, 0.0) for m in roofs), "mặt ngói thật theo độ dốc, đo trên IFC")
+    roof_area = sum(m.up_by_style.get(tile_style, 0.0) for m in roofs)
+    if tile_style.startswith("ton_"):
+        add("LOP_TON", 3, "Lợp tôn giả ngói trên xà gồ thép", "m2", roof_area, "mặt tôn thật theo độ dốc, đo trên IFC")
+    else:
+        add("LOP_NGOI", 3, "Lợp ngói trên hệ xà gồ, li tô thép", "m2", roof_area,
+            "mặt ngói thật theo độ dốc, đo trên IFC")
 
     # ───── cửa, lan can, trang trí
     def opening_area(pred) -> tuple[float, int]:
@@ -159,12 +163,21 @@ def bill(asm: Assembly, measured: dict[str, Measured], coef: dict | None = None)
     add("CUA_DI_GO", 4, "Cửa đi gỗ", "m2", wood, f"{n_wood} bộ, rộng × cao (phần vòm tính đủ hình chữ nhật)")
     add("CUA_DI_KINH", 4, "Cửa đi khung nhôm kính", "m2", glass, f"{n_glass} bộ, rộng × cao")
     add("CUA_SO", 4, "Cửa sổ khung nhôm kính", "m2", win, f"{n_win} bộ, rộng × cao")
-    rails = sum(float(e.props.get("dai_m", 0)) for e in model.by_class("IfcRailing"))
-    add("LAN_CAN", 4, "Lan can con tiện", "m", rails, "chiều dài theo tay vịn")
+    def rails(kind: str) -> float:
+        return sum(float(e.props.get("dai_m", 0)) for e in model.by_class("IfcRailing")
+                   if e.props.get("kieu", "con_tien") == kind)
+
+    add("LAN_CAN", 4, "Lan can con tiện", "m", rails("con_tien"), "chiều dài theo tay vịn")
+    add("LAN_CAN_THEP", 4, "Lan can song thép sơn tĩnh điện", "m", rails("song_thep"), "chiều dài theo tay vịn")
+    add("LAN_CAN_XAY", 4, f"Lan can tường lửng xây gạch dày {round(PARAPET_T * 1000)} mm, có gờ đỉnh", "m",
+        rails("tuong_lung"), "chiều dài theo tim tường")
     add("PHAO_CHI", 4, "Phào chỉ (chân tường, tầng, đỉnh tường, quanh cửa, mép ban công)", "m",
         sum(float(e.props.get("dai_m", 0)) for e in model.elements if e.predefined == "MOLDING"),
         "chiều dài theo đường chạy phào")
-    add("COT_TRON", 4, "Cột tròn tân cổ điển (thân, đầu, chân cột)", "cái", len(bt.cot), "đếm theo bản thiết kế")
+    add("COT_TRON", 4, "Cột tròn tân cổ điển (thân, đầu, chân cột)", "cái", sum(c.mau != "vuong" for c in bt.cot),
+        "đếm theo bản thiết kế")
+    add("COT_VUONG", 4, "Cột vuông trang trí (đế, thân, mũ cột)", "cái", sum(c.mau == "vuong" for c in bt.cot),
+        "đếm theo bản thiết kế")
 
     # ───── phần mô hình không vẽ: ước theo diện tích sàn và số phòng vệ sinh
     gfa = sum(floor_area(bt, t.id) for t in bt.tang)
