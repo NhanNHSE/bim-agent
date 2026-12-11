@@ -11,7 +11,7 @@ from pathlib import Path
 from pydantic import ValidationError
 
 from bim_agent.design.findings import Finding
-from bim_agent.design.schema import HCN, BanThietKe, DocXe
+from bim_agent.design.schema import HCN, BanThietKe, DocXe, Khoi, Lam, VachKinh
 from bim_agent.geometry.plan import Grid, label_cells, rect_contains, rects_overlap, union_cells
 from bim_agent.library.components import DOOR_TEMPLATES, WINDOW_TEMPLATES
 from bim_agent.library.styles import load_materials, load_style
@@ -71,7 +71,7 @@ def _consistency(bt: BanThietKe) -> list[Finding]:
 
     # id không trùng trong toàn bản thiết kế
     seen: dict[str, str] = {}
-    for coll in ("tang", "khoi", "phong", "cua", "cot", "ban_cong", "mai", "bac", "doc_xe"):
+    for coll in ("tang", "khoi", "phong", "cua", "cot", "ban_cong", "mai", "bac", "doc_xe", "vach_kinh", "lam"):
         for item in getattr(bt, coll):
             if item.id in seen:
                 err("id_trung", f"id '{item.id}' dùng hai lần ({seen[item.id]} và {coll})", item.id)
@@ -115,6 +115,9 @@ def _consistency(bt: BanThietKe) -> list[Finding]:
         need_storey(b.tang, b.id)
     for m in bt.mai:
         need_storey(m.tren_tang, m.id)
+        if m.kieu == "chop" and (m.vuon or m.lan_can == "kinh"):
+            err("mai_chop_khong_vuon", f"mái {m.id} là mái chóp: vườn trên mái và lan can kính chỉ có ở mái bằng "
+                "(kieu = bang)", m.id)
 
     try:
         style = load_style(bt.phong_cach.goi, bt.phong_cach.vat_lieu)
@@ -186,6 +189,7 @@ def _consistency(bt: BanThietKe) -> list[Finding]:
 
     for d in bt.doc_xe:
         _ramp_checks(bt, d, err, warn)
+    _facade_checks(bt, rooms, err, warn)
 
     # ban công không chồng lên khối nhà cùng tầng
     for b in bt.ban_cong:
@@ -195,6 +199,87 @@ def _consistency(bt: BanThietKe) -> list[Finding]:
                     err("ban_cong_chong_khoi", f"{b.id} có sàn riêng nhưng chồng lên khối nhà tầng {b.tang}", b.id)
                     break
     return out
+
+
+def face_segment(k: Khoi, canh: str) -> tuple[tuple[float, float], tuple[float, float]]:
+    """Đoạn thẳng của mặt `canh` của khối k trên mặt bằng (đi theo chiều x hoặc y tăng)."""
+    x0, y0, x1, y1 = rect(k.hcn)
+    return {"truoc": ((x0, y0), (x1, y0)), "sau": ((x0, y1), (x1, y1)),
+            "trai": ((x0, y0), (x0, y1)), "phai": ((x1, y0), (x1, y1))}[canh]
+
+
+def _overlap(a: tuple, b: tuple) -> float:
+    """Độ dài phần chung của hai đoạn thẳng cùng nằm trên một đường ngang hoặc dọc (0 nếu không cùng đường)."""
+    (a0, a1), (b0, b1) = a, b
+    e = 1e-6
+    if abs(a0[1] - a1[1]) < e and abs(b0[1] - b1[1]) < e and abs(a0[1] - b0[1]) < e:
+        return min(max(a0[0], a1[0]), max(b0[0], b1[0])) - max(min(a0[0], a1[0]), min(b0[0], b1[0]))
+    if abs(a0[0] - a1[0]) < e and abs(b0[0] - b1[0]) < e and abs(a0[0] - b0[0]) < e:
+        return min(max(a0[1], a1[1]), max(b0[1], b1[1])) - max(min(a0[1], a1[1]), min(b0[1], b1[1]))
+    return 0.0
+
+
+def _facade_checks(bt: BanThietKe, rooms: dict, err, warn) -> None:
+    """Vách kính, lam: khối và tầng có thật, không xuống tầng hầm; vách kính không chồng nhau, không có cửa sổ."""
+    storeys = [t.id for t in bt.tang]
+    khoi = {k.id: k for k in bt.khoi}
+    items: list[VachKinh | Lam] = [*bt.vach_kinh, *bt.lam]
+    for it in items:
+        what = "vách kính" if isinstance(it, VachKinh) else "lam"
+        k = khoi.get(it.khoi)
+        if k is None:
+            err("tham_chieu", f"{what} {it.id} trỏ tới khối '{it.khoi}' không có", it.id)
+            continue
+        bad = [x for x in (it.tu_tang, it.den_tang) if x is not None and x not in storeys]
+        if bad:
+            err("tham_chieu", f"{what} {it.id} trỏ tới tầng '{bad[0]}' không có", it.id)
+            continue
+        if k.tu_tang not in storeys or k.den_tang not in storeys:
+            continue
+        span = bt.face_storeys(it)
+        lo, hi = storeys.index(k.tu_tang), storeys.index(k.den_tang)
+        if not span:
+            err("thu_tu_tang", f"{what} {it.id}: tu_tang ở trên den_tang", it.id)
+            continue
+        if not all(lo <= storeys.index(s) <= hi for s in span):
+            err("ngoai_khoi", f"{what} {it.id} chạy qua tầng mà khối {k.id} không có (khối từ {k.tu_tang} tới "
+                f"{k.den_tang})", it.id)
+        if any(t.ham for t in bt.tang if t.id in span):
+            err("vach_kinh_ham", f"{what} {it.id} không được chạy xuống tầng hầm", it.id)
+    faces = [(vk, face_segment(khoi[vk.khoi], vk.canh), set(bt.face_storeys(vk)))
+             for vk in bt.vach_kinh if vk.khoi in khoi]
+    for i, (a, fa, sa) in enumerate(faces):
+        for b, fb, sb in faces[i + 1:]:
+            if sa & sb and _overlap(fa, fb) > 1e-6:
+                err("vach_kinh_chong", f"vách kính {a.id} và {b.id} chồng lên nhau trên cùng một mặt nhà", a.id, b.id)
+    fins = [(lam, face_segment(khoi[lam.khoi], lam.canh), set(bt.face_storeys(lam)))
+            for lam in bt.lam if lam.khoi in khoi]
+    for c in bt.cua:
+        if c.phong not in rooms:
+            continue
+        p = rooms[c.phong]
+        seg = _opening_segment(p, c)
+        if c.loai == "cua_so":
+            for vk, f, ss in faces:
+                if p.tang in ss and _overlap(seg, f) > 1e-6:
+                    err("cua_so_tren_vach_kinh", f"cửa sổ {c.id} nằm trên mặt có vách kính {vk.id}: vách kính đã là "
+                        "kính, bỏ cửa sổ này", c.id)
+                    break
+        elif c.loai == "cua_di":
+            for lam, f, ss in fins:
+                if p.tang in ss and _overlap(seg, f) > 1e-6:
+                    err("lam_che_cua", f"lam {lam.id} chắn trước cửa đi {c.id}: cho lam bắt đầu từ tầng trên cửa "
+                        "(tu_tang) hoặc dời cửa sang mặt khác", lam.id, c.id)
+
+
+def _opening_segment(p, c) -> tuple[tuple[float, float], tuple[float, float]]:
+    """Đoạn thẳng cửa c chiếm trên cạnh của phòng p (mặt bằng)."""
+    h = p.hcn
+    edge_len = h.rong if c.canh in ("truoc", "sau") else h.sau
+    centre = c.cach_m if c.cach_m is not None else edge_len / 2
+    (line_axis, line), start = _edge_line(h, c.canh)
+    lo, hi = start + centre - c.rong_m / 2, start + centre + c.rong_m / 2
+    return ((lo, line), (hi, line)) if line_axis == "y" else ((line, lo), (line, hi))
 
 
 RAMP_MAX_SLOPE = 0.15  # dốc thẳng xuống hầm để xe

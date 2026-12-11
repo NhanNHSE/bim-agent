@@ -132,6 +132,14 @@ def test_bad_request_and_bad_key_are_not_retried():
         call_with_retry(fn, classify, c.sleep)
 
 
+def test_depleted_credits_say_so_plainly_and_are_not_retried():
+    c = Clock()
+    fn, calls = _failing([_api_error(402, message="Your prepayment credits are depleted."), "ok"])
+    with pytest.raises(LoiAI, match="hết tiền trả trước.*chạy lại"):
+        call_with_retry(fn, classify, c.sleep)
+    assert calls["n"] == 1 and c.slept == []
+
+
 def test_transient_errors_give_up_after_attempts():
     c = Clock()
     fn, calls = _failing([_api_error(503)] * 10)
@@ -267,6 +275,28 @@ def test_empty_candidate_is_reported():
     m, _, _ = _model([blocked])
     with pytest.raises(LoiAI, match="SAFETY"):
         m.chat("s", [Message("user", text="x")], [])
+
+
+def _cut_off(tokens: int = 65_536) -> types.GenerateContentResponse:
+    """Gemini thỉnh thoảng nghĩ/viết lặp tới hết giới hạn token ra và trả về câu trả lời rỗng (2026-12-11)."""
+    return types.GenerateContentResponse(
+        candidates=[types.Candidate(content=types.Content(role="model", parts=[]), finish_reason="MAX_TOKENS")],
+        usage_metadata=types.GenerateContentResponseUsageMetadata(prompt_token_count=500,
+                                                                  thoughts_token_count=tokens))
+
+
+def test_cut_off_reply_is_asked_again_once():
+    m, client, _ = _model([_cut_off(), _response([types.Part(text="xong")])])
+    r = m.chat("s", [Message("user", text="x")], [])
+    assert r.text == "xong" and len(client.models.requests) == 2
+    assert m.usage.tokens_out == 65_536 + 30  # lần bị cắt vẫn tính vào hạn mức
+
+
+def test_cut_off_twice_stops_with_a_plain_message():
+    m, client, _ = _model([_cut_off(), _cut_off()])
+    with pytest.raises(LoiAI, match="quá dài.*MAX_TOKENS"):
+        m.chat("s", [Message("user", text="x")], [])
+    assert len(client.models.requests) == 2
 
 
 def test_gemini_paces_and_counts_only_successful_calls():

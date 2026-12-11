@@ -27,7 +27,8 @@ LOAI = {"IfcWall": "Tường", "IfcSlab": "Sàn", "IfcRoof": "Mái", "IfcDoor": 
         "IfcColumn": "Cột", "IfcBeam": "Dầm", "IfcFooting": "Móng", "IfcStair": "Cầu thang",
         "IfcStairFlight": "Vế thang",
         "IfcRailing": "Lan can", "IfcCovering": "Lớp hoàn thiện", "IfcMember": "Thanh", "IfcPlate": "Tấm",
-        "IfcOpeningElement": "Lỗ mở", "IfcSpace": "Phòng"}
+        "IfcOpeningElement": "Lỗ mở", "IfcSpace": "Phòng", "IfcCurtainWall": "Vách kính",
+        "IfcShadingDevice": "Lam che nắng", "IfcGeographicElement": "Cây xanh", "IfcRamp": "Dốc xe"}
 BO_QUA = ("IfcOpeningElement", "IfcSpace", "IfcFooting")
 ARRAY_BUFFER, ELEMENT_ARRAY_BUFFER = 34962, 34963
 FLOAT, USHORT, UINT = 5126, 5123, 5125
@@ -45,10 +46,14 @@ def thong_so(props: dict[str, Any]) -> list[list[str]]:
         rows.append(["Rộng × cao", f"{_so(p.pop('rong_m'))} × {_so(p.pop('cao_m'))} m"])
     labels = [("be_cua_m", "Bệ cửa", " m"), ("rong_m", "Rộng", " m"), ("cao_m", "Cao", " m"), ("day_m", "Dày", " m"),
               ("dai_m", "Dài", " m"), ("duong_kinh_m", "Đường kính", " m"), ("doc_deg", "Độ dốc", "°"),
-              ("vuon_m", "Vươn ra", " m")]
+              ("vuon_m", "Vươn ra", " m"), ("sau_m", "Nhô ra", " m"), ("buoc_m", "Khoảng cách", " m"),
+              ("dien_tich_m2", "Diện tích", " m²")]
     for key, label, unit in labels:
         if isinstance(p.get(key), int | float):
             rows.append([label, f"{_so(float(p[key]))}{unit}"])
+    for key, label in (("so_lam", "Số lam"), ("so_bon", "Số bồn cây")):
+        if isinstance(p.get(key), int):
+            rows.append([label, str(p[key])])
     if isinstance(p.get("khe_ho_m"), int | float):
         rows.append(["Khe hở con tiện", f"{round(float(p['khe_ho_m']) * 1000)} mm"])
     if isinstance(p.get("mau"), str) and p["mau"]:

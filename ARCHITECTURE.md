@@ -195,6 +195,16 @@ phiên: out/phien/<ngày-giờ>/  mo-ta.txt, vNNN.json, ifc/, xem/, nhat-ky.json
 - Từ vựng chung cư (quyết định 41, 42): `lib.storefront` (cửa sổ `mat_kinh`), `lib.lift_door`, `lib.glass_railing`
   (lan can `kinh`), gói `styles/hien_dai.json` (không có profile `chi_cua` nên không có chỉ cửa), `Tang.vat_lieu_tuong`
   (tra trong `materials.json`, sai tên là lỗi `vat_lieu`).
+- Vách kính treo (quyết định 46): `build/facade.py` tính bố cục trên một đoạn mặt nhà (đố dọc, đố ngang, tấm kính, băng
+  kính mờ, chỗ cửa đi); `Assembly.storey_walls()` coi phần mặt có vách kính như đoạn hở và ghi `glass_runs`;
+  `glass_door()` lắp cửa đi vào vách; `curtain_walls()` dựng IfcCurtainWall `<vách>-<tầng>` không có hình, các phần có
+  `Element.parent` để `ifc_writer` gộp bằng IfcRelAggregates. Luật `thieu_hinh` chấp nhận cấu kiện không hình có phần con
+  có hình.
+- Lưới cột (quyết định 47): `structure/frame.py` `_even()` chia cạnh khối, `grid_point()`, cột giữa sàn mặt cắt vuông, dầm
+  và ô sàn theo lưới; luật `cot_trong_loi` (`rules/cong_nang.py`) áp cho mọi loại công trình.
+- Lam che nắng, vườn mái (quyết định 48, 49): `Assembly.fins()` (IfcShadingDevice USERDEFINED/LOUVER, `Element.object_type`),
+  `Assembly.roof_garden()` (`<mái>-CO` thảm cỏ, `<mái>-BON` bồn cây), lan can kính mép mái `<mái>-LC` trong `flat_roof()`.
+  Khối lượng: `VACH_KINH`, `LAM_NHOM`, `VUON_MAI`, `BON_CAY`.
 
 ### Bộ chấm (đợt 3)
 

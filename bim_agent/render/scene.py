@@ -67,6 +67,8 @@ def build_material(name: str, spec: dict) -> bpy.types.Material:
         bsdf.inputs["Alpha"].default_value = 1.0 - tr * 0.35
         if hasattr(m, "surface_render_method"):
             m.surface_render_method = "BLENDED"
+        if tr >= 1.0 and hasattr(m, "use_transparent_shadow"):  # vách kính: nắng lọt vào, thấy sàn và cột bên trong
+            m.use_transparent_shadow = True
     tex = TEX_DIR / spec["van"] if TEX_DIR and spec.get("van") else None
     if tex is not None and (tex / "Color.jpg").exists():
         textured(nt, bsdf, tex, spec, rgb)

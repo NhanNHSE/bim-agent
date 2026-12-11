@@ -71,7 +71,8 @@ def library_text() -> str:
     mats = load_materials()
     return "\n".join([
         f"- loai phòng: {', '.join(get_args(LoaiPhong))}  (hoc: phòng học; can_ho: một căn hộ, dựng thành MỘT "
-        "không gian, không chia phòng bên trong; thuong_mai: cửa hàng; thang_may: giếng thang máy; de_xe: hầm để xe)",
+        "không gian, không chia phòng bên trong; thuong_mai: cửa hàng; thang_may: giếng thang máy; de_xe: hầm để xe; "
+        "van_phong: sàn văn phòng mở; ky_thuat: phòng kỹ thuật điện, nước, máy)",
         f"- cửa sổ (cua.loai = cua_so), mau: {', '.join(lib.WINDOW_TEMPLATES)}  (vom: đầu vòm bán nguyệt; vom_thap: "
         "vòm thấp; chu_nhat: chữ nhật; mat_kinh: vách kính khổ lớn chia ô cho mặt tiền cửa hàng, sảnh, rộng tới 6 m, "
         "bệ mặc định 0)",
@@ -83,7 +84,9 @@ def library_text() -> str:
         "phong_cach.vat_lieu.mai = ton_gia_ngoi_do) hoặc kieu = bang (mái bằng: lớp chống thấm và tường chắn mái cao "
         "tuong_chan_m, mặc định 1,1 m; tường chắn tự bỏ ở chỗ mái tựa vào khối cao hơn). Chung cư, văn phòng dùng mái "
         "bằng. Tum thang là một khối nhỏ trên mái (một tầng riêng ở cuối danh sách, vd TUM) chứa phòng thang và thang "
-        "máy, có mái bằng riêng với tuong_chan_m thấp (0,3–0,6)",
+        "máy, có mái bằng riêng với tuong_chan_m thấp (0,3–0,6). Mái bằng thêm được: vuon = true (vườn trên mái: "
+        "thảm cỏ giữa mái, lối đi lát quanh mép và quanh tum, bồn cây bụi dọc mép thảm cỏ) và lan_can = kinh (mép mái "
+        "là lan can kính 1,1 m thay tường chắn: sân thượng ở chỗ khối trên lùi vào)",
         "- kiểu lan can (dùng cho ban_cong.lan_can và phong.ho): con_tien (con tiện), song_thep (song thép đứng), "
         "tuong_lung (tường lửng xây, màu tường ngoài), kinh (tấm kính giữa các trụ thép, tay vịn thép) hoặc khong. Đây "
         "là KIỂU lan can, không phải vật liệu; màu đổi qua phong_cach.vat_lieu.lan_can (con tiện) và "
@@ -121,6 +124,20 @@ def library_text() -> str:
         "dọc nhà (dải căn hộ phía trước, dải hành lang giữa, dải căn hộ phía sau), dải nào cũng có cạnh ngắn ≤ 8 m",
         "- cầu thang do máy tự sinh trong phòng loai = thang (thang chữ U); các tầng có thang phải xếp phòng thang "
         "chồng đúng vị trí nhau",
+        "- lưới cột (khoi.luoi_cot_m, vd 8,4): văn phòng, sàn lớn khai báo lưới cột thay cho cách chia khối hẹp ở "
+        "trên. Máy chia đều mỗi cạnh khối thành các nhịp không quá luoi_cot_m, đặt cột ở MỌI giao điểm lưới (kể cả "
+        "giữa sàn), dầm chạy theo đường lưới, ô sàn theo ô lưới; khi đó cạnh ngắn của khối không cần ≤ 8 m (khối "
+        "25,2 × 16,8 m với lưới 8,4 m là 3 × 2 ô). Lõi thang bộ, thang máy phải nằm gọn trong ô lưới, tường lõi trùng "
+        "đường lưới: cột lưới đứng giữa phòng thang hay giếng thang máy là lỗi cot_trong_loi",
+        "- vách kính treo (vach_kinh: id, khoi, canh, tu_tang, den_tang, o_rong_m): phủ CẢ MỘT MẶT của khối từ tu_tang "
+        "tới den_tang (trống = theo khối, không xuống hầm). Tường bao ở mặt đó bỏ đi, thay bằng khung nhôm (đố dọc "
+        "cách nhau o_rong_m, mặc định 1,5 m), tấm kính, và băng kính mờ tối che đầu sàn mỗi tầng; cột sau kính lộ ra. "
+        "Cửa đi kính ở mặt đó lắp thẳng vào vách (sảnh); KHÔNG đặt cửa sổ ở mặt có vách kính (lỗi). Văn phòng: vách "
+        "kính ở mặt giáp đường, các mặt khác tường có cửa sổ",
+        "- lam che nắng (lam: id, khoi, canh, tu_tang, den_tang, buoc_m, sau_m): lam nhôm dọc cách đều buoc_m (mặc "
+        "định 0,6 m), nhô ra sau_m (0,35 m), chạy liền từ chân tu_tang tới đỉnh den_tang trên một mặt khối; mặt có "
+        "vách kính thì lam đứng ngoài khung. Hợp mặt hướng tây hay mặt tường có cửa sổ. Lam không được che cửa đi (lỗi "
+        "lam_che_cua): cho lam bắt đầu từ tầng 2 nếu tầng 1 có cửa ở mặt đó",
     ])
 
 

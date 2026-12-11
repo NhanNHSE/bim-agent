@@ -142,6 +142,10 @@ class _Deriver:
         self.order = [s.id for s in bt.tang]
         self.rects = {k.id: rect(k.hcn) for k in bt.khoi}
         self.span = {k.id: (bt.storey_index(k.tu_tang), bt.storey_index(k.den_tang)) for k in bt.khoi}
+        # khối khai báo lưới cột: đường lưới theo x và theo y (chia đều, nhịp không quá luoi_cot_m)
+        self.grid = {k.id: (_even(self.rects[k.id][0], self.rects[k.id][2], k.luoi_cot_m),
+                            _even(self.rects[k.id][1], self.rects[k.id][3], k.luoi_cot_m))
+                     for k in bt.khoi if k.luoi_cot_m}
 
     # ───────── tiện ích ─────────
 
@@ -153,6 +157,13 @@ class _Deriver:
         """Khối cao nhất; bằng nhau thì khối rộng hơn; rồi theo thứ tự khai báo."""
         idx = {k.id: n for n, k in enumerate(self.bt.khoi)}
         return max(khois, key=lambda k: (self.span[k.id][1], _area(self.rects[k.id]), -idx[k.id]))
+
+    def grid_point(self, p: Pt, k: Khoi) -> bool:
+        """p là một giao điểm lưới cột của khối k (kể cả giữa sàn)."""
+        if k.id not in self.grid:
+            return False
+        xs, ys = self.grid[k.id]
+        return any(abs(p[0] - x) < EPS for x in xs) and any(abs(p[1] - y) < EPS for y in ys)
 
     def on_boundary(self, p: Pt, k: Khoi) -> bool:
         x0, y0, x1, y1 = self.rects[k.id]
@@ -196,11 +207,18 @@ class _Deriver:
         """Với mỗi khối: trục dài ('x' hoặc 'y') và các toạ độ chia trên trục đó, kể cả hai đầu."""
         lines = {"x": {r6(v) for r in self.rects.values() for v in (r[0], r[2])},
                  "y": {r6(v) for r in self.rects.values() for v in (r[1], r[3])}}
+        for xs, ys in self.grid.values():
+            lines["x"] |= set(xs)
+            lines["y"] |= set(ys)
         idx = {k.id: n for n, k in enumerate(self.bt.khoi)}
         out: dict[str, tuple[str, list[float]]] = {}
         for k in sorted(self.bt.khoi, key=lambda k: (-_area(self.rects[k.id]), idx[k.id])):
             x0, y0, x1, y1 = self.rects[k.id]
             axis = "y" if (y1 - y0) >= (x1 - x0) else "x"
+            if k.id in self.grid:
+                xs, ys = self.grid[k.id]
+                out[k.id] = (axis, ys if axis == "y" else xs)
+                continue
             a, b = (y0, y1) if axis == "y" else (x0, x1)
             kept = [a]
             for v in sorted(lines[axis]):
@@ -221,6 +239,10 @@ class _Deriver:
         for k in self.bt.khoi:
             x0, y0, x1, y1 = self.rects[k.id]
             pts |= {(r6(x0), r6(y0)), (r6(x1), r6(y0)), (r6(x1), r6(y1)), (r6(x0), r6(y1))}
+            if k.id in self.grid:
+                xs, ys = self.grid[k.id]
+                pts |= {(x, y) for x in xs for y in ys}
+                continue
             axis, vals = self.bays[k.id]
             for v in vals[1:-1]:
                 pts |= {(r6(x0), v), (r6(x1), v)} if axis == "y" else {(v, r6(y0)), (v, r6(y1))}
@@ -256,7 +278,7 @@ class _Deriver:
     def columns(self) -> list[Column]:
         raw: list[tuple[Pt, Pt, tuple[float, float], tuple[str, ...], tuple[str, ...]]] = []
         for src in self.sources():
-            on = [k for k in self.bt.khoi if self.on_boundary(src, k)]
+            on = [k for k in self.bt.khoi if self.on_boundary(src, k) or self.grid_point(src, k)]
             idxs = [i for i in range(len(self.order)) if any(self.active(k, i) for k in on)]
             if not idxs:
                 continue
@@ -267,6 +289,8 @@ class _Deriver:
             along_x = (ox1 - ox0) >= (oy1 - oy0) if on_v and on_h else on_h  # góc: theo trục dài của khối chủ
             t, long = column_section(idxs[-1] + 1, self.t)
             size = (long, t) if along_x else (t, long)
+            if not on_v and not on_h:  # cột giữa sàn của lưới cột: tiết diện vuông
+                size = (long, long)
             unsup = tuple(self.order[i] for i in idxs if i > 0 and (i - 1) not in idxs
                           and not (i == self.bt.ground_index and not self.under(src, i - 1)))
             raw.append((src, self.inset(src, own), size, tuple(self.order[i] for i in idxs), unsup))
@@ -340,6 +364,15 @@ class _Deriver:
                 if not self.active(k, i):
                     continue
                 x0, y0, x1, y1 = self.rects[k.id]
+                if k.id in self.grid:  # lưới cột: dầm giữa hai cột liền nhau trên mọi đường lưới bên trong
+                    xs, ys = self.grid[k.id]
+                    for x in xs[1:-1]:
+                        for ya, yb in zip(ys, ys[1:], strict=False):
+                            out.append(self.beam_between((x, ya), (x, yb), (x, ya), level, z_top, kind_cross))
+                    for y in ys[1:-1]:
+                        for xa, xb in zip(xs, xs[1:], strict=False):
+                            out.append(self.beam_between((xa, y), (xb, y), (xa, y), level, z_top, kind_cross))
+                    continue
                 axis, vals = self.bays[k.id]
                 for v in vals[1:-1]:
                     p, q = ((r6(x0), v), (r6(x1), v)) if axis == "y" else ((v, r6(y0)), (v, r6(y1)))
@@ -382,12 +415,25 @@ class _Deriver:
                 if not self.active(k, i):
                     continue
                 x0, y0, x1, y1 = self.rects[k.id]
+                if k.id in self.grid:
+                    xs, ys = self.grid[k.id]
+                    for ya, yb in zip(ys, ys[1:], strict=False):
+                        for xa, xb in zip(xs, xs[1:], strict=False):
+                            n += 1
+                            out.append(Panel(f"O-{level}-{n:02d}", level, (xa, ya, xb, yb)))
+                    continue
                 axis, vals = self.bays[k.id]
                 for lo, hi in zip(vals, vals[1:], strict=False):
                     n += 1
                     r = (x0, lo, x1, hi) if axis == "y" else (lo, y0, hi, y1)
                     out.append(Panel(f"O-{level}-{n:02d}", level, tuple(r6(v) for v in r)))
         return out
+
+
+def _even(lo: float, hi: float, step: float) -> list[float]:
+    """Chia đoạn [lo, hi] thành các nhịp đều nhau không quá `step`, kể cả hai đầu."""
+    n = max(1, math.ceil((hi - lo) / step - 1e-6))
+    return [r6(lo + (hi - lo) * j / n) for j in range(n + 1)]
 
 
 def _area(r: Rect) -> float:

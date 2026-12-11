@@ -379,3 +379,20 @@ def test_prompt_asks_for_tonal_contrast_on_the_podium():
 
     rule = next(line for line in system_prompt().splitlines() if line.startswith("- tang.vat_lieu_tuong"))
     assert "SÁNG TỐI" in rule and "son_xam_dam" in rule
+
+
+def test_prompt_explains_office_vocabulary():
+    """Đợt 5 bước 3: vách kính treo, lam che nắng, lưới cột, vườn trên mái, lan can kính mép mái, phòng văn phòng."""
+    from bim_agent.agent.prompts import system_prompt
+    from bim_agent.agent.tools import LIST_SECTIONS
+
+    p = system_prompt()
+    for word in ("vach_kinh", "lam", "luoi_cot_m", "vuon = true", "lan_can = kinh", "van_phong", "ky_thuat",
+                 "cot_trong_loi", "lam_che_cua", "kinh_vach", "nhom_bac"):
+        assert word in p, word
+    lines = p.splitlines()
+    grid = next(line for line in lines if line.startswith("- lưới cột"))
+    assert "MỌI giao điểm" in grid and "đường lưới" in grid
+    cw = next(line for line in lines if line.startswith("- vách kính treo"))
+    assert "KHÔNG đặt cửa sổ" in cw and "CẢ MỘT MẶT" in cw
+    assert {"vach_kinh", "lam"} <= set(LIST_SECTIONS)  # agent thêm, sửa, bỏ được qua sua_thiet_ke

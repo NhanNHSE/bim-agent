@@ -18,7 +18,8 @@ from bim_agent.drawings.sheet import Sheet
 CLASS_LAYER = {
     "IfcWall": "TUONG", "IfcColumn": "COT", "IfcBeam": "DAM", "IfcSlab": "SAN", "IfcStair": "THANG",
     "IfcDoor": "CUA-DI", "IfcWindow": "CUA-SO", "IfcRoof": "MAI", "IfcRailing": "LAN-CAN",
-    "IfcCovering": "PHAO-CHI", "IfcFooting": "MONG",
+    "IfcCovering": "PHAO-CHI", "IfcFooting": "MONG", "IfcCurtainWall": "VACH-KINH", "IfcMember": "VACH-KINH",
+    "IfcPlate": "VACH-KINH", "IfcShadingDevice": "LAM", "IfcGeographicElement": "CAY-XANH", "IfcRamp": "DOC-XE",
 }
 LAYERS = {
     **{f"CAT-{v}": (7, 50, "CONTINUOUS") for v in CLASS_LAYER.values()},
@@ -26,6 +27,9 @@ LAYERS = {
     "CAT-CUA-DI": (4, 30, "CONTINUOUS"),
     "CAT-CUA-SO": (4, 30, "CONTINUOUS"),
     "CAT-PHAO-CHI": (8, 25, "CONTINUOUS"),
+    "CAT-VACH-KINH": (4, 25, "CONTINUOUS"),
+    "CAT-LAM": (8, 25, "CONTINUOUS"),
+    "CAT-CAY-XANH": (3, 18, "CONTINUOUS"),
     "CUA-DI-MO": (4, 18, "CONTINUOUS"),
     "NHIN": (8, 13, "CONTINUOUS"),
     "TO-TUONG": (254, 0, "CONTINUOUS"),

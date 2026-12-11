@@ -18,5 +18,11 @@
   "son_xam_dam":  {"ten": "Sơn nước ngoại thất màu xám đậm",    "mau": "#77766F", "nham": 0.85, "van": "tuong_vua", "co_van_m": 2.5, "nhuom": 1.0, "loi": 0.15},
   "nhom_xam":     {"ten": "Khung nhôm sơn tĩnh điện màu xám",   "mau": "#5B6066", "nham": 0.35},
   "chong_tham_xam": {"ten": "Lớp chống thấm mái bằng màu xám",  "mau": "#9C9A94", "nham": 0.9,  "van": "tuong_vua", "co_van_m": 4.0, "nhuom": 1.0, "loi": 0.1},
+  "kinh_vach":    {"ten": "Kính hộp vách kính treo",               "mau": "#3E5563", "nham": 0.03, "trong_suot": 1.0},
+  "kinh_mo":      {"ten": "Kính mờ che đầu sàn màu xám đậm",       "mau": "#2E3438", "nham": 0.18},
+  "nhom_xam_dam": {"ten": "Nhôm sơn tĩnh điện màu xám đậm",        "mau": "#3B3F43", "nham": 0.35},
+  "nhom_bac":     {"ten": "Nhôm định hình màu bạc",                "mau": "#A8ACB0", "nham": 0.3},
+  "co_mai":       {"ten": "Thảm cỏ trên mái",                      "mau": "#5E7D3A", "nham": 0.95, "van": "co", "co_van_m": 1.5},
+  "cay_bui":      {"ten": "Cây bụi trồng trong bồn",               "mau": "#3F5F2A", "nham": 0.95, "van": "co", "co_van_m": 0.6, "nhuom": 1.0},
   "inox":         {"ten": "Thép không gỉ",                      "mau": "#B9BDC1", "nham": 0.25}
 }

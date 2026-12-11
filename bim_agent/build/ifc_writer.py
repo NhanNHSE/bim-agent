@@ -106,10 +106,14 @@ class _Writer:
         products: dict[str, ifcopenshell.entity_instance] = {}
         openings: dict[str, ifcopenshell.entity_instance] = {}
         contained: dict[str, list] = {s.id: [] for s in m.storeys}
+        children: dict[str, list] = {}
         for e in m.elements:
             prod = self.element(e)
             products[e.id] = prod
-            contained[e.storey].append(prod)
+            if e.parent:
+                children.setdefault(e.parent, []).append(prod)
+            else:
+                contained[e.storey].append(prod)
             for op in e.openings:
                 pl, elev = self.storey_pl[e.storey]
                 rep = self.shape(op.items)
@@ -123,6 +127,8 @@ class _Writer:
             if e.fills:
                 self.c("IfcRelFillsElement", GlobalId=self.guid(f"rel/fill/{e.fills}"),
                        RelatingOpeningElement=openings[e.fills], RelatedBuildingElement=products[e.id])
+        for pid, kids in children.items():
+            self.rel_agg(f"el/{pid}", products[pid], kids)
         for sid, prods in contained.items():
             if prods:
                 self.c("IfcRelContainedInSpatialStructure", GlobalId=self.guid(f"rel/contain/{sid}"),
@@ -136,9 +142,11 @@ class _Writer:
         kw = {}
         if e.ifc_class in ("IfcWindow", "IfcDoor"):
             kw = {"OverallWidth": float(e.props["rong_m"]), "OverallHeight": float(e.props["cao_m"])}
+        if e.predefined == "USERDEFINED":
+            kw["ObjectType"] = e.object_type or e.name
         prod = self.c(e.ifc_class, GlobalId=self.guid(f"el/{e.id}"), Name=e.name, Tag=e.id,
                       ObjectPlacement=self.placement(pl, _rel(e.origin, elev), e.xdir),
-                      Representation=self.shape(e.items), PredefinedType=e.predefined, **kw)
+                      Representation=self.shape(e.items) if e.items else None, PredefinedType=e.predefined, **kw)
         if e.props:
             self.pset(e.id, prod, PSET_STRUCTURE if e.group == "ket_cau" else PSET, e.props)
         if e.ifc_class == "IfcWall":

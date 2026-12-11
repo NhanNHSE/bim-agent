@@ -11,7 +11,7 @@ export type Tang = {
   ham?: boolean; // tầng hầm: dưới ±0.00, đứng đầu danh sách
   vat_lieu_tuong?: string | null;
 };
-export type Khoi = { id: string; hcn: HCN; tu_tang: string; den_tang: string };
+export type Khoi = { id: string; hcn: HCN; tu_tang: string; den_tang: string; luoi_cot_m?: number | null };
 export type Phong = {
   id: string;
   ten: string;
@@ -50,9 +50,15 @@ export type Mai = {
   vuon_m?: number;
   kieu?: string; // "chop" | "bang"
   tuong_chan_m?: number;
+  lan_can?: string; // mái bằng: "tuong" | "kinh"
+  vuon?: boolean; // mái bằng: vườn trên mái
 };
 export type Bac = { id: string; hcn: HCN; huong_xuong: string };
 export type DocXe = { id: string; hcn: HCN; huong_xuong: string; tang: string };
+/** Vách kính treo hay lam che nắng trên một mặt của khối; tu_tang/den_tang trống = theo khối. */
+export type MatDung = { id: string; khoi: string; canh: string; tu_tang?: string | null; den_tang?: string | null };
+export type VachKinh = MatDung & { o_rong_m?: number };
+export type Lam = MatDung & { buoc_m?: number; sau_m?: number };
 export type BanThietKe = {
   tieu_de: string;
   khu_dat: { rong_m: number; dai_m: number; cot_san_m?: number };
@@ -66,6 +72,8 @@ export type BanThietKe = {
   mai?: Mai[];
   bac?: Bac[];
   doc_xe?: DocXe[];
+  vach_kinh?: VachKinh[];
+  lam?: Lam[];
   gia_dinh?: string[];
 };
 
@@ -150,7 +158,7 @@ export const MUC_CHUNG = {
   _gia_dinh: "gia_dinh",
   _ket_cau: "ket_cau",
 } as const;
-const DS = ["tang", "khoi", "phong", "cua", "cot", "ban_cong", "mai", "bac", "doc_xe"] as const;
+const DS = ["tang", "khoi", "phong", "cua", "cot", "ban_cong", "mai", "bac", "doc_xe", "vach_kinh", "lam"] as const;
 type MucDS = (typeof DS)[number];
 
 export type NutCay = { khoa: string; nhan: string; phu?: string; con?: NutCay[]; lienKet?: string };
@@ -181,6 +189,17 @@ function soTang(bt: BanThietKe, a: string, b?: string): string {
   if (!b || a === b) return ten(a);
   const laHam = (id: string) => bt.tang.find((t) => t.id === id)?.ham;
   return laHam(a) || laHam(b) ? `${ten(a)}–${ten(b)}` : `tầng ${so1(a)}–${so1(b)}`;
+}
+
+/** "mặt trước · tầng 2–7": mặt nhà và các tầng vách kính / lam chạy qua (trống thì theo khối, bỏ tầng hầm). */
+function matDung(x: MatDung, bt: BanThietKe, kh: KhuonMau, muc: string): string {
+  const k = bt.khoi.find((v) => v.id === x.khoi);
+  const order = bt.tang.map((t) => t.id);
+  let a = x.tu_tang ?? k?.tu_tang;
+  if (!x.tu_tang && k) a = bt.tang.slice(order.indexOf(k.tu_tang)).find((t) => !t.ham)?.id ?? k.tu_tang;
+  const b = x.den_tang ?? k?.den_tang;
+  const mat = `mặt ${thuong(nhanTu(kh, muc, "canh", x.canh)).replace(/ \(.*\)$/, "")}`;
+  return a && b ? `${mat} · ${soTang(bt, a, b)}` : mat;
 }
 
 /** Cao độ sàn của tầng so với ±0.00 (tầng hầm âm). */
@@ -225,11 +244,14 @@ export function cayThietKe(bt: BanThietKe, kh: KhuonMau): NutCay[] {
     out.push({ khoa: t.id, nhan: t.ten, phu, con: con.length ? con : undefined });
   }
   for (const r of bt.mai ?? []) {
-    const dang = r.kieu === "bang" ? `tường chắn ${m(r.tuong_chan_m ?? 1.1)}` : `dốc ${so(r.doc_deg ?? 30, 1)}°`;
+    const mep = r.lan_can === "kinh" ? "lan can kính" : `tường chắn ${m(r.tuong_chan_m ?? 1.1)}`;
+    const dang = r.kieu === "bang" ? `${mep}${r.vuon ? " · vườn" : ""}` : `dốc ${so(r.doc_deg ?? 30, 1)}°`;
     out.push({ khoa: r.id, nhan: tenMai(r, kh), phu: `${dang} · trên ${soTang(bt, r.tren_tang)}` });
   }
   for (const b of bt.bac ?? []) out.push({ khoa: b.id, nhan: `Bậc tam cấp ${b.id}`, phu: kichThuoc(b.hcn) });
   for (const d of bt.doc_xe ?? []) out.push({ khoa: d.id, nhan: `Dốc xe ${d.id}`, phu: `${kichThuoc(d.hcn)} · xuống ${soTang(bt, d.tang)}` });
+  for (const v of bt.vach_kinh ?? []) out.push({ khoa: v.id, nhan: `Vách kính ${v.id}`, phu: matDung(v, bt, kh, "vach_kinh") });
+  for (const l of bt.lam ?? []) out.push({ khoa: l.id, nhan: `Lam che nắng ${l.id}`, phu: matDung(l, bt, kh, "lam") });
   const goi = bt.phong_cach?.goi ?? "tan_co_dien";
   out.push(
     { khoa: "_ket_cau", nhan: "Kết cấu sơ bộ", phu: "khung bê tông cốt thép" },
@@ -285,6 +307,10 @@ export function viTri(khoa: string, bt: BanThietKe, kh: KhuonMau): string {
   if (r) return `Đặt trên ${soTang(bt, r.tren_tang)}`;
   const d = (bt.doc_xe ?? []).find((x) => x.id === khoa);
   if (d) return `Từ sân xuống ${soTang(bt, d.tang)}`;
+  const v = (bt.vach_kinh ?? []).find((x) => x.id === khoa);
+  if (v) return `Khối ${v.khoi} · ${matDung(v, bt, kh, "vach_kinh")}`;
+  const l = (bt.lam ?? []).find((x) => x.id === khoa);
+  if (l) return `Khối ${l.khoi} · ${matDung(l, bt, kh, "lam")}`;
   const k = bt.khoi.find((x) => x.id === khoa);
   if (k) return `Từ ${soTang(bt, k.tu_tang, k.den_tang)}`;
   const t = bt.tang.find((x) => x.id === khoa);
@@ -308,9 +334,15 @@ export function mucTuCauKien(id: string, bt: BanThietKe): string | null {
   id = boBanSao(id, bt);
   const co = (k: string) => timChon(k, bt) !== null && !(k in MUC_CHUNG);
   if (co(id)) return id;
-  for (const re of [/^CHI-(.+)$/, /^CT-(.+)$/, /^TM-(.+)$/, /^(.+)-(?:SAN|LAT|LC|PHAO|TC)$/]) {
+  for (const re of [/^CHI-(.+)$/, /^CT-(.+)$/, /^TM-(.+)$/, /^(.+)-(?:SAN|LAT|LC|PHAO|TC|CO|BON)$/]) {
     const g = id.match(re)?.[1];
     if (g && co(g)) return g;
+  }
+  // vách kính treo: "<vách>-<tầng>", đố và tấm kính "<vách>-<tầng>-K001"
+  const vach = id.replace(/-[DNKB]\d{3}$/, "");
+  for (const t of bt.tang) {
+    const g = vach.endsWith(`-${t.id}`) ? vach.slice(0, -t.id.length - 1) : "";
+    if (g && (bt.vach_kinh ?? []).some((v) => v.id === g)) return g;
   }
   for (const re of [/^(.+)-T[NT]\d+$/, /^SAN-(.+)-\d+$/, /^NEN-(.+)-\d+$/, /^PHAO-(.+)$/]) {
     const g = id.match(re)?.[1];

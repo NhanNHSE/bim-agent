@@ -18,13 +18,15 @@ def plan_panel(view: View, asm: Assembly, cuts: dict[str, tuple[float, View]]) -
     p.polys = base_polys(view, None, plan=True) + door_swings(asm, s)
     u0, v0, u1, v1 = view.bounds()
     stairs = [_bbox(e) for e in asm.model.elements if e.ifc_class == "IfcStair" and e.storey == s]
+    cols = [_bbox(e) for e in asm.model.elements if e.ifc_class == "IfcColumn" and e.storey == s]
     for room in bt.phong:
         if room.tang != s:
             continue
         clear = asm.clear_rect(room)
         free = _free_part(clear, stairs)
         x0, y0, x1, y1 = free or clear
-        p.labels.append(RoomLabel(((x0 + x1) / 2, (y0 + y1) / 2), room.ten,
+        pos = _clear_of(((x0 + x1) / 2, (y0 + y1) / 2), cols, (x0, y0, x1, y1))
+        p.labels.append(RoomLabel(pos, room.ten,
                                   _area_text((clear[2] - clear[0]) * (clear[3] - clear[1])), x1 - x0, y1 - y0,
                                   mask=free is None))
     for bc in bt.ban_cong:
@@ -45,6 +47,18 @@ def plan_panel(view: View, asm: Assembly, cuts: dict[str, tuple[float, View]]) -
         for label, (pos, sec) in cuts.items():
             p.polys += section_marker(sec, pos, (u0, v0, u1, v1))
             p.texts += section_labels(sec, pos, (u0, v0, u1, v1), label)
+    return p
+
+
+LABEL_CLEAR = 0.9  # tâm tên phòng cách mép cột ít nhất (m): đủ cho hai dòng chữ ở tỉ lệ 1:100
+
+
+def _clear_of(p: V2, cols: list[tuple[float, float, float, float]], box: tuple[float, float, float, float]) -> V2:
+    """Tâm phòng rơi vào cột giữa sàn (lưới cột): dời tên phòng lên hay xuống, về phía còn nhiều chỗ hơn."""
+    for c in cols:
+        if c[0] - LABEL_CLEAR < p[0] < c[2] + LABEL_CLEAR and c[1] - LABEL_CLEAR < p[1] < c[3] + LABEL_CLEAR:
+            below, above = c[1] - LABEL_CLEAR, c[3] + LABEL_CLEAR
+            return (p[0], below if below - box[1] >= box[3] - above else above)
     return p
 
 

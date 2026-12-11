@@ -17,7 +17,8 @@
 #     cao_m              [min, max] cao độ điểm cao nhất so với cốt ±0.00 (mặt sàn tầng 1), mét
 #     rong_m, dai_m      [min, max] cạnh ngắn, cạnh dài của hình bao mặt bằng (trừ móng, cọc, dốc xe), mét
 #     cau_kien           { LớpIFC = số lượng TỐI THIỂU }
-#     phong              { "từ khoá" = số IfcSpace tối thiểu có từ khoá đó trong tên }
+#     phong              { "từ khoá" = số IfcSpace tối thiểu có từ khoá đó trong tên; "hầm" tính cả mọi phòng
+#                        trên tầng dưới mặt đất }
 #     vat_lieu           từ khoá phải có trong tên ít nhất một IfcMaterial
 #     chieu_dai_tuyen_m, ban_kinh_cong_m, rong_mat_cat_m   [min, max] cho công trình theo tuyến (đường)
 #     xung_dot_toi_thieu số mâu thuẫn tối thiểu phải chỉ ra (chỉ dùng khi ket_qua = "hoi_lai")

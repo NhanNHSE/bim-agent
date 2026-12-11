@@ -7,7 +7,8 @@ Cách đo (khớp phần chú thích đầu eval/cases.toml):
   sân, không phải thân nhà); tính cả mái vươn, ban công;
 - cấu kiện: số phần tử của lớp IFC (kể cả lớp con); lớp không có trong chuẩn của file thì đếm 0;
 - phòng: số IfcSpace có từ khoá trong tên. Tiếng Việt đặt danh từ chính lên đầu nên mỗi phòng chỉ tính cho từ khoá
-  xuất hiện sớm nhất trong tên ("WC phòng ngủ 1" là WC, "Ban công phòng ngủ" là ban công, không phải phòng ngủ);
+  xuất hiện sớm nhất trong tên ("WC phòng ngủ 1" là WC, "Ban công phòng ngủ" là ban công, không phải phòng ngủ).
+  Riêng "hầm": mọi phòng trên tầng dưới mặt đất cũng tính ("Khu để xe" ở tầng hầm), mỗi phòng một lần;
 - vật liệu: có IfcMaterial nào có từ khoá trong tên.
 So từ khoá không phân biệt hoa thường, dạng dựng sẵn hay tổ hợp của chữ có dấu.
 Tiêu chí máy chưa đo được (công trình theo tuyến) ghi "chưa đo được" và chưa tính là đạt.
@@ -24,7 +25,7 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parents[2]
 CASES = ROOT / "eval" / "cases.toml"
-PHIEN_BAN = 3  # tăng khi đổi cách chấm: các lần đã chấm sẽ được chấm lại (3: hình bao bỏ dốc xe)
+PHIEN_BAN = 4  # tăng khi đổi cách chấm: các lần đã chấm sẽ được chấm lại (3: hình bao bỏ dốc xe; 4: phòng hầm)
 
 # Ca 05 (2026-12-11): dốc xe 20 m ngoài sân làm cạnh ngắn chung cư thành 36 m dù thân nhà sâu 17 m.
 KHONG_TINH_HINH_BAO = ("IfcFooting", "IfcPile", "IfcRamp")
@@ -36,6 +37,8 @@ CHUA_DO = {"chieu_dai_tuyen_m": "chiều dài tuyến", "ban_kinh_cong_m": "bán
 TU_CHINH = ("ban công", "lô gia", "wc", "vệ sinh", "kho", "thay đồ", "cầu thang", "sân", "hiên", "gara", "để xe")
 """Danh từ chính hay gặp trong tên phòng, ngoài từ khoá của ca: để "WC phòng ngủ" không bị tính là phòng ngủ."""
 DONG_NGHIA = {"vệ sinh": "wc", "toilet": "wc"}
+HAM = "hầm"
+"""Từ khoá nhận cả phòng theo tầng: ca 07 (2026-12-11) agent đặt tên phòng dưới hầm là "Khu để xe…" nên trượt."""
 """Cách gọi khác của cùng một loại phòng, đổi về từ khoá của ca trước khi so ("Phòng vệ sinh" là WC)."""
 LY_DO = {"dat": "đạt", "hoi_lai": "hỏi lại", "be_tac": "bế tắc", "het_vong": "hết vòng", "dung": "người dùng dừng",
          "anh_chua_dat": "đạt luật, ảnh chưa đạt"}
@@ -52,6 +55,7 @@ class SoDo:
     dai_m: float | None
     dem: dict[str, int] = field(default_factory=dict)
     phong: list[str] = field(default_factory=list)
+    duoi_dat: list[bool] = field(default_factory=list)  # phòng thứ i nằm trên tầng dưới mặt đất
     vat_lieu: list[str] = field(default_factory=list)
 
 
@@ -139,14 +143,28 @@ def do_ifc(path: str | Path, lop: Iterable[str] = ()) -> SoDo:
                         hi = b if hi is None else np.maximum(hi, b)
                 if not it.next():
                     break
+    spaces = f.by_type("IfcSpace")
     rong = dai = None
     if lo is not None:
         sides = sorted(float(x) for x in hi - lo)
         rong, dai = round(sides[0], 3), round(sides[1], 3)
     return SoDo(schema=f.schema, so_tang=len(f.by_type("IfcBuildingStorey")),
                 cao_m=None if top is None else round(top, 3), rong_m=rong, dai_m=dai, dem=dem,
-                phong=[sp.Name or sp.LongName or "" for sp in f.by_type("IfcSpace")],
+                phong=[sp.Name or sp.LongName or "" for sp in spaces], duoi_dat=[_duoi_dat(sp) for sp in spaces],
                 vat_lieu=[m.Name or "" for m in f.by_type("IfcMaterial")])
+
+
+def _duoi_dat(space: Any) -> bool:
+    """Phòng có nằm trên tầng có cao độ dưới ±0.00 không (tầng tìm theo quan hệ gộp hoặc chứa)."""
+    import ifcopenshell.util.element as ue
+    import ifcopenshell.util.unit as uu
+
+    p = ue.get_aggregate(space) or ue.get_container(space)
+    while p is not None and not p.is_a("IfcBuildingStorey"):
+        p = ue.get_aggregate(p) or ue.get_container(p)
+    if p is None or p.Elevation is None:
+        return False
+    return p.Elevation * uu.calculate_unit_scale(space.file) < -0.01
 
 
 # ───────────────────────── chấm ─────────────────────────
@@ -216,7 +234,9 @@ def cham(ca: dict[str, Any], ket_thuc: dict[str, Any] | None, so_do: SoDo | None
     for kw, k in md.get("phong", {}).items():
 
         def count(kw=kw):
-            return sum(_head(p, words) == _norm(kw) for p in so_do.phong)
+            below = so_do.duoi_dat if _norm(kw) == _norm(HAM) else []
+            return sum(_head(p, words) == _norm(kw) or (i < len(below) and below[i])
+                       for i, p in enumerate(so_do.phong))
 
         add(f"phòng '{kw}'", f"≥ {k}", lambda count=count: str(count()), lambda count=count, k=k: count() >= k)
     for kw in md.get("vat_lieu", []):

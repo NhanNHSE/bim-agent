@@ -32,7 +32,8 @@ def ifc_geometry(ctx: Context):
     f = ifcopenshell.open(str(ctx.ifc_path))
     products = [e for e in f.by_type("IfcElement") if not any(e.is_a(c) for c in IFC_SKIP_GEOMETRY)]
     for e in products:
-        if e.Representation is None:
+        parts = [o for rel in e.IsDecomposedBy for o in rel.RelatedObjects]
+        if e.Representation is None and not any(o.Representation is not None for o in parts):  # vách kính: hình ở đố
             yield loi(f"{e.is_a()} {e.Name or ''} ({e.Tag or e.GlobalId}) không có hình học", e.Tag or e.GlobalId)
     with_rep = [e for e in products if e.Representation is not None]
     if not with_rep:

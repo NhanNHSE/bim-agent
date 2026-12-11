@@ -222,3 +222,54 @@ describe("chung cư: tầng hầm, mái bằng, dốc xe", () => {
     expect(mucTuCauKien("NEN-H1-1", bt)).toBe("H1");
   });
 });
+
+describe("văn phòng: vách kính treo, lam che nắng, vườn trên mái", () => {
+  const kh: KhuonMau = {
+    ...KH,
+    muc: {
+      ...KH.muc,
+      vach_kinh: {
+        nhan: "Vách kính treo",
+        truong: [
+          {
+            khoa: "canh",
+            nhan: "Mặt nhà",
+            kieu: "chon",
+            lua_chon: [
+              ["truoc", "Phía trước (giáp đường)"],
+              ["trai", "Bên trái"],
+            ],
+          },
+        ],
+      },
+      lam: { nhan: "Lam che nắng", truong: [{ khoa: "canh", nhan: "Mặt nhà", kieu: "chon", lua_chon: [["phai", "Bên phải"]] }] },
+    },
+  };
+  const bt: BanThietKe = {
+    ...BT,
+    tang: [{ id: "H1", ten: "Tầng hầm", cao_m: 3.3, ham: true }, ...BT.tang],
+    khoi: [{ id: "A", hcn: { x: 1, y: 1, rong: 8, sau: 6 }, tu_tang: "H1", den_tang: "T2", luoi_cot_m: 8 }],
+    mai: [{ id: "MB", kieu: "bang", hcn: { x: 1, y: 1, rong: 8, sau: 6 }, tren_tang: "T2", lan_can: "kinh", vuon: true }],
+    vach_kinh: [{ id: "VK", khoi: "A", canh: "truoc" }],
+    lam: [{ id: "LM", khoi: "A", canh: "phai", tu_tang: "T2", den_tang: null }],
+  };
+  const cay = cayThietKe(bt, kh);
+  it("cây có vách kính, lam; tầng trống thì theo khối, bỏ tầng hầm", () => {
+    expect(nhan(cay).filter((x) => /^(Vách|Lam|Mái)/.test(x))).toEqual([
+      "Mái bằng MB|lan can kính · vườn · trên tầng 2",
+      "Vách kính VK|mặt phía trước · tầng 1–2",
+      "Lam che nắng LM|mặt bên phải · tầng 2",
+    ]);
+    expect(viTri("VK", bt, kh)).toBe("Khối A · mặt phía trước · tầng 1–2");
+    expect(timChon("LM", bt)?.muc).toBe("lam");
+  });
+  it("bấm đố, tấm kính, lam, cỏ, bồn cây trong hình 3D về mục sinh ra nó", () => {
+    expect(mucTuCauKien("VK-T1", bt)).toBe("VK");
+    expect(mucTuCauKien("VK-T2-K012", bt)).toBe("VK");
+    expect(mucTuCauKien("VK-T2-D003", bt)).toBe("VK");
+    expect(mucTuCauKien("LM", bt)).toBe("LM");
+    expect(mucTuCauKien("MB-CO", bt)).toBe("MB");
+    expect(mucTuCauKien("MB-BON", bt)).toBe("MB");
+    expect(mucTuCauKien("MB-LC", bt)).toBe("MB");
+  });
+});

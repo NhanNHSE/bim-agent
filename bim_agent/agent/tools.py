@@ -27,7 +27,7 @@ from bim_agent.design.schema import BanThietKe
 
 Renderer = Callable[[Path, Path], Path]  # (file IFC, thư mục ảnh) → ảnh phối cảnh
 
-LIST_SECTIONS = ("tang", "khoi", "phong", "cua", "cot", "ban_cong", "mai", "bac", "doc_xe")
+LIST_SECTIONS = ("tang", "khoi", "phong", "cua", "cot", "ban_cong", "mai", "bac", "doc_xe", "vach_kinh", "lam")
 VALUE_SECTIONS = ("ten", "tieu_de", "loai_cong_trinh", "mo_ta", "khu_dat", "phong_cach", "gia_dinh")
 SCORE_PASS = 7.0  # điểm ảnh tối thiểu (thang 10) để được hoàn tất
 SHOW = {"loi": 30, "canh_bao": 10, "goi_y": 5}  # số phát hiện tối đa gửi cho agent mỗi mức

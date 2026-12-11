@@ -182,6 +182,9 @@ def bill(asm: Assembly, measured: dict[str, Measured], coef: dict | None = None)
     parapets = [e for e in model.by_class("IfcWall") if e.predefined == "PARAPET"]
     add("TUONG_CHAN_MAI", 3, f"Tường chắn mái xây gạch dày {round(t_ext * 1000)} mm, trát sơn hai mặt, gờ đỉnh", "m2",
         sum(float(e.props["dai_m"]) * float(e.props["cao_m"]) for e in parapets), "dài theo mép mái × cao")
+    lawns = [e for e in model.by_class("IfcCovering") if e.predefined == "ROOFING"]
+    add("VUON_MAI", 3, "Vườn trên mái: lớp thoát nước, vải lọc, đất trồng, thảm cỏ", "m2",
+        sum(float(e.props["dien_tich_m2"]) for e in lawns), "diện tích thảm cỏ (trừ lối đi lát quanh mép)")
 
     # ───── cửa, lan can, trang trí
     def opening_area(pred) -> tuple[float, int]:
@@ -197,6 +200,15 @@ def bill(asm: Assembly, measured: dict[str, Measured], coef: dict | None = None)
     add("CUA_DI_GO", 4, "Cửa đi gỗ", "m2", wood, f"{n_wood} bộ, rộng × cao (phần vòm tính đủ hình chữ nhật)")
     add("CUA_DI_KINH", 4, "Cửa đi khung nhôm kính", "m2", glass, f"{n_glass} bộ, rộng × cao")
     add("CUA_SO", 4, "Cửa sổ khung nhôm kính", "m2", win, f"{n_win} bộ, rộng × cao")
+    cws = model.by_class("IfcCurtainWall")
+    add("VACH_KINH", 4, "Vách kính treo khung nhôm, kính hộp, kính mờ che đầu sàn", "m2",
+        sum(float(e.props["dien_tich_m2"]) for e in cws),
+        f"{len(cws)} mảng (mỗi mặt, mỗi tầng một mảng), dài × cao tầng; cửa đi lắp trong vách tính riêng")
+    fins = model.by_class("IfcShadingDevice")
+    add("LAM_NHOM", 4, "Lam nhôm dọc che nắng, sơn tĩnh điện", "m",
+        sum(int(e.props["so_lam"]) * float(e.props["cao_m"]) for e in fins), "số lam × chiều cao mỗi lam")
+    add("BON_CAY", 4, "Bồn cây xây ốp đá trên mái, kể cả cây bụi", "cái",
+        sum(int(e.props["so_bon"]) for e in model.by_class("IfcGeographicElement")), "đếm trên mô hình")
     def rails(kind: str) -> float:
         return sum(float(e.props.get("dai_m", 0)) for e in model.by_class("IfcRailing")
                    if e.props.get("kieu", "con_tien") == kind)

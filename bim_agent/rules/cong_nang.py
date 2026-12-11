@@ -100,7 +100,8 @@ def clear_height(ctx: Context):
 
 
 def door_target(ctx: Context, c: Cua) -> str | None:
-    """Phía bên kia cửa đi: id phòng, 'bc:<id>' nếu là ban công, 'ngoai' nếu ra sân, None nếu ra khoảng không."""
+    """Phía bên kia cửa đi: id phòng, 'bc:<id>' nếu là ban công, 'mai:<id>' nếu ra sân thượng trên mái bằng của tầng
+    dưới (có lan can đủ cao), 'ngoai' nếu ra sân, None nếu ra khoảng không."""
     p = next(r for r in ctx.bt.phong if r.id == c.phong)
     h = p.hcn
     horizontal = c.canh in ("truoc", "sau")
@@ -121,7 +122,26 @@ def door_target(ctx: Context, c: Cua) -> str | None:
     inside = any(x0 < probe[0] < x1 and y0 < probe[1] < y1 for x0, y0, x1, y1 in ctx.footprint(p.tang))
     if inside:
         return None  # trong nhà mà không thuộc phòng nào: không xảy ra khi phòng lát kín tầng
-    return "ngoai" if ground else None
+    if ground:
+        return "ngoai"
+    r = terrace_at(ctx, p.tang, probe)
+    return f"mai:{r.id}" if r is not None else None
+
+
+def terrace_at(ctx: Context, tang: str, p: Pt):
+    """Mái bằng của tầng ngay dưới `tang` chứa điểm p và có tường chắn hay lan can kính đủ cao: đi ra được."""
+    i = ctx.bt.storey_index(tang)
+    if i == 0:
+        return None
+    below = ctx.bt.tang[i - 1].id
+    for r in ctx.bt.mai:
+        if r.kieu != "bang" or r.tren_tang != below or r.tuong_chan_m <= 0:
+            continue
+        x0, y0, x1, y1 = rect(r.hcn)
+        high = ctx.asm.railing_h if r.lan_can == "kinh" else r.tuong_chan_m
+        if x0 < p[0] < x1 and y0 < p[1] < y1 and high >= ctx.asm.railing_h - 1e-6:
+            return r
+    return None
 
 
 def access_graph(ctx: Context) -> tuple[dict[str, set[str]], list[Cua]]:
@@ -130,6 +150,8 @@ def access_graph(ctx: Context) -> tuple[dict[str, set[str]], list[Cua]]:
     g["ngoai"] = set()
     for b in ctx.bt.ban_cong:
         g[f"bc:{b.id}"] = set()
+    for r in ctx.bt.mai:
+        g[f"mai:{r.id}"] = set()
 
     def link(a: str, b: str) -> None:
         g[a].add(b)
@@ -171,8 +193,8 @@ def access_graph(ctx: Context) -> tuple[dict[str, set[str]], list[Cua]]:
 def reachability(ctx: Context):
     g, void = access_graph(ctx)
     for c in void:
-        yield loi(f"cửa đi {c.id} của {_room_name(ctx, c.phong)} mở ra khoảng không (không có phòng hay ban công "
-                  "phía bên kia)", c.id)
+        yield loi(f"cửa đi {c.id} của {_room_name(ctx, c.phong)} mở ra khoảng không (không có phòng, ban công hay "
+                  "mái bằng có lan can phía bên kia)", c.id)
     if not g["ngoai"]:
         yield loi("nhà không có cửa đi nào ra ngoài ở tầng 1")
         return
@@ -225,6 +247,22 @@ def column_in_room(ctx: Context):
                 room = ctx.room_at(s, (c.x, c.y))
                 where = f"giữa {room.ten.lower()} ({room.id})" if room else "ngoài tường"
                 yield canh_bao(f"cột {c.id} ở tầng {s} lộ ra {where}, không nằm trong tường nào", c.id)
+
+
+@rule("cot_trong_loi", "cong_nang", "Cột khung không đứng giữa cầu thang, giếng thang máy", "so_bo_ket_cau")
+def column_in_core(ctx: Context):
+    """Mọi loại công trình: lưới cột có cột giữa sàn; cột rơi vào cầu thang hay giếng thang máy là đụng nhau."""
+    st = ctx.style
+    for c in ctx.frame.columns:
+        if c.round:
+            continue
+        for s in c.storeys:
+            room = ctx.room_at(s, (c.x, c.y))
+            if room is None or room.loai not in ("thang", "thang_may") or _in_wall(ctx, (c.x, c.y), s, st.t_ext):
+                continue
+            yield loi(f"cột {c.id} ở tầng {s} đứng giữa {room.ten.lower()} ({room.id}): dời lõi thang cho tường lõi "
+                      "trùng đường lưới cột, hoặc đổi luoi_cot_m", c.id, room.id)
+            break
 
 
 def _in_wall(ctx: Context, p: Pt, s: str, t_ext: float) -> bool:

@@ -33,6 +33,9 @@ from bim_agent.ai.config import Settings
 
 # Thời hạn mỗi lượt gọi (gửi cả lên máy chủ). Bản thiết kế 2 tầng ~20 phòng mất hơn 3 phút để viết (2026-12-10).
 TIMEOUT_MS = 600_000
+# Gemini thỉnh thoảng nghĩ lặp tới hết giới hạn token ra (~65 nghìn) và trả về rỗng; gọi lại thường được
+# (2026-12-11: 2 lần trong một đợt chấm, một lần ngay ở bản đầu của nhà cấp 4). Mỗi lần như vậy mất ~8 phút.
+CUT_OFF_ATTEMPTS = 2
 MIME = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp"}
 
 
@@ -50,6 +53,9 @@ def classify(e: Exception) -> Failure | None:
             return Failure("qua_gio", None, msg)
         if e.code in (500, 502, 503):
             return Failure("tam_thoi", None, msg)
+        if e.code == 402:
+            return Failure("loi", None, "Tài khoản Gemini đã hết tiền trả trước (402); nạp thêm ở AI Studio rồi "
+                                        "chạy lại để làm tiếp.")
         if e.code in (401, 403) or "API_KEY_INVALID" in detail or "API key not valid" in detail:
             return Failure("loi", None, f"Key Gemini không hợp lệ hoặc không có quyền ({e.code}); kiểm tra "
                                         f"GEMINI_API_KEY trong .env.")
@@ -119,11 +125,17 @@ class GeminiModel:
                 for t in tools])] if tools else None,
             automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True),
         )
-        r = self._generate([self.to_content(m) for m in history], config)
-        cand = r.candidates[0] if r.candidates else None
-        if cand is None or cand.content is None or not cand.content.parts:
+        contents = [self.to_content(m) for m in history]
+        for lan in range(1, CUT_OFF_ATTEMPTS + 1):
+            r = self._generate(contents, config)
+            cand = r.candidates[0] if r.candidates else None
+            if cand is not None and cand.content is not None and cand.content.parts:
+                break
             reason = getattr(cand.finish_reason, "value", cand.finish_reason) if cand else "không có ứng viên"
-            raise LoiAI(f"Gemini không trả lời (lý do: {reason}).")
+            if reason != "MAX_TOKENS":
+                raise LoiAI(f"Gemini không trả lời (lý do: {reason}).")
+            if lan == CUT_OFF_ATTEMPTS:
+                raise LoiAI(f"Gemini viết quá dài, bị cắt {lan} lần liền (lý do: MAX_TOKENS).")
         parts = cand.content.parts
         text = "".join(p.text for p in parts if p.text and not p.thought)
         calls = [ToolCall(p.function_call.name or "", dict(p.function_call.args or {}), p.function_call.id)

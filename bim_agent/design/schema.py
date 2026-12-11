@@ -26,7 +26,7 @@ TEN_LOAI_CONG_TRINH: dict[str, str] = {
 NHAN_CHUA_KIEM = "Chưa kiểm quy chuẩn và kết cấu"  # nhãn gắn trên kết quả của loại khác nhà ở (thiết kế mục 1)
 LoaiPhong = Literal[
     "khach", "an", "bep", "ngu", "wc", "thang", "sanh", "hanh_lang", "tho", "giat", "sinh_hoat",
-    "lam_viec", "kho", "hoc", "can_ho", "thuong_mai", "thang_may", "de_xe", "khac",
+    "lam_viec", "kho", "hoc", "can_ho", "thuong_mai", "thang_may", "de_xe", "van_phong", "ky_thuat", "khac",
 ]
 LanCan = Literal["con_tien", "song_thep", "tuong_lung", "kinh", "khong"]
 TEN_LAN_CAN: dict[str, str] = {"con_tien": "con tiện", "song_thep": "song thép", "tuong_lung": "tường lửng",
@@ -93,6 +93,12 @@ class Khoi(_Model):
     hcn: HCN
     tu_tang: Id
     den_tang: Id
+    luoi_cot_m: float | None = Field(
+        default=None, ge=4.0, le=12.0,
+        description="lưới cột đều cả hai phương (vd 8,4): khung đặt cột ở mọi giao điểm lưới, kể cả giữa sàn, dầm chạy "
+                    "theo mọi đường lưới; khối chia đều sao cho nhịp không quá giá trị này. Bỏ trống: cột chỉ ở cạnh "
+                    "khối, nhịp tối đa 4,5 m (nhà ở)",
+    )
 
 
 class Phong(_Model):
@@ -175,8 +181,9 @@ class BanCong(_Model):
 class Mai(_Model):
     """Mái đặt lên đỉnh tầng `tren_tang`. `hcn` là mép ngoài tường đỡ mái (mái chóp: chưa tính vươn).
 
-    Mái bằng (`kieu = "bang"`): lớp chống thấm trên sàn mái và tường chắn mái chạy theo mép ngoài; không chạy dọc chỗ
-    tựa vào khối cao hơn (vd tum thang) hay giữa hai mái bằng liền nhau.
+    Mái bằng (`kieu = "bang"`): lớp chống thấm trên sàn mái và tường chắn mái (hay lan can kính) chạy theo mép ngoài;
+    không chạy dọc chỗ tựa vào khối cao hơn (vd tum thang) hay giữa hai mái bằng liền nhau. `vuon`: thảm cỏ giữa mái,
+    lối đi lát quanh mép và quanh khối đứng trên mái, bồn cây bụi dọc mép thảm cỏ.
     """
 
     id: Id
@@ -186,6 +193,9 @@ class Mai(_Model):
     doc_deg: float = Field(default=30.0, ge=15.0, le=50.0, description="độ dốc mái chóp")
     vuon_m: float = Field(default=0.8, ge=0.0, le=1.5, description="độ vươn mái chóp")
     tuong_chan_m: float = Field(default=1.1, ge=0.0, le=1.5, description="mái bằng: cao tường chắn mái; 0 là không có")
+    vuon: bool = Field(default=False, description="mái bằng: sân vườn trên mái (thảm cỏ, bồn cây, lối đi quanh mép)")
+    lan_can: Literal["tuong", "kinh"] = Field(
+        default="tuong", description="mái bằng: mép mái là tường chắn mái (tuong) hay lan can kính (kinh, cao ≥ 1,1 m)")
 
 
 class Bac(_Model):
@@ -204,6 +214,32 @@ class DocXe(_Model):
     hcn: HCN
     huong_xuong: Canh = Field(description="phía đầu thấp của dốc, chạm tường hầm")
     tang: Id = Field(description="tầng hầm mà dốc đi xuống")
+
+
+class VachKinh(_Model):
+    """Vách kính treo trên mặt `canh` của khối `khoi`, từ tầng `tu_tang` tới hết tầng `den_tang`: thay tường bao ở mặt
+    đó bằng khung nhôm (đố dọc cách nhau `o_rong_m`, đố ngang ở mỗi tầng) và tấm kính; đầu sàn mỗi tầng che bằng băng
+    kính mờ. Cửa đi trên mặt này lắp thẳng vào vách; không đặt cửa sổ ở mặt có vách kính."""
+
+    id: Id
+    khoi: Id
+    canh: Canh
+    tu_tang: Id | None = Field(default=None, description="bỏ trống: từ tầng thấp nhất (không phải hầm) của khối")
+    den_tang: Id | None = Field(default=None, description="bỏ trống: tới tầng cao nhất của khối")
+    o_rong_m: float = Field(default=1.5, ge=0.8, le=3.0, description="khoảng cách giữa hai đố dọc")
+
+
+class Lam(_Model):
+    """Lam che nắng dọc bằng nhôm trên mặt `canh` của khối `khoi`, chạy suốt từ chân tầng `tu_tang` tới đỉnh tầng
+    `den_tang`, nhô ra ngoài mặt nhà `sau_m`."""
+
+    id: Id
+    khoi: Id
+    canh: Canh
+    tu_tang: Id | None = Field(default=None, description="bỏ trống: từ tầng thấp nhất (không phải hầm) của khối")
+    den_tang: Id | None = Field(default=None, description="bỏ trống: tới tầng cao nhất của khối")
+    buoc_m: float = Field(default=0.6, ge=0.3, le=2.0, description="khoảng cách giữa hai lam")
+    sau_m: float = Field(default=0.35, ge=0.1, le=0.8, description="bề sâu lam, nhô ra khỏi mặt nhà")
 
 
 class PhongCach(_Model):
@@ -234,10 +270,25 @@ class BanThietKe(_Model):
     mai: list[Mai] = Field(default_factory=list)
     bac: list[Bac] = Field(default_factory=list)
     doc_xe: list[DocXe] = Field(default_factory=list)
+    vach_kinh: list[VachKinh] = Field(default_factory=list)
+    lam: list[Lam] = Field(default_factory=list)
     gia_dinh: list[str] = Field(default_factory=list, description="những điều tự quyết vì mô tả không nói tới")
 
     def storey_index(self, tang_id: str) -> int:
         return [t.id for t in self.tang].index(tang_id)
+
+    def face_storeys(self, item: VachKinh | Lam) -> list[str]:
+        """Các tầng mà vách kính / lam chạy qua (bỏ trống tu_tang, den_tang thì theo khối, trừ tầng hầm)."""
+        order = [t.id for t in self.tang]
+        k = next((k for k in self.khoi if k.id == item.khoi), None)
+        refs = [k.tu_tang, k.den_tang] if k else []
+        refs += [x for x in (item.tu_tang, item.den_tang) if x is not None]
+        if k is None or any(x not in order for x in refs):
+            return []
+        lo, hi = order.index(k.tu_tang), order.index(k.den_tang)
+        lo = max(lo, self.ground_index) if item.tu_tang is None else order.index(item.tu_tang)
+        hi = hi if item.den_tang is None else order.index(item.den_tang)
+        return order[lo:hi + 1]
 
     @property
     def ground_index(self) -> int:

@@ -58,6 +58,9 @@ class Element:
     fills: str | None = None  # id của lỗ mở mà cửa này lấp vào
     props: dict[str, float | int | str] = field(default_factory=dict)
     group: str = "kien_truc"  # "kien_truc" | "ket_cau" (khung chịu lực tự sinh, nằm khuất trong tường)
+    parent: str | None = None  # id cấu kiện cha (vd đố, tấm kính của một vách kính treo): gộp vào cha, không nằm thẳng
+    # trong tầng
+    object_type: str | None = None  # bắt buộc khi predefined là USERDEFINED (IFC4)
 
     def to_world(self, p: V3) -> V3:
         c, s = self.xdir

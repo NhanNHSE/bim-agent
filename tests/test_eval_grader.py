@@ -87,6 +87,19 @@ def test_room_counts_by_head_noun():
     assert t["phòng 'wc'"].thuc_te == "2"
 
 
+HAM = {**CA, "mong_doi": {"ket_qua": "dung_mo_hinh", "phong": {"hầm": 2}}}
+
+
+def test_rooms_on_a_basement_storey_count_as_basement():
+    """Ca 07 (2026-12-11): agent dựng tầng hầm với "Khu để xe…" nhưng máy chấm chỉ tìm chữ "hầm" đầu tên phòng."""
+    rooms = ["Khu để xe phía trước", "Hầm để xe", "Kho hầm", "Phòng khách"]
+    t = by_name(cham(HAM, DAT, nha(phong=rooms, duoi_dat=[True, True, False, False])))
+    # khu để xe (dưới đất) + hầm để xe (tên, cũng dưới đất: không đếm hai lần); kho hầm trên mặt đất là kho
+    assert t["phòng 'hầm'"].thuc_te == "2" and t["phòng 'hầm'"].dat
+    # số đo cũ không có thông tin tầng: chỉ đếm theo tên
+    assert by_name(cham(HAM, DAT, nha(phong=rooms)))["phòng 'hầm'"].thuc_te == "1"
+
+
 def test_agent_stopped_early_still_grades_the_model():
     r = cham(CA, {"ly_do": "het_vong"}, nha())
     t = by_name(r)
@@ -140,3 +153,19 @@ def test_footprint_leaves_out_the_car_ramp(tmp_path):
     d = do_ifc(ifc)
     # thân nhà x 5–29 (24 m), y từ bậc tam cấp 6,5 tới 20 (13,5 m); dốc xe y 20–40 không tính
     assert d.dai_m == pytest.approx(24.0, abs=0.3) and d.rong_m == pytest.approx(13.5, abs=0.3)
+
+
+def test_measure_marks_rooms_below_ground(tmp_path):
+    from tests.test_chung_cu import tower
+
+    data = tower()
+    for p in data["phong"]:
+        if p["ten"] == "Hầm để xe":
+            p["ten"] = "Khu để xe phía trước"
+    ifc = write_ifc(Assembly(BanThietKe.model_validate(data)).run().model, tmp_path / "cc.ifc")
+    d = do_ifc(ifc)
+    assert len(d.duoi_dat) == len(d.phong)
+    below = sorted(n for n, b in zip(d.phong, d.duoi_dat, strict=True) if b)
+    assert below == sorted(["Khu để xe phía trước", "Sảnh hầm", "Cầu thang", "Thang máy", "Hành lang thang máy"])
+    t = by_name(cham(HAM, DAT, d))
+    assert t["phòng 'hầm'"].thuc_te == "5"
