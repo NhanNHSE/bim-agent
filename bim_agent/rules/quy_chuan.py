@@ -90,7 +90,7 @@ def max_density(site_area: float) -> float:
 @rule("mat_do_xay_dung", "quy_chuan", "Mật độ xây dựng tối đa của lô đất", "qcvn01_2021_2.8", chi_nha_o=True)
 def density(ctx: Context):
     site = ctx.bt.khu_dat.rong_m * ctx.bt.khu_dat.dai_m
-    built = ctx.footprint_area(ctx.bt.tang[0].id)
+    built = ctx.footprint_area(ctx.bt.tang_1)
     pct = 100 * built / site
     limit = max_density(site)
     if pct > limit + 1e-6:

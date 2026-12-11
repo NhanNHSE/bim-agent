@@ -3,7 +3,14 @@
 import { so } from "./so";
 
 export type HCN = { x: number; y: number; rong: number; sau: number };
-export type Tang = { id: string; ten: string; cao_m: number; giong_tang?: string | null };
+export type Tang = {
+  id: string;
+  ten: string;
+  cao_m: number;
+  giong_tang?: string | null;
+  ham?: boolean; // tầng hầm: dưới ±0.00, đứng đầu danh sách
+  vat_lieu_tuong?: string | null;
+};
 export type Khoi = { id: string; hcn: HCN; tu_tang: string; den_tang: string };
 export type Phong = {
   id: string;
@@ -35,8 +42,17 @@ export type BanCong = {
   canh_lan_can?: string[] | null;
   co_san?: boolean;
 };
-export type Mai = { id: string; hcn: HCN; tren_tang: string; doc_deg?: number; vuon_m?: number; kieu?: string };
+export type Mai = {
+  id: string;
+  hcn: HCN;
+  tren_tang: string;
+  doc_deg?: number;
+  vuon_m?: number;
+  kieu?: string; // "chop" | "bang"
+  tuong_chan_m?: number;
+};
 export type Bac = { id: string; hcn: HCN; huong_xuong: string };
+export type DocXe = { id: string; hcn: HCN; huong_xuong: string; tang: string };
 export type BanThietKe = {
   tieu_de: string;
   khu_dat: { rong_m: number; dai_m: number; cot_san_m?: number };
@@ -49,6 +65,7 @@ export type BanThietKe = {
   ban_cong?: BanCong[];
   mai?: Mai[];
   bac?: Bac[];
+  doc_xe?: DocXe[];
   gia_dinh?: string[];
 };
 
@@ -133,7 +150,7 @@ export const MUC_CHUNG = {
   _gia_dinh: "gia_dinh",
   _ket_cau: "ket_cau",
 } as const;
-const DS = ["tang", "khoi", "phong", "cua", "cot", "ban_cong", "mai", "bac"] as const;
+const DS = ["tang", "khoi", "phong", "cua", "cot", "ban_cong", "mai", "bac", "doc_xe"] as const;
 type MucDS = (typeof DS)[number];
 
 export type NutCay = { khoa: string; nhan: string; phu?: string; con?: NutCay[]; lienKet?: string };
@@ -148,11 +165,28 @@ function nhanTu(kh: KhuonMau, muc: string, khoa: string, gt: string): string {
 
 const thuong = (s: string) => (s ? s[0].toLocaleLowerCase("vi-VN") + s.slice(1) : s);
 
-/** "tầng 1–2" theo thứ tự tầng (người đọc nhớ số tầng hơn mã tầng). */
+/** Id của tầng 1 (tầng đầu tiên không phải hầm, sàn ở ±0.00). */
+export function tang1(bt: BanThietKe): string | undefined {
+  return (bt.tang.find((t) => !t.ham) ?? bt.tang[0])?.id;
+}
+
+/** "tầng 1–2" theo thứ tự tầng trên mặt đất (người đọc nhớ số tầng hơn mã tầng); tầng hầm gọi theo tên. */
 function soTang(bt: BanThietKe, a: string, b?: string): string {
-  const i = bt.tang.findIndex((t) => t.id === a) + 1;
-  const k = b ? bt.tang.findIndex((t) => t.id === b) + 1 : i;
-  return i === k ? `tầng ${i}` : `tầng ${i}–${k}`;
+  const ham = bt.tang.filter((t) => t.ham).length;
+  const so1 = (id: string) => bt.tang.findIndex((t) => t.id === id) - ham + 1;
+  const ten = (id: string) => {
+    const t = bt.tang.find((x) => x.id === id);
+    return t?.ham ? thuong(t.ten) : `tầng ${so1(id)}`;
+  };
+  if (!b || a === b) return ten(a);
+  const laHam = (id: string) => bt.tang.find((t) => t.id === id)?.ham;
+  return laHam(a) || laHam(b) ? `${ten(a)}–${ten(b)}` : `tầng ${so1(a)}–${so1(b)}`;
+}
+
+/** Cao độ sàn của tầng so với ±0.00 (tầng hầm âm). */
+function caoDo(bt: BanThietKe, t: Tang): number {
+  const duoi = bt.tang.slice(0, bt.tang.indexOf(t)).reduce((a, x) => a + x.cao_m, 0);
+  return duoi - bt.tang.filter((x) => x.ham).reduce((a, x) => a + x.cao_m, 0);
 }
 
 export function tenCua(c: Cua, kh: KhuonMau): string {
@@ -190,9 +224,12 @@ export function cayThietKe(bt: BanThietKe, kh: KhuonMau): NutCay[] {
     const phu = mau ? `${m(t.cao_m)} · giống ${mau.ten.toLocaleLowerCase("vi-VN")}` : `${m(t.cao_m)} · ${phong.length} phòng`;
     out.push({ khoa: t.id, nhan: t.ten, phu, con: con.length ? con : undefined });
   }
-  for (const r of bt.mai ?? [])
-    out.push({ khoa: r.id, nhan: tenMai(r, kh), phu: `dốc ${so(r.doc_deg ?? 30, 1)}° · trên ${soTang(bt, r.tren_tang)}` });
+  for (const r of bt.mai ?? []) {
+    const dang = r.kieu === "bang" ? `tường chắn ${m(r.tuong_chan_m ?? 1.1)}` : `dốc ${so(r.doc_deg ?? 30, 1)}°`;
+    out.push({ khoa: r.id, nhan: tenMai(r, kh), phu: `${dang} · trên ${soTang(bt, r.tren_tang)}` });
+  }
   for (const b of bt.bac ?? []) out.push({ khoa: b.id, nhan: `Bậc tam cấp ${b.id}`, phu: kichThuoc(b.hcn) });
+  for (const d of bt.doc_xe ?? []) out.push({ khoa: d.id, nhan: `Dốc xe ${d.id}`, phu: `${kichThuoc(d.hcn)} · xuống ${soTang(bt, d.tang)}` });
   const goi = bt.phong_cach?.goi ?? "tan_co_dien";
   out.push(
     { khoa: "_ket_cau", nhan: "Kết cấu sơ bộ", phu: "khung bê tông cốt thép" },
@@ -246,10 +283,12 @@ export function viTri(khoa: string, bt: BanThietKe, kh: KhuonMau): string {
   if (b) return tang(b.tang);
   const r = (bt.mai ?? []).find((x) => x.id === khoa);
   if (r) return `Đặt trên ${soTang(bt, r.tren_tang)}`;
+  const d = (bt.doc_xe ?? []).find((x) => x.id === khoa);
+  if (d) return `Từ sân xuống ${soTang(bt, d.tang)}`;
   const k = bt.khoi.find((x) => x.id === khoa);
   if (k) return `Từ ${soTang(bt, k.tu_tang, k.den_tang)}`;
   const t = bt.tang.find((x) => x.id === khoa);
-  if (t) return `Sàn ở cao độ ${so(bt.tang.slice(0, bt.tang.indexOf(t)).reduce((a, x) => a + x.cao_m, 0), 2)} m`;
+  if (t) return `Sàn ở cao độ ${so(caoDo(bt, t), 2)} m`;
   return "";
 }
 
@@ -269,15 +308,15 @@ export function mucTuCauKien(id: string, bt: BanThietKe): string | null {
   id = boBanSao(id, bt);
   const co = (k: string) => timChon(k, bt) !== null && !(k in MUC_CHUNG);
   if (co(id)) return id;
-  for (const re of [/^CHI-(.+)$/, /^CT-(.+)$/, /^(.+)-(?:SAN|LAT|LC|PHAO)$/]) {
+  for (const re of [/^CHI-(.+)$/, /^CT-(.+)$/, /^TM-(.+)$/, /^(.+)-(?:SAN|LAT|LC|PHAO|TC)$/]) {
     const g = id.match(re)?.[1];
     if (g && co(g)) return g;
   }
-  for (const re of [/^(.+)-T[NT]\d+$/, /^SAN-(.+)-\d+$/, /^PHAO-(.+)$/]) {
+  for (const re of [/^(.+)-T[NT]\d+$/, /^SAN-(.+)-\d+$/, /^NEN-(.+)-\d+$/, /^PHAO-(.+)$/]) {
     const g = id.match(re)?.[1];
     if (g && bt.tang.some((t) => t.id === g)) return g;
   }
-  if (/^NEN-\d+$/.test(id)) return bt.tang[0]?.id ?? null;
+  if (/^NEN-\d+$/.test(id)) return tang1(bt) ?? null;
   if (/^(C-\d+(-.+)?|D-.+-\d+|GM-\d+|M-C-\d+)$/.test(id)) return "_ket_cau";
   return null;
 }

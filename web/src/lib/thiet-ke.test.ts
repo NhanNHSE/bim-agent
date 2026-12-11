@@ -50,7 +50,7 @@ const KH: KhuonMau = {
   },
   phong_cach: { goi: [["tan_co_dien", "Tân cổ điển"]], vai_tro: {}, nhan_vai_tro: {}, vat_lieu: [] },
   ten_loai_cua: { cua_so: "Cửa sổ", cua_di: "Cửa đi" },
-  ten_kieu_mai: { chop: "Mái chóp" },
+  ten_kieu_mai: { chop: "Mái chóp", bang: "Mái bằng" },
 };
 
 const BT: BanThietKe = {
@@ -185,5 +185,40 @@ describe("thao tác sửa gửi máy chủ", () => {
   it("cửa cùng kiểu: cùng loại, mẫu, rộng, cao, cùng tầng", () => {
     expect(cuaCungKieu(BT, BT.cua![1]).map((c) => c.id)).toEqual(["W2"]);
     expect(cuaCungKieu(BT, BT.cua![0])).toEqual([]);
+  });
+});
+
+describe("chung cư: tầng hầm, mái bằng, dốc xe", () => {
+  const bt: BanThietKe = {
+    ...BT,
+    tang: [{ id: "H1", ten: "Tầng hầm", cao_m: 3.3, ham: true }, ...BT.tang],
+    khoi: [{ id: "KH", hcn: { x: 2, y: 2, rong: 8, sau: 6 }, tu_tang: "H1", den_tang: "H1" }, ...BT.khoi],
+    mai: [{ id: "MB", kieu: "bang", hcn: { x: 2, y: 2, rong: 8, sau: 6 }, tren_tang: "T2", tuong_chan_m: 1.1 }],
+    doc_xe: [{ id: "DX", hcn: { x: 10, y: 2, rong: 3.6, sau: 19 }, huong_xuong: "sau", tang: "H1" }],
+  };
+  const cay = cayThietKe(bt, KH);
+  it("tầng trên mặt đất vẫn đánh số từ tầng 1, tầng hầm gọi theo tên", () => {
+    expect(nhan(cay.find((n) => n.khoa === "_khoi")!.con!)).toEqual([
+      "Khối KH|8 × 6 m · tầng hầm",
+      "Khối A|8 × 6 m · tầng 1–2",
+    ]);
+    expect(nhan(cay).filter((x) => x.startsWith("Tầng") || x.startsWith("Mái") || x.startsWith("Dốc"))).toEqual([
+      "Tầng hầm|3,3 m · 0 phòng",
+      "Tầng 1|3,3 m · 2 phòng",
+      "Tầng 2|3,1 m · 1 phòng",
+      "Mái bằng MB|tường chắn 1,1 m · trên tầng 2",
+      "Dốc xe DX|3,6 × 19 m · xuống tầng hầm",
+    ]);
+  });
+  it("cao độ tầng tính từ ±0.00 ở tầng 1", () => {
+    expect(viTri("H1", bt, KH)).toBe("Sàn ở cao độ -3,3 m");
+    expect(viTri("T1", bt, KH)).toBe("Sàn ở cao độ 0 m");
+    expect(viTri("DX", bt, KH)).toBe("Từ sân xuống tầng hầm");
+  });
+  it("cấu kiện máy sinh ra trỏ về mục sinh ra nó", () => {
+    expect(timChon("DX", bt)?.muc).toBe("doc_xe");
+    expect(mucTuCauKien("MB-TC", bt)).toBe("MB");
+    expect(mucTuCauKien("NEN-1", bt)).toBe("T1");
+    expect(mucTuCauKien("NEN-H1-1", bt)).toBe("H1");
   });
 });

@@ -9,9 +9,9 @@ import math
 from dataclasses import dataclass
 
 from bim_agent.build.model import Element, Extrusion, Finding, MeshItem, Model, Opening, Space, Storey, unit
-from bim_agent.design.check import footprint_rects, rect
+from bim_agent.design.check import footprint_rects, ramp_geometry, ramp_low_edge, rect
 from bim_agent.design.findings import MucDo
-from bim_agent.design.schema import BanCong, BanThietKe, Cua, Phong
+from bim_agent.design.schema import BanCong, BanThietKe, Cua, Mai, Phong
 from bim_agent.geometry.mesh import P2, Frame, clip, hip_roof, sweep
 from bim_agent.geometry.plan import (
     Grid,
@@ -37,6 +37,10 @@ from bim_agent.structure.frame import derive_frame
 FLAT = Frame()
 RAILING_PUBLIC = 1.1  # lan can công trình không phải nhà ở cao ít nhất 1,1 m
 PARAPET_T = 0.11  # bề dày lan can tường lửng
+ROOF_LAYER = 0.05  # lớp chống thấm, láng vữa trên sàn mái bằng
+BASEMENT_SLAB = 0.3  # bản đáy tầng hầm (khớp FrameRules.basement_slab)
+CAR_OPENING_H = 2.4  # cửa xe vào hầm ở chân dốc
+BALCONY_TILE = 0.02  # lớp gạch lát trên sàn ban công treo
 EPS = 1e-6
 
 
@@ -101,6 +105,16 @@ class Assembly:
     def m(self, role: str) -> str:
         return self.st.mat(role)
 
+    def ext_material(self, s: str) -> str:
+        """Vật liệu tường ngoài của tầng s: tường hầm là bê tông; tầng ghi `vat_lieu_tuong` thì theo đó."""
+        t = self.storey(s)
+        if t.ham:
+            return self.m("tuong_ham")
+        return t.vat_lieu_tuong or self.m("tuong_ngoai")
+
+    def storey(self, s: str):
+        return next(t for t in self.bt.tang if t.id == s)
+
     def add(self, e: Element) -> Element:
         self.model.elements.append(e)
         return e
@@ -132,7 +146,9 @@ class Assembly:
             self.balcony(b)
         self.open_railings()
         self.steps()
+        self.ramps()
         self.stairs()
+        self.lifts()
         self.mouldings()
         self.spaces()
         mats = load_materials()
@@ -154,6 +170,7 @@ class Assembly:
         refs: list[WallRef] = []
         n = 0
         t_ext, t_int = self.st.t_ext, self.st.t_int
+        ext_mat = self.ext_material(s)
         open_rooms = [(p.id, rect(p.hcn)) for p in self.bt.phong if p.tang == s and p.ho is not None]
         self.open_edges[s], self.open_runs[s] = [], []
         for li, loop in enumerate(loops):
@@ -178,9 +195,10 @@ class Assembly:
                     prof = [_local(p, u, x) for x in (p, q, qi, pi)]
                     n += 1
                     e = self.add(Element(
-                        id=f"{s}-TN{n:02d}", ifc_class="IfcWall", predefined="SOLIDWALL", name="Tường bao",
-                        storey=s, material=self.m("tuong_ngoai"), origin=(p[0], p[1], z0), xdir=u,
-                        items=[Extrusion(prof, h, self.m("tuong_ngoai"))],
+                        id=f"{s}-TN{n:02d}", ifc_class="IfcWall", predefined="SOLIDWALL",
+                        name="Tường hầm" if self.storey(s).ham else "Tường bao",
+                        storey=s, material=ext_mat, origin=(p[0], p[1], z0), xdir=u,
+                        items=[Extrusion(prof, h, ext_mat)],
                         props={"day_m": t_ext, "dai_m": round(math.dist(p, q), 3)},
                     ))
                     refs.append(WallRef(e, "ngoai", p, q, t_ext, s))
@@ -205,11 +223,11 @@ class Assembly:
                 seg = type(seg)(ends[0], ends[1])
             u = unit(seg.b[0] - seg.a[0], seg.b[1] - seg.a[1])
             length = math.dist(seg.a, seg.b)
-            role = "tuong_ngoai" if any(_borders(raw.a, raw.b, r) for _, r in open_rooms) else "tuong_trong"
+            mat = ext_mat if any(_borders(raw.a, raw.b, r) for _, r in open_rooms) else self.m("tuong_trong")
             e = self.add(Element(
                 id=f"{s}-TT{k:02d}", ifc_class="IfcWall", predefined="PARTITIONING", name="Tường ngăn",
-                storey=s, material=self.m(role), origin=(seg.a[0], seg.a[1], z0), xdir=u,
-                items=[Extrusion([(0, -t / 2), (length, -t / 2), (length, t / 2), (0, t / 2)], h, self.m(role))],
+                storey=s, material=mat, origin=(seg.a[0], seg.a[1], z0), xdir=u,
+                items=[Extrusion([(0, -t / 2), (length, -t / 2), (length, t / 2), (0, t / 2)], h, mat)],
                 props={"day_m": t, "dai_m": round(length, 3)},
             ))
             refs.append(WallRef(e, "trong", raw.a, raw.b, t, s))
@@ -244,6 +262,7 @@ class Assembly:
             kind, ratio = "kinh", lib.WINDOW_TEMPLATES[c.mau]
         else:
             kind, ratio = lib.DOOR_TEMPLATES[c.mau]
+        storefront = c.mau == "mat_kinh"
         rise = lib.rise_of(c.rong_m, ratio)
         rise = min(rise, c.cao_m - 0.3)
         outline = lib.opening_outline(c.rong_m, c.cao_m, rise)
@@ -252,12 +271,17 @@ class Assembly:
         ref.element.openings.append(void)
         if kind == "go":
             parts = lib.wood_door(c.rong_m, c.cao_m, rise, ref.t, exterior=ref.kind == "ngoai")
+        elif kind == "thep":
+            parts = lib.lift_door(c.rong_m, c.cao_m, ref.t)
+        elif storefront:
+            parts = lib.storefront(c.rong_m, c.cao_m, setback=0.05 if ref.kind == "ngoai" else (ref.t - 0.1) / 2)
         else:
             setback = 0.05 if ref.kind == "ngoai" else (ref.t - 0.07) / 2
             parts = lib.glazed_unit(c.rong_m, c.cao_m, rise, setback=setback)
         cls = "IfcWindow" if c.loai == "cua_so" else "IfcDoor"
         name = {"IfcWindow": "Cửa sổ", "IfcDoor": "Cửa đi"}[cls] + (" vòm" if rise > 0 else "")
-        main = "khung_cua" if kind == "kinh" else "canh_cua"
+        name = {"thep": "Cửa thang máy"}.get(kind, "Vách kính" if storefront else name)
+        main = {"kinh": "khung_cua", "thep": "thang_may"}.get(kind, "canh_cua")
         self.add(Element(
             id=c.id, ifc_class=cls, predefined="WINDOW" if cls == "IfcWindow" else "DOOR", name=name,
             storey=p.tang, material=self.m(main), origin=origin, xdir=u, fills=void.id,
@@ -265,7 +289,7 @@ class Assembly:
             props={"rong_m": c.rong_m, "cao_m": c.cao_m, "be_cua_m": c.sill, "mau": c.mau,
                    "tuong": ref.element.id, "tuong_bao": int(ref.kind == "ngoai")},
         ))
-        if ref.kind == "ngoai":
+        if ref.kind == "ngoai" and "chi_cua" in self.st.profiles and kind != "thep" and not storefront:
             sur = lib.surround(c.rong_m, c.cao_m, rise, self.st.profiles["chi_cua"], sill=c.loai == "cua_so")
             # chỉ chạy quanh lỗ trừ cạnh dưới; cửa sổ có thêm bậu dưới
             run = polyline_length(outline, closed=True) - (0.0 if c.loai == "cua_so" else c.rong_m)
@@ -299,22 +323,34 @@ class Assembly:
     def slabs(self) -> None:
         tang = self.bt.tang
         t = self.st.t_slab
-        # nền tầng 1: từ cốt sân lên ±0.00, nhô ra 5 cm làm chân nhà
-        base = self.footprint(tang[0].id)
+        g = self.bt.ground_index
+        # nền tầng 1: từ cốt sân lên ±0.00, nhô ra 5 cm làm chân nhà; phần nằm trên tầng hầm đã có sàn
+        base = self.footprint(tang[g].id)
+        basement = self.footprint(tang[g - 1].id) if g > 0 else []
         z_san = self.bt.khu_dat.cot_san_m
-        for k, (outer, holes) in enumerate(group_loops(self.storey_loops(base)), start=1):
+        loops = _difference_loops(base, basement) if basement else self.storey_loops(base)
+        for k, (outer, holes) in enumerate(group_loops(loops), start=1):
             self.add(Element(
-                id=f"NEN-{k}", ifc_class="IfcSlab", predefined="BASESLAB", name="Nền tầng 1", storey=tang[0].id,
+                id=f"NEN-{k}", ifc_class="IfcSlab", predefined="BASESLAB", name="Nền tầng 1", storey=tang[g].id,
                 material=self.m("nen"), origin=(0.0, 0.0, z_san),
                 items=[Extrusion(offset_loop(outer, -0.05), -z_san, self.m("nen"),
                                  holes=[offset_loop(h, -0.05) for h in holes])],
             ))
+        if g > 0:  # bản đáy BTCT dưới tầng hầm thấp nhất
+            z_h = self.bt.elevation(tang[0].id)
+            for k, (outer, holes) in enumerate(group_loops(self.storey_loops(self.footprint(tang[0].id))), start=1):
+                self.add(Element(
+                    id=f"NEN-{tang[0].id}-{k}", ifc_class="IfcSlab", predefined="BASESLAB", name="Bản đáy hầm",
+                    storey=tang[0].id, material=self.m("san"), origin=(0.0, 0.0, round(z_h - BASEMENT_SLAB, 6)),
+                    items=[Extrusion(outer, BASEMENT_SLAB, self.m("san"), holes=holes)],
+                ))
         for i in range(1, len(tang) + 1):
             below = self.footprint(tang[i - 1].id)
-            above = self.footprint(tang[i].id) if i < len(tang) else []
+            # sàn ở ±0.00 trên tầng hầm chỉ phủ phần trên hầm: phần tầng 1 ngoài hầm đã có nền
+            above = self.footprint(tang[i].id) if i < len(tang) and i != g else []
             level = self.bt.top(tang[i - 1].id)
             storey = tang[i].id if i < len(tang) else tang[-1].id
-            holes_extra = self.stair_holes(i)
+            holes_extra = self.shaft_holes(i)
             for k, (outer, holes) in enumerate(group_loops(self.storey_loops(below + above)), start=1):
                 is_roof = i == len(tang)
                 self.add(Element(
@@ -325,21 +361,47 @@ class Assembly:
                     items=[Extrusion(outer, t, self.m("san"), holes=[*holes, *holes_extra])],
                 ))
 
-    def stair_holes(self, i: int) -> list[list[P2]]:
-        """Lỗ sàn ở cao độ đỉnh tầng i−1 cho cầu thang đi từ tầng i−1 lên tầng i."""
+    def shaft_holes(self, i: int) -> list[list[P2]]:
+        """Lỗ sàn ở cao độ đỉnh tầng i−1 cho cầu thang bộ và giếng thang máy đi từ tầng i−1 lên tầng i."""
         tang = self.bt.tang
         if i >= len(tang):
             return []
         out = []
-        for p in self.bt.phong:
-            if p.tang != tang[i - 1].id or p.loai != "thang":
-                continue
-            for q in self.bt.phong:
-                if q.tang == tang[i].id and q.loai == "thang" and rects_overlap(rect(p.hcn), rect(q.hcn)):
-                    x0, y0, x1, y1 = self.clear_rect(p)
-                    out.append([(x0, y0), (x0, y1), (x1, y1), (x1, y0)])
-                    break
+        for loai in ("thang", "thang_may"):
+            for p in self.bt.phong:
+                if p.tang != tang[i - 1].id or p.loai != loai:
+                    continue
+                for q in self.bt.phong:
+                    if q.tang == tang[i].id and q.loai == loai and rects_overlap(rect(p.hcn), rect(q.hcn)):
+                        x0, y0, x1, y1 = self.clear_rect(p)
+                        out.append([(x0, y0), (x0, y1), (x1, y1), (x1, y0)])
+                        break
         return out
+
+    def shaft_stacks(self, loai: str) -> list[list[Phong]]:
+        """Các chồng phòng cùng loại (thang bộ, thang máy) nối nhau qua các tầng liền kề, từ dưới lên."""
+        tang = [t.id for t in self.bt.tang]
+        rooms = [p for p in self.bt.phong if p.loai == loai]
+        nxt: dict[str, Phong] = {}
+        has_prev: set[str] = set()
+        for i in range(len(tang) - 1):
+            for p in rooms:
+                if p.tang != tang[i]:
+                    continue
+                q = next((q for q in rooms if q.tang == tang[i + 1] and q.id not in has_prev
+                          and rects_overlap(rect(p.hcn), rect(q.hcn))), None)
+                if q is not None:
+                    nxt[p.id] = q
+                    has_prev.add(q.id)
+        stacks = []
+        for p in sorted(rooms, key=lambda r: tang.index(r.tang)):
+            if p.id in has_prev:
+                continue
+            chain = [p]
+            while chain[-1].id in nxt:
+                chain.append(nxt[chain[-1].id])
+            stacks.append(chain)
+        return stacks
 
     def clear_rect(self, p: Phong) -> Rect:
         """Phần lọt lòng của phòng: trừ bề dày tường bao hoặc nửa bề dày tường ngăn ở mỗi cạnh."""
@@ -377,6 +439,9 @@ class Assembly:
 
     def roofs(self) -> None:
         for r in self.bt.mai:
+            if r.kieu == "bang":
+                self.flat_roof(r)
+                continue
             v = r.vuon_m
             zp = self.bt.top(r.tren_tang)
             t = self.st.t_roof
@@ -395,6 +460,58 @@ class Assembly:
                 items=[MeshItem(parts["mat"], self.m("mai")), MeshItem(parts["diem"], self.m("diem_mai")),
                        MeshItem(parts["bung"], self.m("bung_mai"))],
                 props={"doc_deg": r.doc_deg, "vuon_m": v},
+            ))
+
+    def flat_roof(self, r: Mai) -> None:
+        """Mái bằng: lớp chống thấm trên sàn mái (trừ chỗ có khối cao hơn), tường chắn mái theo mép ngoài."""
+        s = r.tren_tang
+        i = self.bt.storey_index(s)
+        z = self.bt.top(s)
+        above = self.footprint(self.bt.tang[i + 1].id) if i + 1 < len(self.bt.tang) else []
+        loops = _difference_loops([rect(r.hcn)], above)
+        if not loops:
+            return
+        layer = self.m("mai_bang")
+        self.add(Element(
+            id=r.id, ifc_class="IfcRoof", predefined="FLAT_ROOF", name="Mái bằng", storey=s, material=layer,
+            origin=(0.0, 0.0, z),
+            items=[Extrusion(outer, ROOF_LAYER, layer, holes=holes) for outer, holes in group_loops(loops)],
+            props={"tuong_chan_m": r.tuong_chan_m},
+        ))
+        h = r.tuong_chan_m
+        if h <= 0:
+            return
+        # không xây dọc chỗ tựa vào khối cao hơn, hay chỗ giáp một mái bằng khác cùng tầng
+        others = [rect(m.hcn) for m in self.bt.mai if m.kieu == "bang" and m.tren_tang == s and m.id != r.id]
+        blockers = [("", b) for b in [*above, *others]]
+        t = self.st.t_ext
+        wall_mat = self.ext_material(s)
+        parts: list[tuple] = []
+        total = 0.0
+        for li, loop in enumerate(loops):
+            nk = len(loop)
+            edges: list[OpenEdge] = []
+            for k in range(nk):
+                a, b = loop[k], loop[(k + 1) % nk]
+                length = math.dist(a, b)
+                u = unit(b[0] - a[0], b[1] - a[1])
+                blocked = [(lo, hi) for lo, hi, _ in _edge_open_spans(a, b, blockers)]
+                for lo, hi in _complement(length, blocked):
+                    edges.append(OpenEdge(r.id, _at(a, u, lo), _at(a, u, hi), li, k, lo <= EPS, hi >= length - EPS))
+                    total += hi - lo
+            if not edges:
+                continue
+            if len(edges) == nk and all(e.from_corner and e.to_corner for e in edges):
+                parts += lib.parapet(offset_loop(loop, t / 2), h, t, z, closed=True)
+            else:
+                for path in _chain_paths(loop, li, edges, t / 2):
+                    parts += lib.parapet(path, h, t, z)
+        if parts:
+            self.add(Element(
+                id=f"{r.id}-TC", ifc_class="IfcWall", predefined="PARAPET", name="Tường chắn mái", storey=s,
+                material=wall_mat,
+                items=[MeshItem(mesh, wall_mat if role == "tuong_ngoai" else self.m(role)) for mesh, role in parts],
+                props={"cao_m": h, "day_m": t, "dai_m": round(total, 3)},
             ))
 
     def columns(self) -> None:
@@ -467,13 +584,19 @@ class Assembly:
         z = self.bt.elevation(b.tang)
         r = rect(b.hcn)
         corners = [(r[0], r[1]), (r[2], r[1]), (r[2], r[3]), (r[0], r[3])]
+        g = self.bt.ground_index
         if b.co_san:
-            ground = self.bt.storey_index(b.tang) == 0
+            ground = self.bt.storey_index(b.tang) == g
             z0 = self.bt.khu_dat.cot_san_m if ground else z - self.st.t_slab
+            if ground:
+                items = [Extrusion(corners, round(z - z0, 6), self.m("san_ngoai"))]
+            else:  # sàn treo: thân sàn sơn như tường ngoài (thấy mặt dưới, mép), chỉ mặt trên lát gạch
+                body = round(z - z0 - BALCONY_TILE, 6)
+                items = [Extrusion(corners, body, self.m("tuong_ngoai")),
+                         Extrusion(corners, BALCONY_TILE, self.m("san_ngoai"), Frame((0.0, 0.0, body)))]
             self.add(Element(
                 id=f"{b.id}-SAN", ifc_class="IfcSlab", predefined="FLOOR", name=f"Sàn {b.ten.lower()}",
-                storey=b.tang, material=self.m("san_ngoai"), origin=(0.0, 0.0, round(z0, 6)),
-                items=[Extrusion(corners, round(z - z0, 6), self.m("san_ngoai"))],
+                storey=b.tang, material=self.m("san_ngoai"), origin=(0.0, 0.0, round(z0, 6)), items=items,
             ))
         else:  # sân thượng nằm trên sàn sẵn có: chỉ thêm lớp gạch lát ngoài trời
             self.add(Element(
@@ -498,7 +621,7 @@ class Assembly:
         ic = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
         paths = _open_runs(ic, is_open)
         self.add(self.railing(f"{b.id}-LC", b.tang, z, paths, b.lan_can))
-        if b.co_san and self.bt.storey_index(b.tang) > 0:
+        if b.co_san and self.bt.storey_index(b.tang) > g:
             plane = Frame((0.0, 0.0, z), (1.0, 0.0, 0.0), (0.0, 1.0, 0.0))
             runs = _open_runs(corners, is_open)
             items = [MeshItem(sweep(self.st.profiles["tang"], path, False, plane), self.m("phao")) for path in runs]
@@ -519,6 +642,10 @@ class Assembly:
             parts = [x for pth in paths for x in lib.parapet(pth, h, PARAPET_T)]
             name, mat, pre = "Lan can tường lửng", self.m("tuong_ngoai"), "GUARDRAIL"
             props = {"cao_m": h, "day_m": PARAPET_T}
+        elif kind == "kinh":
+            parts = [x for pth in paths for x in lib.glass_railing(pth, h)]
+            name, mat, pre = "Lan can kính", self.m("lan_can_thep"), "GUARDRAIL"
+            props = {"cao_m": h}
         else:
             parts = [x for pth in paths for x in lib.balustrade(pth, h)]
             name, mat, pre = "Lan can con tiện", self.m("lan_can"), "BALUSTRADE"
@@ -547,7 +674,7 @@ class Assembly:
 
     def open_railings(self) -> None:
         """Lan can dọc các cạnh không tường của phòng hở, từ tầng 2 trở lên (tầng 1 đi thẳng ra sân)."""
-        for t in self.bt.tang[1:]:
+        for t in self.bt.tang[self.bt.ground_index + 1:]:
             edges = self.open_edges.get(t.id, [])
             for p in self.bt.phong:
                 if p.tang != t.id or p.ho in (None, "khong"):
@@ -561,24 +688,7 @@ class Assembly:
         """Nối các đoạn không tường liền nhau qua góc thành đường gấp khúc, lùi vào trong khoảng d."""
         out: list[list[P2]] = []
         for li in sorted({e.loop for e in edges}):
-            loop = self.loops[s][li]
-            nk = len(loop)
-            off = offset_loop(loop, d)
-            chains: list[tuple[list[P2], OpenEdge, OpenEdge]] = []  # (đường, đoạn đầu, đoạn cuối)
-            for e in sorted((e for e in edges if e.loop == li), key=lambda e: e.edge):
-                u = unit(e.b[0] - e.a[0], e.b[1] - e.a[1])
-                nrm = (-u[1], u[0])
-                start = off[e.edge] if e.from_corner else _at(e.a, nrm, d)
-                end = off[(e.edge + 1) % nk] if e.to_corner else _at(e.b, nrm, d)
-                if chains and _joins(chains[-1][2], e, nk):
-                    path, first, _ = chains[-1]
-                    chains[-1] = ([*path, end], first, e)
-                else:
-                    chains.append(([start, end], e, e))
-            if len(chains) > 1 and _joins(chains[-1][2], chains[0][1], nk):
-                path, first, _ = chains.pop()
-                chains[0] = ([*path, *chains[0][0][1:]], first, chains[0][2])
-            out += [c[0] for c in chains]
+            out += _chain_paths(self.loops[s][li], li, edges, d)
         return out
 
     def steps(self) -> None:
@@ -587,8 +697,60 @@ class Assembly:
             parts = lib.entrance_steps(*r, s.huong_xuong, self.bt.khu_dat.cot_san_m)
             self.add(Element(
                 id=s.id, ifc_class="IfcStair", predefined="STRAIGHT_RUN_STAIR", name="Bậc tam cấp",
-                storey=self.bt.tang[0].id, material=self.m("bac"),
+                storey=self.bt.tang_1, material=self.m("bac"),
                 items=[MeshItem(mesh, self.m(role)) for mesh, role in parts],
+            ))
+
+    def ramps(self) -> None:
+        """Dốc xe xuống hầm: bản dốc và hai tường chắn; khoét cửa xe ở tường hầm chỗ chân dốc."""
+        ups = {"truoc": (0.0, 1.0), "sau": (0.0, -1.0), "trai": (1.0, 0.0), "phai": (-1.0, 0.0)}
+        for d in self.bt.doc_xe:
+            run, drop, slope = ramp_geometry(self.bt, d)
+            a, b = ramp_low_edge(d)
+            width = math.dist(a, b)
+            z_low, z_high = self.bt.elevation(d.tang), self.bt.khu_dat.cot_san_m
+            parts = lib.ramp((a, b), ups[d.huong_xuong], run, z_high, z_low)
+            self.add(Element(
+                id=d.id, ifc_class="IfcRamp", predefined="STRAIGHT_RUN_RAMP", name="Dốc xe xuống hầm", storey=d.tang,
+                material=self.m("doc_xe"), items=[MeshItem(mesh, self.m(role)) for mesh, role in parts],
+                props={"doc_phan_tram": round(slope * 100, 2), "dai_m": round(run, 3), "rong_m": round(width, 3),
+                       "dien_tich_m2": round(width * math.hypot(run, drop), 3)},
+            ))
+            ref = self.wall_on(d.tang, a, b)
+            if ref is None:
+                continue
+            w = width - 2 * lib.RAMP_WALL
+            h = min(CAR_OPENING_H, self.storey(d.tang).cao_m - self.st.t_slab - 0.3)
+            mid = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
+            ref.element.openings.append(Opening(f"{d.id}-LO", (round(mid[0], 6), round(mid[1], 6), z_low), ref.u, [
+                Extrusion(lib.opening_outline(w, h, 0.0), ref.t + 0.1, "",
+                          Frame((0.0, ref.t + 0.05, 0.0), (1.0, 0.0, 0.0), (0.0, 0.0, 1.0)))]))
+
+    def wall_on(self, s: str, a: P2, b: P2, kind: str = "ngoai") -> WallRef | None:
+        """Tường (bao hoặc ngăn) của tầng s chứa trọn đoạn ab."""
+        horizontal = abs(a[1] - b[1]) < EPS
+        line = a[1] if horizontal else a[0]
+        lo, hi = sorted((a[0], b[0]) if horizontal else (a[1], b[1]))
+        for ref in self.walls.get(s, []):
+            is_h = abs(ref.a[1] - ref.b[1]) < EPS
+            if ref.kind != kind or is_h != horizontal or abs((ref.a[1] if is_h else ref.a[0]) - line) > EPS:
+                continue
+            wa, wb = sorted((ref.a[0], ref.b[0]) if is_h else (ref.a[1], ref.b[1]))
+            if wa - EPS <= lo and hi <= wb + EPS:
+                return ref
+        return None
+
+    def lifts(self) -> None:
+        """Mỗi chồng phòng thang máy một thang máy (IfcTransportElement), cabin đặt ở tầng thấp nhất."""
+        for stack in self.shaft_stacks("thang_may"):
+            p = stack[0]
+            x0, y0, x1, y1 = self.clear_rect(p)
+            z0 = self.bt.elevation(p.tang)
+            self.add(Element(
+                id=f"TM-{p.id}", ifc_class="IfcTransportElement", predefined="ELEVATOR", name="Thang máy",
+                storey=p.tang, material=self.m("thang_may"),
+                items=[MeshItem(mesh, self.m(role)) for mesh, role in lib.lift_cabin(x0, y0, x1, y1, z0)],
+                props={"so_tang": len(stack), "hanh_trinh_m": round(self.bt.elevation(stack[-1].tang) - z0, 3)},
             ))
 
     def stairs(self) -> None:
@@ -611,19 +773,19 @@ class Assembly:
     def mouldings(self) -> None:
         tang = self.bt.tang
         prof = self.st.profiles
-        roofed = {r.tren_tang for r in self.bt.mai}
-        base = self.storey_loops(self.footprint(tang[0].id))
+        roofed = {r.tren_tang for r in self.bt.mai if r.kieu == "chop"}  # mái bằng: phào tầng ở cốt sàn mái
+        base = self.storey_loops(self.footprint(self.bt.tang_1))
         if base:
             plane = Frame((0.0, 0.0, 0.0), (1.0, 0.0, 0.0), (0.0, 1.0, 0.0))
             self.add(Element(
                 id="PHAO-CHAN", ifc_class="IfcCovering", predefined="MOLDING", name="Phào chân tường",
-                storey=tang[0].id, material=self.m("phao"),
+                storey=self.bt.tang_1, material=self.m("phao"),
                 items=[MeshItem(sweep(prof["chan"], lp, True, plane), self.m("phao")) for lp in base],
                 props={"dai_m": round(sum(polyline_length(lp, closed=True) for lp in base), 3)},
             ))
         for t in tang:
             loops = self.loops.get(t.id)
-            if not loops:
+            if not loops or t.ham:
                 continue
             z = self.bt.top(t.id)
             key = "dinh" if t.id in roofed else "tang"
@@ -752,3 +914,30 @@ def _joins(prev: OpenEdge, nxt: OpenEdge, nk: int) -> bool:
     """Đoạn nxt nối tiếp đoạn prev qua một góc của đường bao."""
     return prev.to_corner and nxt.from_corner and nxt.edge == (prev.edge + 1) % nk
 
+
+def _difference_loops(a: list[Rect], b: list[Rect]) -> list[Loop]:
+    """Đường bao của phần thuộc các hình chữ nhật a mà không thuộc b."""
+    g = Grid([*a, *b])
+    cells = union_cells(g, a) - union_cells(g, b)
+    return loops_from_cells(g, cells) if cells else []
+
+
+def _chain_paths(loop: Loop, li: int, edges: list[OpenEdge], d: float) -> list[list[P2]]:
+    """Nối các đoạn liền nhau qua góc của đường bao `loop` (chỉ số li) thành đường gấp khúc, lùi vào trong khoảng d."""
+    nk = len(loop)
+    off = offset_loop(loop, d)
+    chains: list[tuple[list[P2], OpenEdge, OpenEdge]] = []  # (đường, đoạn đầu, đoạn cuối)
+    for e in sorted((e for e in edges if e.loop == li), key=lambda e: (e.edge, math.dist(loop[e.edge], e.a))):
+        u = unit(e.b[0] - e.a[0], e.b[1] - e.a[1])
+        nrm = (-u[1], u[0])
+        start = off[e.edge] if e.from_corner else _at(e.a, nrm, d)
+        end = off[(e.edge + 1) % nk] if e.to_corner else _at(e.b, nrm, d)
+        if chains and _joins(chains[-1][2], e, nk):
+            path, first, _ = chains[-1]
+            chains[-1] = ([*path, end], first, e)
+        else:
+            chains.append(([start, end], e, e))
+    if len(chains) > 1 and _joins(chains[-1][2], chains[0][1], nk):
+        path, first, _ = chains.pop()
+        chains[0] = ([*path, *chains[0][0][1:]], first, chains[0][2])
+    return [c[0] for c in chains]

@@ -70,18 +70,36 @@ def library_text() -> str:
     roles = sorted(load_style(style_keys[0]).roles) if style_keys else []
     mats = load_materials()
     return "\n".join([
-        f"- loai phòng: {', '.join(get_args(LoaiPhong))}  (hoc: phòng học)",
+        f"- loai phòng: {', '.join(get_args(LoaiPhong))}  (hoc: phòng học; can_ho: một căn hộ, dựng thành MỘT "
+        "không gian, không chia phòng bên trong; thuong_mai: cửa hàng; thang_may: giếng thang máy; de_xe: hầm để xe)",
         f"- cửa sổ (cua.loai = cua_so), mau: {', '.join(lib.WINDOW_TEMPLATES)}  (vom: đầu vòm bán nguyệt; vom_thap: "
-        "vòm thấp; chu_nhat: chữ nhật)",
+        "vòm thấp; chu_nhat: chữ nhật; mat_kinh: vách kính khổ lớn chia ô cho mặt tiền cửa hàng, sảnh, rộng tới 6 m, "
+        "bệ mặc định 0)",
         f"- cửa đi (cua.loai = cua_di), mau: {', '.join(lib.DOOR_TEMPLATES)}  (vom_go: cửa chính gỗ 2 cánh có ô kính "
-        "vòm; go: cửa gỗ trong nhà; kinh: cửa kính khung ra ban công; vom_kinh: cửa kính đầu vòm)",
+        "vòm; go: cửa gỗ trong nhà; kinh: cửa kính khung ra ban công, cửa sảnh, cửa hàng; vom_kinh: cửa kính đầu vòm; "
+        "thang_may: cửa thang máy hai cánh lùa)",
         f"- cua.loai: {' | '.join(get_args(Cua.model_fields['loai'].annotation))}",
-        "- mái: chỉ có mái chóp (kieu = chop), dốc 15–50°, vươn 0–1,5 m, lợp ngói; muốn lợp tôn giả ngói thì đổi "
-        "phong_cach.vat_lieu.mai = ton_gia_ngoi_do",
+        "- mái: kieu = chop (mái chóp, dốc 15–50°, vươn 0–1,5 m, lợp ngói; muốn lợp tôn giả ngói thì đổi "
+        "phong_cach.vat_lieu.mai = ton_gia_ngoi_do) hoặc kieu = bang (mái bằng: lớp chống thấm và tường chắn mái cao "
+        "tuong_chan_m, mặc định 1,1 m; tường chắn tự bỏ ở chỗ mái tựa vào khối cao hơn). Chung cư, văn phòng dùng mái "
+        "bằng. Tum thang là một khối nhỏ trên mái (một tầng riêng ở cuối danh sách, vd TUM) chứa phòng thang và thang "
+        "máy, có mái bằng riêng với tuong_chan_m thấp (0,3–0,6)",
         "- kiểu lan can (dùng cho ban_cong.lan_can và phong.ho): con_tien (con tiện), song_thep (song thép đứng), "
-        "tuong_lung (tường lửng xây, màu tường ngoài) hoặc khong. Đây là KIỂU lan can, không phải vật liệu; màu đổi "
-        "qua phong_cach.vat_lieu.lan_can (con tiện) và vat_lieu.lan_can_thep (song thép). Công trình không phải nhà ở "
-        "thì lan can tự cao 1,1 m",
+        "tuong_lung (tường lửng xây, màu tường ngoài), kinh (tấm kính giữa các trụ thép, tay vịn thép) hoặc khong. Đây "
+        "là KIỂU lan can, không phải vật liệu; màu đổi qua phong_cach.vat_lieu.lan_can (con tiện) và "
+        "vat_lieu.lan_can_thep (song thép, trụ và tay vịn lan can kính). Công trình không phải nhà ở thì lan can tự "
+        "cao 1,1 m",
+        "- tầng hầm: tang.ham = true, đặt ở ĐẦU danh sách tầng (từ dưới lên); ±0.00 vẫn là sàn tầng 1 (tầng đầu tiên "
+        "không phải hầm). Hầm có khối riêng (tu_tang = den_tang = tầng hầm), phòng lát kín như tầng khác (loai de_xe "
+        "cho chỗ để xe, cùng lõi thang bộ, thang máy chồng thẳng xuống). Tường bao hầm tự là bê tông. Lối xe: doc_xe "
+        "là hình chữ nhật NGOÀI nhà trên sân, huong_xuong = phía đầu thấp, cạnh đầu thấp phải nằm sát tường bao của "
+        "khối hầm (máy khoét cửa xe ở đó). Dốc không quá 15 %: hầm cao 3,3 m thì dốc dài ít nhất 19 m",
+        "- thang máy: phòng loai thang_may (giếng thang khoảng 2,2 × 2,2 m tới 2,6 × 2,6 m) xếp chồng đúng vị trí ở "
+        "mọi tầng nó phục vụ, kể cả hầm và tum; máy tự đặt cabin và khoét sàn. Mỗi tầng cần một cửa đi mau thang_may "
+        "ra sảnh hoặc hành lang",
+        "- tang.vat_lieu_tuong: vật liệu tường ngoài riêng cho một tầng (vd tầng 1 thương mại) để tầng đó khác hẳn "
+        "các tầng trên. Phải khác ĐỘ SÁNG TỐI, không chỉ khác tên: tường trên sáng (son_trang, son_xam) thì tầng đế "
+        "tối (son_xam_dam); đá da_granite xám vừa chỉ nổi khi tường trên trắng",
         "- phòng hở (hành lang hở, hiên có hàng cột, hành lang ngoài của trường học): ghi ho = kiểu lan can cho "
         "phòng đó. Các cạnh giáp ngoài trời của phòng hở không xây tường và không đặt cửa ở đó (cửa đặt trên tường "
         "ngăn giữa phòng hở và phòng bên trong); cột khung ở mép ngoài lộ ra thành hàng cột đều, sơn theo vai trò "
@@ -89,16 +107,18 @@ def library_text() -> str:
         "vào). Phòng hở nằm TRONG khối nhà nên mái của khối che luôn",
         "- cột (cot): mau = tron_tan_co_dien (cột tròn có đầu, chân cột) hoặc vuong (cột vuông có đế, mũ đơn giản; "
         "duong_kinh_m là cạnh cột); cột chỉ là trang trí, không đỡ mái (chưa có mái hiên, mái sảnh riêng)",
-        f"- gói phong cách (phong_cach.goi): {', '.join(style_keys)}"
-        + (" (hiện chỉ có gói này: phong cách khác vẫn dùng gói này, đổi màu qua vat_lieu, phần còn thiếu ghi vào "
-           "chua_dung_duoc)" if len(style_keys) == 1 else ""),
+        f"- gói phong cách (phong_cach.goi): {', '.join(style_keys)}  (tan_co_dien: tân cổ điển, phào chỉ quanh cửa, "
+        "cửa vòm, lan can con tiện; hien_dai: hiện đại, không chỉ cửa, gờ tầng phẳng, khung nhôm xám, lan can 1,1 m, "
+        "hợp chung cư, văn phòng). Phong cách khác chưa có gói thì chọn gói gần nhất, đổi màu qua vat_lieu, phần còn "
+        "thiếu ghi vào chua_dung_duoc",
         f"- đổi vật liệu theo vai trò (phong_cach.vat_lieu = {{vai_trò: vật_liệu}}): vai trò {', '.join(roles)}; "
         f"vật liệu {', '.join(f'{k} ({v.ten})' for k, v in mats.items())}",
         "- khung bê tông cốt thép (cột, dầm, giằng, móng) do máy tự sinh từ các khối nhà, không ghi vào bản thiết kế. "
         "Cột ở 4 góc mỗi khối và chia đều dọc cạnh dài (cách nhau ≤ 4,5 m); cạnh ngắn không có cột giữa nên CẠNH "
         "NGẮN MỖI KHỐI KHÔNG QUÁ 8 m (nên ≤ 6 m). Nhà sâu hoặc rộng hơn thì ghép nhiều khối kề nhau và đặt tường ngăn "
         "dọc chỗ hai khối giáp nhau (cột nằm trên đường đó). Thêm tường không sinh thêm cột. Cạnh ngắn có phòng hở "
-        "chạy dọc cũng được chia cột ≤ 4,5 m",
+        "chạy dọc cũng được chia cột ≤ 4,5 m. Chung cư, văn phòng sâu 15–22 m: chia thành các dải khối song song chạy "
+        "dọc nhà (dải căn hộ phía trước, dải hành lang giữa, dải căn hộ phía sau), dải nào cũng có cạnh ngắn ≤ 8 m",
         "- cầu thang do máy tự sinh trong phòng loai = thang (thang chữ U); các tầng có thang phải xếp phòng thang "
         "chồng đúng vị trí nhau",
     ])
@@ -120,14 +140,16 @@ chỉ ra từng mâu thuẫn và các cách xử lý. Mô tả chỉ thiếu th�
 trả về; sửa bằng sua_thiet_ke (sửa theo id, ít thao tác nhất có thể).
 4. dung_va_kiem_tra: dựng IFC và kiểm tra cả trên hình 3D. Còn lỗi thì sửa rồi dựng lại.
 5. render_va_cham: xem ảnh và điểm; điểm dưới ngưỡng thì sửa theo can_sua (thêm lớp khối, chỉnh mái, nhịp cửa, \
-ban công, vật liệu) rồi dựng, render lại. Nhận xét đòi thứ thư viện chưa có thì bỏ qua và ghi vào chua_dung_duoc.
+ban công, vật liệu) rồi dựng, render lại. Nhận xét đòi thứ thư viện chưa có thì bỏ qua và ghi vào chua_dung_duoc. \
+Số tầng, số căn, số phòng lấy theo lời mô tả, KHÔNG theo lời chấm ảnh: máy chấm nhìn ảnh hay đếm sai; đừng thêm, bớt \
+tầng vì nó.
 6. hoan_tat khi bản mới nhất đã dựng, không còn lỗi, điểm ảnh đạt. Code kiểm lại; chưa đạt thì làm tiếp theo lý do.
 Mỗi lượt có thể gọi nhiều công cụ. Số vòng và số lượt gọi có hạn (mỗi lần dựng là một vòng), nên sửa đúng chỗ. Lỗi \
 là bắt buộc sửa; cảnh báo nên xem xét; gợi ý không bắt buộc, đừng tốn lượt chỉ để sửa gợi ý.
 
 QUY ƯỚC
 - Đơn vị mét. Trục x chạy dọc mặt tiền (trái sang phải khi đứng ngoài đường nhìn vào), trục y từ mép đất giáp đường \
-vào trong, z lên. ±0.00 là mặt sàn tầng 1; sân thấp hơn (khu_dat.cot_san_m, thường -0,45).
+vào trong, z lên. ±0.00 là mặt sàn tầng 1; sân thấp hơn (khu_dat.cot_san_m, thường -0,45); tầng hầm ở dưới ±0.00.
 - Hình chữ nhật hcn = {{x, y, rong, sau}}: (x, y) là góc trái phía trước; rong theo x; sau theo y.
 - Khối nhà (khoi) là hình chữ nhật kéo thẳng từ tu_tang tới hết den_tang. Nhà có nhiều khối cao thấp khác nhau thì \
 đẹp hơn một hộp.
@@ -139,7 +161,8 @@ cạnh (x nhỏ hoặc y nhỏ) tới tâm cửa.
 - Mỗi phòng ở phải có cửa đi tới được từ cửa chính; phòng ngủ, phòng khách, bếp nên có cửa sổ ra ngoài.
 - Ban công, sảnh, sân thượng (và hiên không có hàng cột) nằm ngoài khối nhà (hoặc trên mái bằng của khối thấp hơn \
 với co_san = false). Hiên, hành lang có hàng cột và chung mái với nhà thì làm bằng phòng hở (ho) trong khối nhà.
-- Mái chóp đặt lên đỉnh tầng tren_tang của một khối (hcn của mái trùng hcn của khối).
+- Mái (chóp hoặc bằng) đặt lên đỉnh tầng tren_tang của một khối (hcn của mái trùng hcn của khối, hoặc của các \
+dải khối cùng cao).
 - Mô tả nêu diện tích phòng nào thì chép đúng số đó vào dt_yeu_cau_m2 của phòng đó, không tự đổi số này. Đó là \
 diện tích lọt lòng (trừ tường, như ghi trên bản vẽ), nên hcn phải rộng hơn khoảng 10–15 %. Bộ luật báo khi phòng lệch \
 quá 15 %; không đủ chỗ để đạt thì ghi lý do vào gia_dinh (vd tổng diện tích yêu cầu vượt mặt bằng tầng).

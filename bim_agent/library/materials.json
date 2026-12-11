@@ -14,5 +14,9 @@
   "da_granite":   {"ten": "Đá granite xám",                     "mau": "#A7A199", "nham": 0.4,  "van": "da", "co_van_m": 0.8, "nhuom": 0.0, "loi": 0.05},
   "gach_lat":     {"ten": "Gạch lát nền ngoài trời",            "mau": "#D2C4AA", "nham": 0.6,  "van": "gach_lat", "co_van_m": 1.8, "nhuom": 0.0, "loi": 0.2},
   "thep_son_xam": {"ten": "Thép sơn tĩnh điện màu xám đậm",   "mau": "#4A4D50", "nham": 0.45},
-  "be_tong":      {"ten": "Bê tông cốt thép",                   "mau": "#A3A39E", "nham": 0.9}
+  "be_tong":      {"ten": "Bê tông cốt thép",                   "mau": "#A3A39E", "nham": 0.9},
+  "son_xam_dam":  {"ten": "Sơn nước ngoại thất màu xám đậm",    "mau": "#77766F", "nham": 0.85, "van": "tuong_vua", "co_van_m": 2.5, "nhuom": 1.0, "loi": 0.15},
+  "nhom_xam":     {"ten": "Khung nhôm sơn tĩnh điện màu xám",   "mau": "#5B6066", "nham": 0.35},
+  "chong_tham_xam": {"ten": "Lớp chống thấm mái bằng màu xám",  "mau": "#9C9A94", "nham": 0.9,  "van": "tuong_vua", "co_van_m": 4.0, "nhuom": 1.0, "loi": 0.1},
+  "inox":         {"ten": "Thép không gỉ",                      "mau": "#B9BDC1", "nham": 0.25}
 }

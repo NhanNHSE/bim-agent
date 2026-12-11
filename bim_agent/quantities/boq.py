@@ -14,7 +14,7 @@ from pathlib import Path
 
 from shapely.geometry import Polygon
 
-from bim_agent.build.assemble import PARAPET_T, Assembly
+from bim_agent.build.assemble import BASEMENT_SLAB, PARAPET_T, Assembly
 from bim_agent.build.model import Element, Extrusion
 from bim_agent.design.check import floor_area
 from bim_agent.library.components import DOOR_TEMPLATES
@@ -55,15 +55,20 @@ def bill(asm: Assembly, measured: dict[str, Measured], coef: dict | None = None)
         e = els.get(m.tag)
         return e is not None and e.group == "ket_cau"
 
+    ham = {t.id for t in bt.tang if t.ham}
+    g = bt.ground_index
     footings = of("IfcFooting")
     ties = of("IfcBeam", lambda m: structural(m) and els[m.tag].props.get("loai") == "giang")
     beams = of("IfcBeam", lambda m: structural(m) and els[m.tag].props.get("loai") != "giang")
     columns = of("IfcColumn", structural)
-    on_ground = of("IfcSlab", lambda m: m.predefined == "BASESLAB" or m.zmin <= cot_san + 0.01)
+    base_ham = of("IfcSlab", lambda m: m.predefined == "BASESLAB" and els[m.tag].storey in ham)
+    on_ground = of("IfcSlab", lambda m: m.tag not in {b.tag for b in base_ham}
+                   and (m.predefined == "BASESLAB" or m.zmin <= cot_san + 0.01))
     slabs = of("IfcSlab", lambda m: m.predefined != "BASESLAB" and m.zmin > cot_san + 0.01)
     stairs = of("IfcStair", lambda m: "cao_bac_m" in els[m.tag].props)
     steps = of("IfcStair", lambda m: "cao_bac_m" not in els[m.tag].props)
-    walls_ext = of("IfcWall", lambda m: m.predefined == "SOLIDWALL")
+    walls_ham = of("IfcWall", lambda m: m.predefined == "SOLIDWALL" and els[m.tag].storey in ham)
+    walls_ext = of("IfcWall", lambda m: m.predefined == "SOLIDWALL" and els[m.tag].storey not in ham)
     walls_int = of("IfcWall", lambda m: m.predefined == "PARTITIONING")
     roofs = of("IfcRoof")
 
@@ -73,10 +78,17 @@ def bill(asm: Assembly, measured: dict[str, Measured], coef: dict | None = None)
         if kl > 1e-9:
             items.append(HangMuc(ma, PHAN[phan], ten, dv, round(kl, 3), cach))
 
+    overlap_all = embedded_volume(model.elements)
+
     # ───── phần ngầm
     widen, lean_t, lean_w = coef["mo_rong_ho_mong_m"], coef["lot_mong_day_m"], coef["lot_mong_mo_rong_m"]
     tie_beams = [b for b in frame.beams if b.level == "mong"]
-    dig = sum((f.size + 2 * widen) ** 2 * (cot_san - f.z_bottom + lean_t) for f in frame.footings)
+    base_bottom = bt.elevation(bt.tang[0].id) - BASEMENT_SLAB if ham else cot_san
+
+    def dig_top(f) -> float:  # móng dưới tầng hầm đào từ đáy hố hầm
+        return base_bottom if frame.column(f.column).storeys[0] in ham else cot_san
+
+    dig = sum((f.size + 2 * widen) ** 2 * (dig_top(f) - f.z_bottom + lean_t) for f in frame.footings)
     dig += sum((b.width + 2 * widen) * b.clear * (b.depth + lean_t) for b in tie_beams)
     add("DAO_MONG", 0, "Đào đất hố móng, rãnh giằng", "m3", dig,
         f"hố mở rộng {_vn(widen)} m mỗi bên, sâu từ mặt sân tới đáy lớp lót")
@@ -84,7 +96,14 @@ def bill(asm: Assembly, measured: dict[str, Measured], coef: dict | None = None)
     lean += sum((b.width + 2 * lean_w) * b.clear * lean_t for b in tie_beams)
     add("BT_LOT", 0, f"Bê tông lót móng, giằng dày {round(lean_t * 1000)} mm", "m3", lean,
         f"đáy móng và giằng mở rộng {_vn(lean_w)} m mỗi bên")
+    pit = sum(floor_area(bt, s) for s in ham if bt.storey_index(s) == 0) * max(0.0, cot_san - base_bottom)
+    add("DAO_HAM", 0, "Đào đất tầng hầm, chở đổ đi", "m3", pit,
+        "mặt bằng tầng hầm thấp nhất × sâu từ mặt sân tới đáy bản đáy hầm")
     add("BT_MONG", 0, "Bê tông móng đơn", "m3", _vol(footings), "đo thể tích trên IFC")
+    add("BT_DAY_HAM", 0, "Bê tông bản đáy tầng hầm", "m3", _vol(base_ham), "đo thể tích trên IFC")
+    add("TUONG_HAM", 0, "Bê tông tường tầng hầm", "m3",
+        _vol(walls_ham) - sum(overlap_all.get(m.tag, 0.0) for m in walls_ham),
+        "thể tích tường hầm trên IFC (đã trừ lỗ mở) trừ phần cột, dầm nằm trong tường")
     add("BT_GIANG", 0, "Bê tông giằng móng", "m3", _vol(ties), "đo thể tích trên IFC")
     add("DAP_NEN", 0, "Đắp cát tôn nền tầng 1, nền sảnh", "m3", _vol(on_ground), "đo thể tích trên IFC")
     add("COP_PHA_MONG", 0, "Cốp pha móng, giằng móng", "m2",
@@ -106,7 +125,7 @@ def bill(asm: Assembly, measured: dict[str, Measured], coef: dict | None = None)
              + _vol(beams) * ratio["dam"] + _vol(slabs) * ratio["san"] + _vol(stairs) * ratio["thang"]) / 1000
     add("THEP", 1, "Cốt thép (ước theo hàm lượng)", "tấn", steel,
         "thể tích bê tông × hàm lượng kg/m³: " + ", ".join(f"{k} {v}" for k, v in ratio.items()))
-    overlap = embedded_volume(model.elements)
+    overlap = overlap_all
     t_ext, t_int = asm.st.t_ext, asm.st.t_int
     add("XAY_NGOAI", 1, f"Xây tường gạch dày {round(t_ext * 1000)} mm", "m3",
         _vol(walls_ext) - sum(overlap.get(m.tag, 0.0) for m in walls_ext),
@@ -115,12 +134,15 @@ def bill(asm: Assembly, measured: dict[str, Measured], coef: dict | None = None)
         _vol(walls_int) - sum(overlap.get(m.tag, 0.0) for m in walls_int),
         "thể tích tường trên IFC (đã trừ lỗ cửa) trừ phần cột, dầm nằm trong tường")
     add("BAC_TAM_CAP", 1, "Bậc tam cấp xây gạch, ốp đá", "m3", _vol(steps), "đo thể tích trên IFC")
+    add("DOC_XE", 1, "Dốc xe xuống hầm BTCT (bản dốc, tường chắn hai bên)", "m2",
+        sum(float(e.props.get("dien_tich_m2", 0)) for e in model.by_class("IfcRamp")),
+        "bề rộng dốc × chiều dài theo mặt dốc")
 
     # ───── hoàn thiện
     out_face = sum(m.face_out for m in walls_ext)
-    in_face = sum(m.face_in for m in walls_ext + walls_int)
+    in_face = sum(m.face_in for m in walls_ext + walls_int + walls_ham)
     rooms_clear = {p.id: _area(asm.clear_rect(p)) for p in bt.phong}
-    upper_balconies = sum(b.hcn.area for b in bt.ban_cong if bt.storey_index(b.tang) > 0 and b.co_san)
+    upper_balconies = sum(b.hcn.area for b in bt.ban_cong if bt.storey_index(b.tang) > g and b.co_san)
     ceiling = sum(rooms_clear.values()) + upper_balconies
     add("TRAT_NGOAI", 2, "Trát tường ngoài", "m2", out_face, "mặt ngoài tường bao, đo trên IFC, đã trừ lỗ cửa")
     add("TRAT_TRONG", 2, "Trát tường trong", "m2", in_face,
@@ -129,8 +151,10 @@ def bill(asm: Assembly, measured: dict[str, Measured], coef: dict | None = None)
     add("SON_NGOAI", 2, "Sơn tường ngoài (1 lót, 2 phủ)", "m2", out_face, "bằng diện tích trát ngoài")
     add("SON_TRONG", 2, "Sơn tường trong và trần (1 lót, 2 phủ)", "m2", in_face + ceiling,
         "trát trong + trát trần")
-    floor = sum(a for pid, a in rooms_clear.items() if next(p for p in bt.phong if p.id == pid).loai != "thang")
-    add("LAT_NEN", 2, "Lát nền gạch trong nhà", "m2", floor, "diện tích lọt lòng các phòng, trừ sảnh thang")
+    no_tiles = ("thang", "thang_may", "de_xe")
+    floor = sum(a for pid, a in rooms_clear.items() if next(p for p in bt.phong if p.id == pid).loai not in no_tiles)
+    add("LAT_NEN", 2, "Lát nền gạch trong nhà", "m2", floor,
+        "diện tích lọt lòng các phòng, trừ ô cầu thang, giếng thang máy, hầm để xe")
     add("LAT_NGOAI", 2, "Lát gạch ngoài trời (sảnh, ban công, sân thượng)", "m2",
         sum(b.hcn.area for b in bt.ban_cong), "diện tích mặt bằng ban công, sảnh, sân thượng")
     stair_finish = 0.0
@@ -152,13 +176,23 @@ def bill(asm: Assembly, measured: dict[str, Measured], coef: dict | None = None)
         add("LOP_NGOI", 3, "Lợp ngói trên hệ xà gồ, li tô thép", "m2", roof_area,
             "mặt ngói thật theo độ dốc, đo trên IFC")
 
+    flat = asm.m("mai_bang")
+    add("MAI_BANG", 3, "Chống thấm, láng vữa tạo dốc mái bằng", "m2",
+        sum(m.up_by_style.get(flat, 0.0) for m in roofs), "mặt lớp chống thấm trên mái bằng, đo trên IFC")
+    parapets = [e for e in model.by_class("IfcWall") if e.predefined == "PARAPET"]
+    add("TUONG_CHAN_MAI", 3, f"Tường chắn mái xây gạch dày {round(t_ext * 1000)} mm, trát sơn hai mặt, gờ đỉnh", "m2",
+        sum(float(e.props["dai_m"]) * float(e.props["cao_m"]) for e in parapets), "dài theo mép mái × cao")
+
     # ───── cửa, lan can, trang trí
     def opening_area(pred) -> tuple[float, int]:
         sel = [e for e in model.elements if e.ifc_class in ("IfcDoor", "IfcWindow") and pred(e)]
         return sum(float(e.props["rong_m"]) * float(e.props["cao_m"]) for e in sel), len(sel)
 
-    wood, n_wood = opening_area(lambda e: e.ifc_class == "IfcDoor" and DOOR_TEMPLATES[str(e.props["mau"])][0] == "go")
-    glass, n_glass = opening_area(lambda e: e.ifc_class == "IfcDoor" and DOOR_TEMPLATES[str(e.props["mau"])][0] != "go")
+    def door_kind(e) -> str:
+        return DOOR_TEMPLATES[str(e.props["mau"])][0]
+
+    wood, n_wood = opening_area(lambda e: e.ifc_class == "IfcDoor" and door_kind(e) == "go")
+    glass, n_glass = opening_area(lambda e: e.ifc_class == "IfcDoor" and door_kind(e) == "kinh")
     win, n_win = opening_area(lambda e: e.ifc_class == "IfcWindow")
     add("CUA_DI_GO", 4, "Cửa đi gỗ", "m2", wood, f"{n_wood} bộ, rộng × cao (phần vòm tính đủ hình chữ nhật)")
     add("CUA_DI_KINH", 4, "Cửa đi khung nhôm kính", "m2", glass, f"{n_glass} bộ, rộng × cao")
@@ -169,6 +203,7 @@ def bill(asm: Assembly, measured: dict[str, Measured], coef: dict | None = None)
 
     add("LAN_CAN", 4, "Lan can con tiện", "m", rails("con_tien"), "chiều dài theo tay vịn")
     add("LAN_CAN_THEP", 4, "Lan can song thép sơn tĩnh điện", "m", rails("song_thep"), "chiều dài theo tay vịn")
+    add("LAN_CAN_KINH", 4, "Lan can kính cường lực, trụ và tay vịn thép", "m", rails("kinh"), "chiều dài theo tay vịn")
     add("LAN_CAN_XAY", 4, f"Lan can tường lửng xây gạch dày {round(PARAPET_T * 1000)} mm, có gờ đỉnh", "m",
         rails("tuong_lung"), "chiều dài theo tim tường")
     add("PHAO_CHI", 4, "Phào chỉ (chân tường, tầng, đỉnh tường, quanh cửa, mép ban công)", "m",
@@ -178,12 +213,14 @@ def bill(asm: Assembly, measured: dict[str, Measured], coef: dict | None = None)
         "đếm theo bản thiết kế")
     add("COT_VUONG", 4, "Cột vuông trang trí (đế, thân, mũ cột)", "cái", sum(c.mau == "vuong" for c in bt.cot),
         "đếm theo bản thiết kế")
+    add("THANG_MAY", 4, "Thang máy chở người, lắp đặt trọn bộ (cabin, cửa tầng, máy kéo)", "cái",
+        len(model.by_class("IfcTransportElement")), "mỗi giếng thang một bộ")
 
     # ───── phần mô hình không vẽ: ước theo diện tích sàn và số phòng vệ sinh
     gfa = sum(floor_area(bt, t.id) for t in bt.tang)
     wcs = [p for p in bt.phong if p.loai == "wc"]
     add("DIEN_NUOC", 5, "Điện, cấp thoát nước trong nhà", "m2", gfa, "theo tổng diện tích sàn")
-    wet = sum(rooms_clear[p.id] for p in wcs) + sum(b.hcn.area for b in bt.ban_cong if bt.storey_index(b.tang) > 0)
+    wet = sum(rooms_clear[p.id] for p in wcs) + sum(b.hcn.area for b in bt.ban_cong if bt.storey_index(b.tang) > g)
     add("CHONG_THAM", 5, "Chống thấm sàn vệ sinh, ban công, sân thượng", "m2", wet,
         "lọt lòng phòng vệ sinh + ban công, sân thượng tầng trên")
     add("THIET_BI_VS", 5, "Thiết bị vệ sinh (bồn cầu, lavabo, sen vòi)", "bộ", len(wcs), "mỗi phòng vệ sinh một bộ")

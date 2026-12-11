@@ -237,25 +237,45 @@ def bbox(objs) -> tuple[Vector, Vector]:
 
 
 def ground(lo: Vector, hi: Vector, site: dict | None, objs) -> None:
-    """Mặt cỏ rộng (che hết phần trời phía dưới đường chân trời) và sân lát phía trước nhà trong khu đất."""
+    """Mặt cỏ rộng (che hết phần trời phía dưới đường chân trời) và sân lát phía trước nhà trong khu đất.
+
+    Chỗ có dốc xe xuống hầm thì khoét lỗ trên cỏ và sân lát để nhìn thấy bản dốc.
+    """
     z = float(site["cot_san_m"]) if site else lo.z
+    holes = []
+    for ob in objs:
+        if ob.get("ifc_class") == "IfcRamp":
+            rlo, rhi = bbox([ob])
+            holes.append((rlo.x, rlo.y, rhi.x, rhi.y))
     grass_spec = {"mau": "#6F8B4A", "nham": 0.95, "van": "co", "co_van_m": 2.5, "nhuom": 0.0}
-    plane("mat_co", ((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, z - 0.01), 3000, 3000, build_material("co", grass_spec))
+    cx, cy = (lo.x + hi.x) / 2, (lo.y + hi.y) / 2
+    plane("mat_co", (cx - 1500, cy - 1500, cx + 1500, cy + 1500), z - 0.01, build_material("co", grass_spec), holes)
     if site:
-        walls = [ob for ob in objs if ob.get("ifc_class") == "IfcWall"]
+        walls = [ob for ob in objs if ob.get("ifc_class") == "IfcWall" and bbox([ob])[0].z >= z - 0.05]  # bỏ tường hầm
         wlo, whi = bbox(walls) if walls else (lo, hi)
         front = wlo.y
         if front > 0.5:
             pave = {"mau": "#CDBFA6", "nham": 0.6, "van": "gach_lat", "co_van_m": 1.2, "nhuom": 0.6, "loi": 0.2}
             x0, x1 = max(0.0, wlo.x - 1.0), min(float(site["rong_m"]), whi.x + 1.0)
-            plane("san_truoc", ((x0 + x1) / 2, front / 2, z - 0.005), x1 - x0, front, build_material("san_lat", pave))
+            plane("san_truoc", (x0, 0.0, x1, front), z - 0.005, build_material("san_lat", pave), holes)
 
 
-def plane(name: str, centre, sx: float, sy: float, mat) -> None:
+def plane(name: str, rect, z: float, mat, holes=()) -> None:
+    """Mặt phẳng ngang rect = (x0, y0, x1, y1) ở cao độ z, bỏ các ô nằm trong lỗ (hình chữ nhật cùng dạng)."""
+    x0, y0, x1, y1 = rect
+    xs = sorted({x0, x1, *(min(max(v, x0), x1) for h in holes for v in (h[0], h[2]))})
+    ys = sorted({y0, y1, *(min(max(v, y0), y1) for h in holes for v in (h[1], h[3]))})
+    verts, faces = [], []
+    for xa, xb in zip(xs, xs[1:], strict=False):
+        for ya, yb in zip(ys, ys[1:], strict=False):
+            mx, my = (xa + xb) / 2, (ya + yb) / 2
+            if any(h[0] < mx < h[2] and h[1] < my < h[3] for h in holes):
+                continue
+            k = len(verts)
+            verts += [(xa, ya, z), (xb, ya, z), (xb, yb, z), (xa, yb, z)]
+            faces.append((k, k + 1, k + 2, k + 3))
     me = bpy.data.meshes.new(name)
-    x, y, z = centre
-    me.from_pydata([(x - sx / 2, y - sy / 2, z), (x + sx / 2, y - sy / 2, z), (x + sx / 2, y + sy / 2, z),
-                    (x - sx / 2, y + sy / 2, z)], [], [(0, 1, 2, 3)])
+    me.from_pydata(verts, [], faces)
     me.materials.append(mat)
     ob = bpy.data.objects.new(name, me)
     bpy.context.scene.collection.objects.link(ob)
@@ -387,6 +407,10 @@ def main() -> None:
     ground_z = float(site["cot_san_m"]) if site else lo.z
     ground(lo, hi, site, objs)
     pts = points(objs)
+    above = pts[pts[:, 2] >= ground_z - 0.1]  # tầng hầm, móng nằm dưới đất: không tính khi đặt khung hình
+    if len(above):
+        pts = above
+        lo = Vector((lo.x, lo.y, max(lo.z, ground_z)))
     sky_and_sun()
     setup_render()
     out = Path(ARGS["out_dir"])

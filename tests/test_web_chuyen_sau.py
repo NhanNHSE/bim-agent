@@ -35,8 +35,8 @@ def test_field_table_covers_every_schema_field_with_limits_from_the_schema():
     assert cua["rong_m"]["lon_hon"] == 0.3 and cua["rong_m"]["toi_da"] == 6.0 and cua["rong_m"]["don_vi"] == "m"
     assert cua["cach_m"]["trong"] == "giữa cạnh"  # để trống = về mặc định
     assert dict(cua["canh"]["lua_chon"])["truoc"] == "Phía trước (giáp đường)"
-    assert {m for m, _ in cua["mau"]["lua_chon_theo"]["cua_so"]} == {"vom", "vom_thap", "chu_nhat"}
-    assert {m for m, _ in cua["mau"]["lua_chon_theo"]["cua_di"]} == {"vom_go", "go", "kinh", "vom_kinh"}
+    assert {m for m, _ in cua["mau"]["lua_chon_theo"]["cua_so"]} == {"vom", "vom_thap", "chu_nhat", "mat_kinh"}
+    assert {m for m, _ in cua["mau"]["lua_chon_theo"]["cua_di"]} == {"vom_go", "go", "kinh", "vom_kinh", "thang_may"}
     phong = {f["khoa"]: f for f in k["muc"]["phong"]["truong"]}
     assert dict(phong["loai"]["lua_chon"])["ngu"] == "Phòng ngủ" and phong["hcn.rong"]["lon_hon"] == 0
     assert phong["mo_thong"]["kieu"] == "nhieu" and phong["mo_thong"]["tham_chieu"] == "phong_cung_tang"
@@ -54,7 +54,7 @@ def test_open_room_field_and_new_railing_types_have_plain_labels():
     ho = phong["ho"]
     assert ho["kieu"] == "chon" and ho["trong"] == "không (phòng kín)" and ho["nhan"].startswith("Hở ra ngoài trời")
     assert dict(ho["lua_chon"]) == {"con_tien": "Con tiện", "song_thep": "Song thép", "tuong_lung": "Tường lửng",
-                                    "khong": "Không có"}
+                                    "kinh": "Kính", "khong": "Không có"}
     assert dict(phong["loai"]["lua_chon"])["hoc"] == "Phòng học"
     bc = {f["khoa"]: f for f in k["muc"]["ban_cong"]["truong"]}
     assert dict(bc["lan_can"]["lua_chon"])["tuong_lung"] == "Tường lửng"
@@ -280,3 +280,20 @@ def test_typical_storey_field_and_building_type_change_read_plainly():
          "tang": [*HOUSE["tang"], {"id": "T2", "ten": "Tầng 2", "cao_m": 3.3, "giong_tang": "T1"}]}
     assert cs.so_sanh(a, b) == ["Loại công trình: nhà ở → trường học",
                                 "Tầng 2: giống tầng (tầng điển hình) không (tầng có phòng riêng) → “T1”"]
+
+
+def test_apartment_vocabulary_has_plain_labels():
+    """Đợt 5 bước 2: tầng hầm, vật liệu tường theo tầng, mái bằng, dốc xe, loại phòng và vai trò vật liệu mới."""
+    k = cs.khuon_mau()
+    tang = {f["khoa"]: f for f in k["muc"]["tang"]["truong"]}
+    assert tang["ham"]["kieu"] == "bat" and tang["vat_lieu_tuong"]["trong"] == "theo gói phong cách"
+    mai = {f["khoa"]: f for f in k["muc"]["mai"]["truong"]}
+    assert mai["tuong_chan_m"]["toi_da"] == 1.5 and mai["tuong_chan_m"]["don_vi"] == "m"
+    assert k["ten_kieu_mai"]["bang"] == "Mái bằng"
+    dx = {f["khoa"]: f for f in k["muc"]["doc_xe"]["truong"]}
+    assert k["muc"]["doc_xe"]["nhan"] == "Dốc xe" and dx["tang"]["tham_chieu"] == "tang"
+    phong = {f["khoa"]: f for f in k["muc"]["phong"]["truong"]}
+    loai = dict(phong["loai"]["lua_chon"])
+    assert loai["can_ho"] == "Căn hộ" and loai["thang_may"] == "Thang máy" and loai["de_xe"] == "Để xe"
+    assert all(r in cs.VAI_TRO for r in k["phong_cach"]["vai_tro"]["hien_dai"])
+    assert ["hien_dai", "Hiện đại"] in k["phong_cach"]["goi"]

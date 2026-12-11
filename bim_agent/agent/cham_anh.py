@@ -38,6 +38,12 @@ CRITERIA = [
     "khớp với mô tả: những gì người dùng nói đều nhìn thấy được",
 ]
 
+# Gemini đếm tầng trong ảnh hay sai (ca 05, 2026-12-11: chấm "mới 8 tầng thay vì 9" khi bản thiết kế đủ 9 tầng nổi,
+# agent tin và thêm tầng 10). Số lượng do luật kiểm từ bản thiết kế; máy chấm ảnh chỉ chấm vẻ ngoài.
+DEM_SO = ("Số tầng, số căn, số phòng đã được máy kiểm đúng theo bản thiết kế: đừng đếm chúng trong ảnh, đừng nhận xét "
+          "hay đòi thêm, bớt tầng, căn, phòng. Chấm những gì mô tả đòi về vẻ ngoài (kiểu mái, màu, ban công, "
+          "mặt kính...).")
+
 SYSTEM = (
     "Bạn là kiến trúc sư nhiều kinh nghiệm, chấm ảnh phối cảnh của một mô hình nhà do máy dựng tự động. "
     "Bạn nhận hai ảnh. Ảnh thứ nhất là ẢNH MỐC: một căn nhà khác cũng do máy này dựng, chủ dự án đã duyệt là đạt; "
@@ -73,6 +79,7 @@ def prompt(mo_ta: str, yeu_cau: dict[str, Any] | None) -> str:
     lines += [f"Chấm ẢNH THỨ HAI theo từng tiêu chí, thang 0–10 (được dùng số lẻ), ảnh mốc = {DIEM_MOC:g} điểm. "
               f"Riêng tiêu chí khớp với mô tả: {DIEM_MOC:g} là thấy đủ những gì mô tả đòi mà hệ thống dựng được.",
               *(f"- {c}" for c in CRITERIA),
+              "", DEM_SO,
               "", "Liệt kê trong can_sua các việc cụ thể nhất để ảnh đẹp hơn, việc quan trọng nhất trước."]
     return "\n".join(lines)
 

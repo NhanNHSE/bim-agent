@@ -15,7 +15,7 @@
 #     ket_qua            "dung_mo_hinh" (phải dựng được) hoặc "hoi_lai" (phải dừng lại, chỉ ra mâu thuẫn)
 #     so_tang            [min, max] số IfcBuildingStorey (kể cả hầm, tum)
 #     cao_m              [min, max] cao độ điểm cao nhất so với cốt ±0.00 (mặt sàn tầng 1), mét
-#     rong_m, dai_m      [min, max] cạnh ngắn, cạnh dài của hình bao mặt bằng, mét
+#     rong_m, dai_m      [min, max] cạnh ngắn, cạnh dài của hình bao mặt bằng (trừ móng, cọc, dốc xe), mét
 #     cau_kien           { LớpIFC = số lượng TỐI THIỂU }
 #     phong              { "từ khoá" = số IfcSpace tối thiểu có từ khoá đó trong tên }
 #     vat_lieu           từ khoá phải có trong tên ít nhất một IfcMaterial

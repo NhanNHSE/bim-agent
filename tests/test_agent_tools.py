@@ -340,3 +340,42 @@ def test_prompt_explains_open_rooms_railings_square_columns_and_new_materials():
         assert word in p, word
     rule = next(line for line in p.splitlines() if line.startswith("- phòng hở"))
     assert "ho =" in rule and "không đặt cửa" in rule and "lan can" in rule and "cột" in rule
+
+
+def test_prompt_explains_apartment_vocabulary():
+    """Đợt 5 bước 2: tầng hầm, dốc xe, mái bằng, tum thang, thang máy, mặt kính, lan can kính, gói hiện đại."""
+    from bim_agent.agent.prompts import system_prompt
+
+    p = system_prompt()
+    for word in ("ham", "doc_xe", "thang_may", "mat_kinh", "can_ho", "thuong_mai", "de_xe", "hien_dai",
+                 "vat_lieu_tuong", "tuong_chan_m", "mai_bang", "inox"):
+        assert word in p, word
+    lines = p.splitlines()
+    ham = next(line for line in lines if line.startswith("- tầng hầm"))
+    assert "ĐẦU" in ham and "doc_xe" in ham and "15 %" in ham
+    lift = next(line for line in lines if line.startswith("- thang máy"))
+    assert "chồng" in lift and "mau thang_may" in lift
+    roof = next(line for line in lines if line.startswith("- mái:"))
+    assert "kieu = bang" in roof and "tum" in roof.lower()
+    frame = next(line for line in lines if line.startswith("- khung bê tông"))
+    assert "dải" in frame
+
+
+def test_counts_come_from_the_design_not_from_the_image_critic():
+    """Ca 05 (2026-12-11): máy chấm ảnh đếm "8 tầng thay vì 9" trên bản đủ 9 tầng nổi, agent thêm tầng 10.
+    Máy chấm ảnh không được đếm tầng/căn; agent không thêm bớt tầng theo lời chấm ảnh."""
+    from bim_agent.agent.cham_anh import prompt
+    from bim_agent.agent.prompts import system_prompt
+
+    critic = prompt("Chung cư 9 tầng", None)
+    assert "đừng đếm" in critic and "tầng" in critic
+    step = system_prompt().split("\n5. ", 1)[1].split("\n6. ", 1)[0]
+    assert "KHÔNG theo lời chấm ảnh" in step
+
+
+def test_prompt_asks_for_tonal_contrast_on_the_podium():
+    """Tầng đế phải khác độ sáng tối, không chỉ khác tên vật liệu (da_granite gần màu son_xam)."""
+    from bim_agent.agent.prompts import system_prompt
+
+    rule = next(line for line in system_prompt().splitlines() if line.startswith("- tang.vat_lieu_tuong"))
+    assert "SÁNG TỐI" in rule and "son_xam_dam" in rule

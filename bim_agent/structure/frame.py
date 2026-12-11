@@ -9,7 +9,8 @@ Quy tắc:
   trên biên, để cột vẫn nằm trong tường ở các tầng trên, nơi chỉ còn khối cao.
 - **Dầm** ở đỉnh mỗi tầng: theo cạnh các khối giữa hai cột liền nhau (cạnh chung của hai khối chỉ có một dầm),
   và dầm ngang nối hai cột đối diện ở mỗi đường chia. Dầm chỉ gồm phần dưới sàn, dài từ mép cột tới mép cột.
-- **Móng đơn** dưới mọi cột chạm đất; **giằng móng** theo các đường dầm của tầng 1.
+- **Móng đơn** dưới mọi cột chạm đất; **giằng móng** theo các đường dầm của tầng thấp nhất. Cột đi xuống tầng hầm
+  có móng nằm ngay dưới bản đáy hầm.
 - Cột tròn khai báo trong bản thiết kế (`cot`) cũng là cột chịu lực: có móng riêng.
 
 Chỉ là sơ bộ: kích thước theo quy tắc kinh nghiệm, không tính toán nội lực.
@@ -36,6 +37,7 @@ class FrameRules:
     tie_depth: float = 0.35  # chiều cao giằng móng
     footing_depth: float = 1.5  # đáy móng nằm dưới cốt sân
     footing_t: float = 0.35  # bề dày đế móng
+    basement_slab: float = 0.3  # bản đáy tầng hầm
 
 
 @dataclass(frozen=True)
@@ -115,13 +117,15 @@ class Frame:
 
 
 def column_section(n_storeys: int, t: float) -> tuple[float, float]:
-    """(bề ngang = bề dày tường, bề dài dọc tường) theo số tầng cột phải đỡ."""
-    long = {1: t, 2: t, 3: 0.30, 4: 0.35}.get(n_storeys, 0.40)
-    return t, max(t, long)
+    """(bề ngang = bề dày tường, bề dài dọc tường) theo số tầng cột phải đỡ; nhà cao tầng thêm 5 cm mỗi tầng từ
+    tầng 6, tối đa 0,8 m."""
+    long = {1: t, 2: t, 3: 0.30, 4: 0.35, 5: 0.40}.get(n_storeys, min(0.80, 0.40 + 0.05 * (n_storeys - 5)))
+    return t, max(t, round(long, 6))
 
 
 def footing_size(n_storeys: int) -> float:
-    return {1: 1.0, 2: 1.2, 3: 1.4, 4: 1.6}.get(n_storeys, 1.8)
+    """Cạnh móng đơn; từ 6 tầng thêm 0,2 m mỗi tầng, tối đa 3,2 m."""
+    return {1: 1.0, 2: 1.2, 3: 1.4, 4: 1.6, 5: 1.8}.get(n_storeys, round(min(3.2, 1.8 + 0.2 * (n_storeys - 5)), 6))
 
 
 def beam_depth(span: float, rules: FrameRules) -> float:
@@ -170,6 +174,11 @@ class _Deriver:
         elif abs(p[1] - y1) < EPS:
             y = y1 - h
         return (r6(x), r6(y))
+
+    def under(self, p: Pt, i: int) -> bool:
+        """Điểm p nằm trong (hoặc trên biên) mặt bằng tầng i: cột tầng 1 ngoài phạm vi hầm đứng trên móng riêng."""
+        return any(self.active(k, i) and self.rects[k.id][0] - EPS <= p[0] <= self.rects[k.id][2] + EPS
+                   and self.rects[k.id][1] - EPS <= p[1] <= self.rects[k.id][3] + EPS for k in self.bt.khoi)
 
     # ───────── các bước ─────────
 
@@ -258,7 +267,8 @@ class _Deriver:
             along_x = (ox1 - ox0) >= (oy1 - oy0) if on_v and on_h else on_h  # góc: theo trục dài của khối chủ
             t, long = column_section(idxs[-1] + 1, self.t)
             size = (long, t) if along_x else (t, long)
-            unsup = tuple(self.order[i] for i in idxs if i > 0 and (i - 1) not in idxs)
+            unsup = tuple(self.order[i] for i in idxs if i > 0 and (i - 1) not in idxs
+                          and not (i == self.bt.ground_index and not self.under(src, i - 1)))
             raw.append((src, self.inset(src, own), size, tuple(self.order[i] for i in idxs), unsup))
         out = [Column(f"C-{n:02d}", src, c[0], c[1], size[0], size[1], storeys, unsup)
                for n, (src, c, size, storeys, unsup) in enumerate(raw, start=1)]
@@ -318,7 +328,7 @@ class _Deriver:
 
     def beams(self, columns: list[Column]) -> list[Beam]:
         out: list[Beam] = []
-        z_san = self.bt.khu_dat.cot_san_m
+        z_san = self.base_level()
         levels = [(i, self.order[i], r6(self.bt.top(self.order[i]) - self.t_slab)) for i in range(len(self.order))]
         for i, level, z_top in [(0, "mong", z_san)] + levels:
             kind_edge = "giang" if level == "mong" else "bien"
@@ -343,14 +353,25 @@ class _Deriver:
                               b.cut_a, b.cut_b))
         return named
 
+    def base_level(self) -> float:
+        """Mặt trên giằng móng: cốt sân, hoặc mặt dưới bản đáy khi tầng thấp nhất là tầng hầm."""
+        t0 = self.bt.tang[0]
+        if t0.ham:
+            return r6(self.bt.elevation(t0.id) - self.rules.basement_slab)
+        return self.bt.khu_dat.cot_san_m
+
     def footings(self, columns: list[Column]) -> list[Footing]:
         out = []
+        storeys = {t.id: t for t in self.bt.tang}
         z_bot = r6(self.bt.khu_dat.cot_san_m - self.rules.footing_depth)
         for c in columns:
             if not c.grounded:
                 continue
             n = self.bt.storey_index(c.storeys[-1]) + 1
-            out.append(Footing(f"M-{c.id}", c.id, c.x, c.y, footing_size(n), z_bot, self.rules.footing_t))
+            z = z_bot
+            if storeys[c.storeys[0]].ham:  # móng ngay dưới bản đáy hầm
+                z = r6(self.bt.elevation(c.storeys[0]) - self.rules.basement_slab - self.rules.footing_t)
+            out.append(Footing(f"M-{c.id}", c.id, c.x, c.y, footing_size(n), z, self.rules.footing_t))
         return out
 
     def panels(self) -> list[Panel]:

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections import deque
 
-from bim_agent.design.check import rect
+from bim_agent.design.check import ramp_low_edge, rect
 from bim_agent.design.schema import Cua, Phong
 from bim_agent.geometry.plan import Pt, rects_overlap
 from bim_agent.rules.base import Context, canh_bao, goi_y, loi, rule, seg_distance
@@ -113,7 +113,7 @@ def door_target(ctx: Context, c: Cua) -> str | None:
     other = ctx.room_at(p.tang, probe)
     if other is not None:
         return other.id
-    ground = ctx.bt.storey_index(p.tang) == 0
+    ground = p.tang == ctx.bt.tang_1
     for b in ctx.bt.ban_cong:
         x0, y0, x1, y1 = rect(b.hcn)
         if b.tang == p.tang and x0 - 1e-6 <= probe[0] <= x1 + 1e-6 and y0 - 1e-6 <= probe[1] <= y1 + 1e-6:
@@ -148,15 +148,21 @@ def access_graph(ctx: Context) -> tuple[dict[str, set[str]], list[Cua]]:
         for o in p.mo_thong:
             if o in g:
                 link(p.id, o)
-    for e in ctx.asm.open_edges.get(ctx.bt.tang[0].id, []):  # phòng hở ở tầng 1 (hiên, hành lang hở) thông ra sân
+    for e in ctx.asm.open_edges.get(ctx.bt.tang_1, []):  # phòng hở ở tầng 1 (hiên, hành lang hở) thông ra sân
         link(e.room, "ngoai")
+    for d in ctx.bt.doc_xe:  # dốc xe: phòng hầm ở chân dốc thông ra sân
+        (ax, ay), (bx, by) = ramp_low_edge(d)
+        n = NORMAL[d.huong_xuong]
+        room = ctx.room_at(d.tang, ((ax + bx) / 2 + n[0] * PROBE, (ay + by) / 2 + n[1] * PROBE))
+        if room is not None:
+            link(room.id, "ngoai")
     tang = [t.id for t in ctx.bt.tang]
-    for i in range(len(tang) - 1):
+    for i in range(len(tang) - 1):  # thang bộ, thang máy chồng nhau nối hai tầng liền kề
         for p in ctx.bt.phong:
-            if p.tang != tang[i] or p.loai != "thang":
+            if p.tang != tang[i] or p.loai not in ("thang", "thang_may"):
                 continue
             for q in ctx.bt.phong:
-                if q.tang == tang[i + 1] and q.loai == "thang" and rects_overlap(rect(p.hcn), rect(q.hcn)):
+                if q.tang == tang[i + 1] and q.loai == p.loai and rects_overlap(rect(p.hcn), rect(q.hcn)):
                     link(p.id, q.id)
     return g, void
 
@@ -182,7 +188,7 @@ def reachability(ctx: Context):
             yield loi(f"{p.ten} ({p.id}) không đi tới được từ cửa chính: thiếu cửa đi, mở thông hoặc cầu thang nối",
                       p.id)
     for b in ctx.bt.ban_cong:
-        if ctx.bt.storey_index(b.tang) > 0 and f"bc:{b.id}" not in seen:
+        if ctx.bt.storey_index(b.tang) > ctx.bt.ground_index and f"bc:{b.id}" not in seen:
             yield canh_bao(f"{b.ten} ({b.id}) không có cửa đi nào ra", b.id)
 
 

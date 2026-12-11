@@ -35,6 +35,7 @@ from bim_agent.design.schema import (
     BanThietKe,
     Cot,
     Cua,
+    DocXe,
     Khoi,
     KhuDat,
     Mai,
@@ -53,14 +54,14 @@ NHAP = "nhap.json"
 _khoa = threading.Lock()  # hai lần sửa cùng lúc (hai thẻ trình duyệt) không ghi đè nhau
 
 MO_HINH: dict[str, type[BaseModel]] = {"khu_dat": KhuDat, "tang": Tang, "khoi": Khoi, "phong": Phong, "cua": Cua,
-                                        "cot": Cot, "ban_cong": BanCong, "mai": Mai, "bac": Bac}
+                                        "cot": Cot, "ban_cong": BanCong, "mai": Mai, "bac": Bac, "doc_xe": DocXe}
 NHAN_MUC = {"chung": "Bản thiết kế", "khu_dat": "Khu đất", "tang": "Tầng", "khoi": "Khối nhà", "phong": "Phòng",
             "cua": "Cửa", "cot": "Cột", "ban_cong": "Ban công, sảnh", "mai": "Mái", "bac": "Bậc tam cấp",
-            "phong_cach": "Phong cách"}
+            "doc_xe": "Dốc xe", "phong_cach": "Phong cách"}
 # trường không sửa trên form (vẫn có nhãn để so sánh phiên bản đọc được): đổi chúng làm đổi cấu trúc, nhờ agent thì hơn
 AN: dict[str, tuple[str, ...]] = {"phong": ("id", "tang"), "cua": ("id", "loai", "phong"), "cot": ("id", "mau", "tang"),
                                   "ban_cong": ("id", "tang"), "mai": ("id", "kieu", "tren_tang"),
-                                  "tang": ("id",), "khoi": ("id",), "bac": ("id",)}
+                                  "tang": ("id",), "khoi": ("id",), "bac": ("id",), "doc_xe": ("id",)}
 
 O_HCN = [("hcn.x", "Cách mép trái khu đất (x)"), ("hcn.y", "Cách mép đường (y)"), ("hcn.rong", "Rộng"),
        ("hcn.sau", "Sâu")]
@@ -68,7 +69,8 @@ O_HCN = [("hcn.x", "Cách mép trái khu đất (x)"), ("hcn.y", "Cách mép đ�
 TRUONG: dict[str, list[tuple[str, str]]] = {
     "khu_dat": [("rong_m", "Cạnh giáp đường"), ("dai_m", "Chiều sâu lô"),
                 ("cot_san_m", "Cao độ sân so với sàn tầng 1")],
-    "tang": [("ten", "Tên"), ("cao_m", "Chiều cao tầng"), ("giong_tang", "Giống tầng (tầng điển hình)")],
+    "tang": [("ten", "Tên"), ("cao_m", "Chiều cao tầng"), ("giong_tang", "Giống tầng (tầng điển hình)"),
+             ("ham", "Tầng hầm (dưới mặt đất)"), ("vat_lieu_tuong", "Vật liệu tường ngoài riêng của tầng")],
     "khoi": [*O_HCN, ("tu_tang", "Từ tầng"), ("den_tang", "Đến tầng")],
     "phong": [("ten", "Tên"), ("loai", "Công năng"), *O_HCN, ("mo_thong", "Thông với (không có tường ngăn)"),
               ("ho", "Hở ra ngoài trời (hành lang hở, hiên)"), ("dt_yeu_cau_m2", "Diện tích yêu cầu")],
@@ -77,34 +79,41 @@ TRUONG: dict[str, list[tuple[str, str]]] = {
     "cot": [("x", "Cách mép trái khu đất (x)"), ("y", "Cách mép đường (y)"), ("duong_kinh_m", "Đường kính")],
     "ban_cong": [("ten", "Tên"), *O_HCN, ("lan_can", "Lan can"), ("canh_lan_can", "Lan can ở cạnh"),
                  ("co_san", "Có sàn riêng")],
-    "mai": [("doc_deg", "Dốc"), ("vuon_m", "Vươn ra khỏi tường"), *O_HCN],
+    "mai": [("doc_deg", "Dốc"), ("vuon_m", "Vươn ra khỏi tường"), ("tuong_chan_m", "Tường chắn mái (mái bằng)"),
+            *O_HCN],
     "bac": [*O_HCN, ("huong_xuong", "Hướng bậc đi xuống")],
+    "doc_xe": [*O_HCN, ("huong_xuong", "Đầu thấp (chạm tường hầm) ở phía"), ("tang", "Xuống tầng hầm")],
 }
 NHAN_AN = {"id": "Mã", "tang": "Tầng", "loai": "Loại", "phong": "Phòng", "mau": "Mẫu", "kieu": "Kiểu",
            "tren_tang": "Trên tầng"}
-TRONG = {("cua", "cach_m"): "giữa cạnh", ("cua", "be_cua_m"): "mặc định (cửa sổ 0,9 m, cửa đi 0)",
+TRONG = {("cua", "cach_m"): "giữa cạnh", ("cua", "be_cua_m"): "mặc định (cửa sổ 0,9 m, vách kính và cửa đi 0)",
+         ("tang", "vat_lieu_tuong"): "theo gói phong cách",
          ("ban_cong", "canh_lan_can"): "mọi cạnh không giáp nhà", ("phong", "dt_yeu_cau_m2"): "chưa nêu",
          ("tang", "giong_tang"): "không (tầng có phòng riêng)", ("phong", "ho"): "không (phòng kín)"}
 THAM_CHIEU = {("khoi", "tu_tang"): "tang", ("khoi", "den_tang"): "tang", ("phong", "mo_thong"): "phong_cung_tang",
-              ("tang", "giong_tang"): "tang"}
+              ("tang", "giong_tang"): "tang", ("doc_xe", "tang"): "tang"}
 BUOC = {"doc_deg": 1, "cot_san_m": 0.05, "dt_yeu_cau_m2": 0.5}
 
 LOAI_PHONG = {"khach": "Phòng khách", "an": "Phòng ăn", "bep": "Bếp", "ngu": "Phòng ngủ", "wc": "WC",
               "thang": "Cầu thang", "sanh": "Sảnh", "hanh_lang": "Hành lang", "tho": "Phòng thờ", "giat": "Giặt phơi",
               "sinh_hoat": "Sinh hoạt chung", "lam_viec": "Phòng làm việc", "kho": "Kho", "hoc": "Phòng học",
-              "khac": "Khác"}
+              "can_ho": "Căn hộ", "thuong_mai": "Cửa hàng, thương mại", "thang_may": "Thang máy",
+              "de_xe": "Để xe", "khac": "Khác"}
 CANH = {"truoc": "Phía trước (giáp đường)", "sau": "Phía sau", "trai": "Bên trái", "phai": "Bên phải"}
-LAN_CAN = {"con_tien": "Con tiện", "song_thep": "Song thép", "tuong_lung": "Tường lửng", "khong": "Không có"}
-MAU_CUA = {"vom": "Vòm bán nguyệt", "vom_thap": "Vòm thấp", "chu_nhat": "Chữ nhật", "vom_go": "Gỗ, ô kính vòm",
-           "go": "Gỗ pano", "kinh": "Kính khung nhôm", "vom_kinh": "Kính, đỉnh vòm"}
-KIEU_MAI = {"chop": "Mái chóp"}
+LAN_CAN = {"con_tien": "Con tiện", "song_thep": "Song thép", "tuong_lung": "Tường lửng", "kinh": "Kính",
+           "khong": "Không có"}
+MAU_CUA = {"vom": "Vòm bán nguyệt", "vom_thap": "Vòm thấp", "chu_nhat": "Chữ nhật", "mat_kinh": "Vách kính khổ lớn",
+           "vom_go": "Gỗ, ô kính vòm", "go": "Gỗ pano", "kinh": "Kính khung nhôm", "vom_kinh": "Kính, đỉnh vòm",
+           "thang_may": "Cửa thang máy"}
+KIEU_MAI = {"chop": "Mái chóp", "bang": "Mái bằng"}
 LUA_CHON = {"loai": LOAI_PHONG, "canh": CANH, "huong_xuong": CANH, "canh_lan_can": CANH, "lan_can": LAN_CAN,
             "ho": LAN_CAN, "kieu": KIEU_MAI}
 VAI_TRO = {"tuong_ngoai": "Tường ngoài", "tuong_trong": "Tường trong", "phao": "Phào chỉ", "mai": "Mái",
            "diem_mai": "Diềm mái", "bung_mai": "Bụng mái", "san": "Sàn", "ket_cau": "Kết cấu",
            "san_ngoai": "Sàn ngoài trời", "nen": "Nền", "bac": "Bậc", "cau_thang": "Cầu thang",
            "khung_cua": "Khung cửa", "canh_cua": "Cánh cửa", "kinh": "Kính", "cot": "Cột", "lan_can": "Lan can",
-           "lan_can_thep": "Lan can thép"}
+           "lan_can_thep": "Lan can thép", "mai_bang": "Mái bằng (chống thấm)", "tuong_ham": "Tường hầm",
+           "doc_xe": "Dốc xe", "thang_may": "Thang máy"}
 TEN_LOAI_CUA = {"cua_so": "Cửa sổ", "cua_di": "Cửa đi"}
 
 
@@ -202,7 +211,7 @@ def _ten_muc(muc: str, it: dict[str, Any]) -> str:
         return f"{it.get('ten') or 'Phòng'} ({i})"
     if muc in ("tang", "ban_cong"):
         return str(it.get("ten") or i)
-    head = {"khoi": "Khối", "cot": "Cột", "mai": "Mái", "bac": "Bậc tam cấp"}[muc]
+    head = {"khoi": "Khối", "cot": "Cột", "mai": "Mái", "bac": "Bậc tam cấp", "doc_xe": "Dốc xe"}[muc]
     return f"{head} {i}"
 
 

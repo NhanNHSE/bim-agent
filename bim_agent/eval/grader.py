@@ -3,7 +3,8 @@
 Cách đo (khớp phần chú thích đầu eval/cases.toml):
 - số tầng: số IfcBuildingStorey;
 - chiều cao: điểm cao nhất của mọi cấu kiện so với ±0.00 (máy dựng đặt ±0.00 ở z = 0);
-- cạnh ngắn, cạnh dài: hình bao mặt bằng (theo trục x, y) của mọi cấu kiện trừ móng, cọc; tính cả mái vươn, ban công;
+- cạnh ngắn, cạnh dài: hình bao mặt bằng (theo trục x, y) của mọi cấu kiện trừ móng, cọc và dốc xe (dốc xe chạy ngoài
+  sân, không phải thân nhà); tính cả mái vươn, ban công;
 - cấu kiện: số phần tử của lớp IFC (kể cả lớp con); lớp không có trong chuẩn của file thì đếm 0;
 - phòng: số IfcSpace có từ khoá trong tên. Tiếng Việt đặt danh từ chính lên đầu nên mỗi phòng chỉ tính cho từ khoá
   xuất hiện sớm nhất trong tên ("WC phòng ngủ 1" là WC, "Ban công phòng ngủ" là ban công, không phải phòng ngủ);
@@ -23,9 +24,10 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parents[2]
 CASES = ROOT / "eval" / "cases.toml"
-PHIEN_BAN = 2  # tăng khi đổi cách chấm: các lần đã chấm sẽ được chấm lại
+PHIEN_BAN = 3  # tăng khi đổi cách chấm: các lần đã chấm sẽ được chấm lại (3: hình bao bỏ dốc xe)
 
-KHONG_TINH_HINH_BAO = ("IfcFooting", "IfcPile")
+# Ca 05 (2026-12-11): dốc xe 20 m ngoài sân làm cạnh ngắn chung cư thành 36 m dù thân nhà sâu 17 m.
+KHONG_TINH_HINH_BAO = ("IfcFooting", "IfcPile", "IfcRamp")
 BO_QUA_HINH = ("IfcOpeningElement", "IfcSpace")
 RANGES = {"so_tang": ("số tầng", ""), "cao_m": ("chiều cao", " m"), "rong_m": ("cạnh ngắn", " m"),
           "dai_m": ("cạnh dài", " m")}

@@ -142,7 +142,8 @@ class _Writer:
         if e.props:
             self.pset(e.id, prod, PSET_STRUCTURE if e.group == "ket_cau" else PSET, e.props)
         if e.ifc_class == "IfcWall":
-            self.pset(f"{e.id}/common", prod, "Pset_WallCommon", {"IsExternal": e.predefined == "SOLIDWALL"})
+            self.pset(f"{e.id}/common", prod, "Pset_WallCommon",
+                      {"IsExternal": e.predefined in ("SOLIDWALL", "PARAPET")})
         return prod
 
     def shape(self, items: list[Item]) -> ifcopenshell.entity_instance:

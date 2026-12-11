@@ -1,0 +1,102 @@
+{
+ "dot": "gemini-3.8-flash-ba9963",
+ "model": "gemini-3.8-flash",
+ "render": true,
+ "cap_nhat": "2026-12-11 13:13",
+ "tong": {
+  "du_kien": 2,
+  "xong": 2,
+  "dang_do": 0,
+  "dat": 0,
+  "luot_goi": 52,
+  "thoi_gian_s": 1578.9
+ },
+ "ca": {
+  "02-nha-cap-4-mai-thai": {
+   "ten": "Nhà cấp 4 mái Thái ở quê (mô tả rất ngắn)",
+   "du_kien": 1,
+   "xong": 1,
+   "dat": 0,
+   "agent_dat": 0,
+   "dung_vi": {
+    "anh_chua_dat": 1
+   },
+   "tieu_chi_dat": 0.9,
+   "vong_tb": 7.0,
+   "luot_goi_tb": 28.0,
+   "thoi_gian_tb_s": 722.1,
+   "truot": {
+    "kết quả": 1
+   },
+   "chua_dung_duoc": []
+  },
+  "03-biet-thu-tan-co-dien": {
+   "ten": "Biệt thự 3 tầng tân cổ điển, mái Thái nhiều lớp",
+   "du_kien": 1,
+   "xong": 1,
+   "dat": 0,
+   "agent_dat": 0,
+   "dung_vi": {
+    "anh_chua_dat": 1
+   },
+   "tieu_chi_dat": 1.0,
+   "vong_tb": 7.0,
+   "luot_goi_tb": 24.0,
+   "thoi_gian_tb_s": 856.8,
+   "truot": {
+    "kết quả": 1
+   },
+   "chua_dung_duoc": [
+    "Cột thực sự đỡ sàn ban công nhô ra (trong thư viện cột là trang trí đứng trên sàn, chưa liên kết đỡ dầm công-xôn ngoài nhà)",
+    "Mái Thái giao nhau phức tạp kiểu mái chữ L/T đa diện tự động (dùng tổ hợp khối mái chóp nhiều lớp)"
+   ]
+  }
+ },
+ "lan_chay": [
+  {
+   "ca": "02-nha-cap-4-mai-thai",
+   "lan": 1,
+   "thu_muc": "02-nha-cap-4-mai-thai/lan-1",
+   "vong": 7,
+   "luot_goi": 28,
+   "token": 494863,
+   "thoi_gian_s": 722.1,
+   "chua_dung_duoc": [],
+   "trang_thai": "xong",
+   "ly_do": "anh_chua_dat",
+   "phien_ban": 7,
+   "diem_anh": 5.34,
+   "diem_anh_cao_nhat": 5.34,
+   "dat": false,
+   "so_dat": 17,
+   "so_tieu_chi": 18,
+   "truot": [
+    "kết quả"
+   ]
+  },
+  {
+   "ca": "03-biet-thu-tan-co-dien",
+   "lan": 1,
+   "thu_muc": "03-biet-thu-tan-co-dien/lan-1",
+   "vong": 7,
+   "luot_goi": 24,
+   "token": 589867,
+   "thoi_gian_s": 856.8,
+   "chua_dung_duoc": [
+    "Cột thực sự đỡ sàn ban công nhô ra (trong thư viện cột là trang trí đứng trên sàn, chưa liên kết đỡ dầm công-xôn ngoài nhà)",
+    "Mái Thái giao nhau phức tạp kiểu mái chữ L/T đa diện tự động (dùng tổ hợp khối mái chóp nhiều lớp)"
+   ],
+   "trang_thai": "xong",
+   "ly_do": "anh_chua_dat",
+   "phien_ban": 4,
+   "diem_anh": 6.42,
+   "diem_anh_cao_nhat": 6.42,
+   "dat": false,
+   "so_dat": 25,
+   "so_tieu_chi": 26,
+   "truot": [
+    "kết quả"
+   ]
+  }
+ ]
+}

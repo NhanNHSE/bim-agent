@@ -20,12 +20,16 @@ WALL_PLANE = Frame((0.0, 0.0, 0.0), (1.0, 0.0, 0.0), (0.0, 0.0, 1.0))  # pháp t
 GROUND_PLANE = Frame()
 
 # Mẫu cửa: độ cao vòm theo bề rộng (None = bán nguyệt, 0 = chữ nhật)
-WINDOW_TEMPLATES: dict[str, float | None] = {"vom": None, "vom_thap": 0.22, "chu_nhat": 0.0}
+WINDOW_TEMPLATES: dict[str, float | None] = {
+    "vom": None, "vom_thap": 0.22, "chu_nhat": 0.0,
+    "mat_kinh": 0.0,  # vách kính khổ lớn chia ô (mặt tiền cửa hàng, sảnh), bệ mặc định 0
+}
 DOOR_TEMPLATES: dict[str, tuple[str, float | None]] = {
     "vom_go": ("go", None),  # cửa chính gỗ 2 cánh, ô kính vòm phía trên
     "go": ("go", 0.0),  # cửa gỗ pano trong nhà
     "kinh": ("kinh", 0.0),  # cửa kính khung, ra ban công
     "vom_kinh": ("kinh", None),
+    "thang_may": ("thep", 0.0),  # cửa thang máy: hai cánh lùa thép không gỉ
 }
 
 
@@ -84,6 +88,56 @@ def glazed_unit(width: float, height: float, rise: float, setback: float = 0.05,
     inner = [(u, v + f) for u, v in arch_outline(width - 2 * f, height - 2 * f, max(rise - f, 0.0) if rise else 0.0)]
     parts.append((extrude(inner, WALL_PLANE, -(s + d / 2 + 0.004), -(s + d / 2 - 0.004)), "kinh"))
     return parts
+
+
+STOREFRONT_PANE = 1.5  # bề rộng ô kính tối đa của mặt kính
+STOREFRONT_TRANSOM = 3.0  # mặt kính cao hơn mức này thì có đố ngang
+STOREFRONT_TRANSOM_Z = 2.4  # cao độ đố ngang (ngang đầu cửa đi)
+
+
+def storefront(width: float, height: float, setback: float = 0.05, frame_w: float = 0.06,
+               depth: float = 0.1) -> Parts:
+    """Vách kính khổ lớn: khung bao, đố đứng chia đều để ô kính rộng không quá 1,5 m, đố ngang ở 2,4 m khi cao trên
+    3 m; mỗi ô một tấm kính."""
+    s, d, f = setback, depth, frame_w
+    half = width / 2
+    parts: Parts = [(sweep(_frame_profile(f, s, s + d), arch_outline(width, height, 0.0), True, WALL_PLANE),
+                     "khung_cua")]
+    n = max(1, math.ceil((width - 2 * f) / STOREFRONT_PANE - 1e-9))
+    xs = [-half + f + (width - 2 * f) * k / n for k in range(n + 1)]
+    m = 0.05  # bề rộng đố
+    for x in xs[1:-1]:
+        parts.append((box(x - m / 2, s, f, x + m / 2, s + d, height - f).rounded(), "khung_cua"))
+    rows = [(f, height - f)]
+    if height > STOREFRONT_TRANSOM:
+        zt = STOREFRONT_TRANSOM_Z
+        parts.append((box(-half + f, s, zt - m / 2, half - f, s + d, zt + m / 2).rounded(), "khung_cua"))
+        rows = [(f, zt - m / 2), (zt + m / 2, height - f)]
+    yg = s + d / 2
+    for a, b in zip(xs, xs[1:], strict=False):
+        x0 = a + (0 if a == xs[0] else m / 2)
+        x1 = b - (0 if b == xs[-1] else m / 2)
+        for z0, z1 in rows:
+            parts.append((extrude(_rect(x0, z0, x1, z1), WALL_PLANE, -(yg + 0.005), -(yg - 0.005)), "kinh"))
+    return parts
+
+
+def lift_door(width: float, height: float, wall_t: float) -> Parts:
+    """Cửa thang máy: khung bao thép không gỉ ốp kín bề dày tường, hai cánh lùa phẳng."""
+    f = 0.06
+    half = width / 2
+    path = [(half, 0.0), (half, height), (-half, height), (-half, 0.0)]
+    parts: Parts = [(sweep(_frame_profile(f, -0.01, wall_t + 0.01), path, False, WALL_PLANE), "thang_may")]
+    ym, lt = wall_t / 2, 0.04
+    for x0, x1 in ((-half + f, -0.003), (0.003, half - f)):
+        parts.append((box(x0, ym - lt / 2, 0.01, x1, ym + lt / 2, height - f).rounded(), "thang_may"))
+    return parts
+
+
+def lift_cabin(x0: float, y0: float, x1: float, y1: float, z0: float, height: float = 2.4) -> Parts:
+    """Cabin thang máy (khối hộp) trong giếng thang, chừa khe 0,1 m mỗi bên."""
+    g = 0.1
+    return [(box(x0 + g, y0 + g, z0, x1 - g, y1 - g, z0 + height), "thang_may")]
 
 
 def _segment_reach(half: float, rise: float, angle: float) -> float:
@@ -285,14 +339,68 @@ def steel_railing(path: Sequence[P2], height: float, z0: float = 0.0) -> Parts:
     return parts
 
 
-def parapet(path: Sequence[P2], height: float, thickness: float, z0: float = 0.0) -> Parts:
-    """Lan can tường lửng dọc đường gấp khúc (đường tim tường): tường xây mỏng, gờ đỉnh nhô 3 cm mỗi bên."""
+def parapet(path: Sequence[P2], height: float, thickness: float, z0: float = 0.0, closed: bool = False) -> Parts:
+    """Tường lửng dọc đường gấp khúc (đường tim tường): lan can tường lửng, tường chắn mái. Gờ đỉnh nhô 3 cm mỗi
+    bên."""
     t, cap, over = thickness / 2, 0.06, 0.03
     plane = Frame((0.0, 0.0, z0), (1.0, 0.0, 0.0), (0.0, 1.0, 0.0))
     wall = [(-t, 0.0), (t, 0.0), (t, height - cap), (-t, height - cap)]
     coping = [(-t - over, height - cap), (t + over, height - cap), (t + over, height), (-t - over, height)]
-    return [(sweep(wall, list(path), False, plane), "tuong_ngoai"),
-            (sweep(coping, list(path), False, plane), "phao")]
+    return [(sweep(wall, list(path), closed, plane), "tuong_ngoai"),
+            (sweep(coping, list(path), closed, plane), "phao")]
+
+
+GLASS_POST_SPAN = 1.5  # khoảng trụ tối đa của lan can kính
+
+
+def glass_railing(path: Sequence[P2], height: float, z0: float = 0.0) -> Parts:
+    """Lan can kính: trụ thép hộp ở hai đầu, mỗi góc và cách nhau ≤ 1,5 m, tay vịn thép liền, mỗi nhịp một tấm kính
+    dày 12 mm từ 10 cm trên sàn tới sát tay vịn."""
+    post, rail_h, rail_w = STEEL_POST, 0.05, 0.06
+    top = height - rail_h
+    plane = Frame((0.0, 0.0, z0), (1.0, 0.0, 0.0), (0.0, 1.0, 0.0))
+    parts: Parts = [(sweep([(-rail_w / 2, top), (rail_w / 2, top), (rail_w / 2, height), (-rail_w / 2, height)],
+                           list(path), False, plane), "lan_can_thep")]
+    posts = _posts(path, GLASS_POST_SPAN)
+    for p in posts:
+        parts.append((box(p[0] - post / 2, p[1] - post / 2, z0, p[0] + post / 2, p[1] + post / 2, z0 + top),
+                      "lan_can_thep"))
+    g = 0.006
+    for a, b in _runs(posts):
+        length = math.dist(a, b)
+        ux, uy = (b[0] - a[0]) / length, (b[1] - a[1]) / length
+        gap = post / 2 + 0.01
+        a2, b2 = (a[0] + ux * gap, a[1] + uy * gap), (b[0] - ux * gap, b[1] - uy * gap)
+        parts.append((sweep([(-g, 0.1), (g, 0.1), (g, top - 0.02), (-g, top - 0.02)], [a2, b2], False, plane),
+                      "kinh"))
+    return parts
+
+
+RAMP_SLAB = 0.25  # bản dốc BTCT
+RAMP_WALL = 0.2  # tường chắn hai bên dốc
+RAMP_WALL_ABOVE = 0.9  # tường chắn nhô lên khỏi mặt sân
+
+
+def ramp(low: tuple[P2, P2], up: P2, run: float, z_high: float, z_low: float) -> Parts:
+    """Dốc xe thẳng: bản dốc BTCT giữa hai tường chắn. `low` là cạnh đầu thấp (hai đầu theo thứ tự bất kỳ), `up` là
+    véc tơ đơn vị từ cạnh thấp đi lên dọc dốc, `run` là chiều dài dốc đo trên mặt bằng."""
+    (ax, ay), (bx, by) = low
+    width = math.dist((ax, ay), (bx, by))
+    n = (up[1], -up[0])  # pháp tuyến của mặt phẳng (up, z): hướng đùn ngang qua dốc
+    if n[0] * (bx - ax) + n[1] * (by - ay) < 0:  # gốc ở đầu cạnh thấp mà từ đó n chỉ vào trong dốc
+        ax, ay = bx, by
+    return _ramp_parts((ax, ay), up, width, run, z_high, z_low)
+
+
+def _ramp_parts(origin: P2, u: P2, width: float, run: float, z_high: float, z_low: float) -> Parts:
+    t, w = RAMP_SLAB, RAMP_WALL
+    top = z_high + RAMP_WALL_ABOVE
+    plane = Frame((origin[0], origin[1], 0.0), (u[0], u[1], 0.0), (0.0, 0.0, 1.0))
+    slab = [(0.0, z_low - t), (run, z_high - t), (run, z_high), (0.0, z_low)]
+    wall = [(0.0, z_low - t), (run, z_high - t), (run, top), (0.0, top)]
+    return [(extrude(slab, plane, w, width - w), "doc_xe"),
+            (extrude(wall, plane, 0.0, w), "tuong_ngoai"),
+            (extrude(wall, plane, width - w, width), "tuong_ngoai")]
 
 
 def _posts(path: Sequence[P2], max_span: float) -> list[P2]:

@@ -11,10 +11,10 @@ from pathlib import Path
 from pydantic import ValidationError
 
 from bim_agent.design.findings import Finding
-from bim_agent.design.schema import HCN, BanThietKe
+from bim_agent.design.schema import HCN, BanThietKe, DocXe
 from bim_agent.geometry.plan import Grid, label_cells, rect_contains, rects_overlap, union_cells
 from bim_agent.library.components import DOOR_TEMPLATES, WINDOW_TEMPLATES
-from bim_agent.library.styles import load_style
+from bim_agent.library.styles import load_materials, load_style
 
 
 class DesignError(Exception):
@@ -71,13 +71,24 @@ def _consistency(bt: BanThietKe) -> list[Finding]:
 
     # id không trùng trong toàn bản thiết kế
     seen: dict[str, str] = {}
-    for coll in ("tang", "khoi", "phong", "cua", "cot", "ban_cong", "mai", "bac"):
+    for coll in ("tang", "khoi", "phong", "cua", "cot", "ban_cong", "mai", "bac", "doc_xe"):
         for item in getattr(bt, coll):
             if item.id in seen:
                 err("id_trung", f"id '{item.id}' dùng hai lần ({seen[item.id]} và {coll})", item.id)
             seen[item.id] = coll
     storeys = [t.id for t in bt.tang]
     rooms = {p.id: p for p in bt.phong}
+    ham = [t.ham for t in bt.tang]
+    if all(ham):
+        err("tang_ham_thu_tu", "mọi tầng đều là tầng hầm; phải có ít nhất một tầng trên mặt đất")
+    elif any(ham[bt.ground_index:]):
+        err("tang_ham_thu_tu", "tầng hầm phải đứng đầu danh sách tầng (từ dưới lên), trước tầng 1",
+            *[t.id for t in bt.tang[bt.ground_index:] if t.ham])
+    mats = load_materials()
+    for t in bt.tang:
+        if t.vat_lieu_tuong is not None and t.vat_lieu_tuong not in mats:
+            err("vat_lieu", f"tầng {t.id}: vat_lieu_tuong '{t.vat_lieu_tuong}' không có; các vật liệu: "
+                f"{', '.join(mats)}", t.id)
 
     def need_storey(ref: str, owner: str) -> bool:
         if ref not in storeys:
@@ -92,7 +103,7 @@ def _consistency(bt: BanThietKe) -> list[Finding]:
             err("thu_tu_tang", f"khối {k.id}: tu_tang ở trên den_tang", k.id)
         if not rect_contains(site, rect(k.hcn)):
             err("ngoai_khu_dat", f"khối {k.id} vượt ra ngoài khu đất", k.id)
-    for coll in ("ban_cong", "bac"):
+    for coll in ("ban_cong", "bac", "doc_xe"):
         for item in getattr(bt, coll):
             if not rect_contains(site, rect(item.hcn)):
                 err("ngoai_khu_dat", f"{item.id} vượt ra ngoài khu đất", item.id)
@@ -173,6 +184,9 @@ def _consistency(bt: BanThietKe) -> list[Finding]:
             if b0 < a1 + 0.1:
                 err("cua_chong_nhau", f"cửa {ida} và {idb} chồng nhau hoặc sát nhau dưới 0,1 m", ida, idb)
 
+    for d in bt.doc_xe:
+        _ramp_checks(bt, d, err, warn)
+
     # ban công không chồng lên khối nhà cùng tầng
     for b in bt.ban_cong:
         if b.co_san:
@@ -181,6 +195,56 @@ def _consistency(bt: BanThietKe) -> list[Finding]:
                     err("ban_cong_chong_khoi", f"{b.id} có sàn riêng nhưng chồng lên khối nhà tầng {b.tang}", b.id)
                     break
     return out
+
+
+RAMP_MAX_SLOPE = 0.15  # dốc thẳng xuống hầm để xe
+
+
+def ramp_geometry(bt: BanThietKe, d: DocXe) -> tuple[float, float, float]:
+    """(chiều dài theo chiều dốc trên mặt bằng, độ chênh cao, độ dốc) của dốc xe."""
+    run = d.hcn.sau if d.huong_xuong in ("truoc", "sau") else d.hcn.rong
+    drop = bt.khu_dat.cot_san_m - bt.elevation(d.tang) if d.tang in [t.id for t in bt.tang] else 0.0
+    return run, drop, drop / run
+
+
+def ramp_low_edge(d: DocXe) -> tuple[tuple[float, float], tuple[float, float]]:
+    """Cạnh đầu thấp của dốc (chạm tường hầm)."""
+    x0, y0, x1, y1 = rect(d.hcn)
+    return {"truoc": ((x0, y0), (x1, y0)), "sau": ((x0, y1), (x1, y1)),
+            "trai": ((x0, y0), (x0, y1)), "phai": ((x1, y0), (x1, y1))}[d.huong_xuong]
+
+
+def _ramp_checks(bt: BanThietKe, d: DocXe, err, warn) -> None:
+    storeys = {t.id: t for t in bt.tang}
+    t = storeys.get(d.tang)
+    if t is None or not t.ham:
+        err("doc_xe_khong_cham_ham", f"dốc xe {d.id}: tang '{d.tang}' không phải tầng hầm", d.id)
+        return
+    r = rect(d.hcn)
+    for s in {d.tang, bt.tang_1}:
+        if any(rects_overlap(k, r) for k in footprint_rects(bt, s)):
+            err("doc_xe_trong_nha", f"dốc xe {d.id} chồng lên khối nhà tầng {s}; dốc xe phải nằm ngoài nhà, đầu "
+                "thấp chạm tường hầm", d.id)
+            return
+    a, b = ramp_low_edge(d)
+    if not any(_on_rect_edge(a, b, k) for k in footprint_rects(bt, d.tang)):
+        err("doc_xe_khong_cham_ham", f"dốc xe {d.id}: cạnh đầu thấp (phía {d.huong_xuong}) không nằm sát tường bao "
+            f"của tầng hầm {d.tang}", d.id)
+        return
+    run, drop, slope = ramp_geometry(bt, d)
+    if slope > RAMP_MAX_SLOPE + 1e-9:
+        need = drop / RAMP_MAX_SLOPE
+        warn("doc_xe_qua_doc", f"dốc xe {d.id} dốc {slope * 100:.1f} % (xuống {_vn(drop)} m trên {_vn(run)} m), quá "
+             f"{RAMP_MAX_SLOPE * 100:.0f} %; cần dài ít nhất {_vn(need)} m", d.id)
+
+
+def _on_rect_edge(a, b, r) -> bool:
+    """Đoạn ab nằm trọn trên một cạnh của hình chữ nhật r."""
+    x0, y0, x1, y1 = r
+    e = 1e-6
+    if abs(a[1] - b[1]) < e:
+        return (abs(a[1] - y0) < e or abs(a[1] - y1) < e) and x0 - e <= min(a[0], b[0]) and max(a[0], b[0]) <= x1 + e
+    return (abs(a[0] - x0) < e or abs(a[0] - x1) < e) and y0 - e <= min(a[1], b[1]) and max(a[1], b[1]) <= y1 + e
 
 
 def footprint_rects(bt: BanThietKe, storey: str) -> list[tuple[float, float, float, float]]:

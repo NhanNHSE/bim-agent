@@ -130,3 +130,13 @@ def test_real_cases_file_loads_and_selects():
     assert len(chon_ca(cases, None)) == 12
     with pytest.raises(ValueError, match="99"):
         chon_ca(cases, "02,99")
+
+
+def test_footprint_leaves_out_the_car_ramp(tmp_path):
+    """Dốc xe chạy ngoài sân không phải thân nhà: ca 05 đo cạnh ngắn 36 m vì dốc 20 m (thân nhà sâu 17 m)."""
+    from tests.test_chung_cu import tower
+
+    ifc = write_ifc(Assembly(BanThietKe.model_validate(tower())).run().model, tmp_path / "cc.ifc")
+    d = do_ifc(ifc)
+    # thân nhà x 5–29 (24 m), y từ bậc tam cấp 6,5 tới 20 (13,5 m); dốc xe y 20–40 không tính
+    assert d.dai_m == pytest.approx(24.0, abs=0.3) and d.rong_m == pytest.approx(13.5, abs=0.3)

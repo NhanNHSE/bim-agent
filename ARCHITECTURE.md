@@ -179,6 +179,22 @@ phiên: out/phien/<ngày-giờ>/  mo-ta.txt, vNNN.json, ifc/, xem/, nhat-ky.json
   bỏ qua cột ở mép hở, luật `loi_di` nối phòng hở tầng 1 ra ngoài. Lan can phòng hở (`<phòng>-LC`, từ tầng 2) và lan can
   ban công dùng chung `Assembly.railing()` theo kiểu `con_tien | song_thep | tuong_lung`. `structure/frame.py` chia thêm
   cột ở cạnh ngắn của khối khi phòng hở chạy dọc cạnh đó dài hơn 4,5 m.
+- Tầng hầm (`Tang.ham`, quyết định 37): `bt.ground_index` là chỉ số tầng 1 thật, `bt.tang_1` là id của nó;
+  `elevation()`/`top()` trừ chiều cao các tầng hầm. Mọi chỗ cần "tầng 1" (nền, bậc, lối vào, ban công tầng trệt, luật lối
+  đi, mật độ) dùng hai thuộc tính này, không dùng `tang[0]`. Tường bao hầm vai trò `tuong_ham`; đáy hầm `NEN-<hầm>-k`
+  dày `BASEMENT_SLAB`; nền tầng 1 chỉ phủ phần ngoài hầm (`_difference_loops`). `structure/frame.py`: cột tầng 1 ngoài hầm
+  có móng riêng, móng dưới hầm nằm dưới đáy hầm.
+- Dốc xe (`BanThietKe.doc_xe`, quyết định 38): `design.check.ramp_geometry` tính chiều dài, độ sâu, độ dốc;
+  `Assembly.ramps()` dựng IfcRamp (`lib.ramp`) và khoét cửa xe `<dốc>-LO` vào tường hầm tìm bằng `wall_on()`. Render
+  (`scene.ground`) khoét mặt cỏ và sân lát theo hình bao của IfcRamp; máy ảnh bỏ các đỉnh dưới cốt sân khi đặt khung.
+- Mái bằng (`Mai.kieu = "bang"`, quyết định 39): `Assembly.flat_roof()` dựng lớp mái (vai trò `mai_bang`) và tường chắn
+  mái `<mái>-TC` (IfcWall PARAPET) theo các đoạn mép ngoài không tựa vào khối cao hơn (`_chain_paths`). Phào tầng chỉ
+  nhường chỗ cho mái chóp, nên tầng có mái bằng vẫn có gờ phân tầng.
+- Thang máy (quyết định 40): `Assembly.shaft_holes()` khoét sàn cho cả phòng thang và thang máy; `shaft_stacks()` gom
+  phòng thang máy chồng nhau, `lifts()` đặt một IfcTransportElement `TM-<phòng thấp nhất>` mỗi chồng.
+- Từ vựng chung cư (quyết định 41, 42): `lib.storefront` (cửa sổ `mat_kinh`), `lib.lift_door`, `lib.glass_railing`
+  (lan can `kinh`), gói `styles/hien_dai.json` (không có profile `chi_cua` nên không có chỉ cửa), `Tang.vat_lieu_tuong`
+  (tra trong `materials.json`, sai tên là lỗi `vat_lieu`).
 
 ### Bộ chấm (đợt 3)
 
@@ -222,7 +238,7 @@ eval/cases.toml ─► mỗi ca × 3 lần: phiên agent ở eval/ket-qua/<đợ
 ### Cảnh render (`render/scene.py`)
 
 - Vật liệu lấy theo tên kiểu bề mặt trong IFC, tra bảng `library/materials.json`. Vật liệu có `van` dùng bộ ảnh PBR trong `.tools/textures/<van>/` (Color, Roughness, Displacement), không cần UV: chiếu hộp theo toạ độ thế giới (`co_van_m` = kích thước thật của một ô ảnh); mái (`anh_xa: "mai"`) trải ảnh dọc theo dốc mái. `nhuom` nhân màu `mau` vào ảnh, `loi` là độ nổi khối.
-- Nền cỏ rộng 3 km (che hết phần trời dưới đường chân trời) ở cao độ sân `cot_san_m` (đọc từ pset `BimAgent_KhuDat` của `IfcSite`), sân lát trước nhà rộng bằng công trình.
+- Nền cỏ rộng 3 km (che hết phần trời dưới đường chân trời) ở cao độ sân `cot_san_m` (đọc từ pset `BimAgent_KhuDat` của `IfcSite`), sân lát trước nhà rộng bằng công trình (không tính tường hầm). Chỗ có IfcRamp thì cỏ và sân lát được khoét lỗ.
 - Máy ảnh: hướng nhìn cố định, khoảng cách tìm nhị phân sao cho mọi đỉnh của công trình nằm gọn trong khung; căn giữa bằng dịch ống kính (shift), nên ảnh tầm mắt giữ các cạnh đứng thẳng.
 - Nắng chiếu từ phía trước bên phải (`sun_azimuth` 300°, cao 38°): mặt tiền sáng, mặt bên trái trong bóng, có bóng đổ rõ.
 - Tham số góc nhìn, nắng, độ phơi sáng có thể đổi qua `extra` của `runner.render()` (`azimuth`, `elevation`, `eye_azimuth`, `sun_azimuth`, `sun_elevation`, `exposure`, `fill`).
