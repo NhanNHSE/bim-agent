@@ -79,3 +79,15 @@ def test_geometry_is_y_up_in_metres_with_coloured_materials(villa):
 def test_rerun_gives_the_same_file(villa, tmp_path):
     again = tao_glb(villa.parent / "v001.ifc", tmp_path / "lai.glb")
     assert again.read_bytes() == villa.read_bytes()
+
+
+def test_exposed_frame_shows_like_in_the_render(tmp_path):
+    """Khung tự sinh lộ ra (lo_ra = 1: hàng cột hiên, cột gỗ chùa) phải hiện trên trình xem 3D như trên ảnh render;
+    khung khuất trong tường vẫn bỏ."""
+    ifc = write(assemble(load(ROOT / "designs" / "chua-mau.json")), tmp_path / "v001.ifc")
+    gltf, _ = read_glb(tao_glb(ifc, tmp_path / "mo-hinh.glb"))
+    cols = [n["extras"] for n in gltf["nodes"] if n["extras"]["loai"] == "Cột"]
+    assert len(cols) >= 8 and all(["Chân cột", "kê chân tảng đá"] in c["thong_so"] for c in cols)
+    roof = next(n["extras"] for n in gltf["nodes"] if n["name"] == "MAI-GAC")
+    assert ["Số đầu đao", "8"] in roof["thong_so"] and ["Cổ diêm cao", "1,4 m"] in roof["thong_so"]
+    assert not [n for n in gltf["nodes"] if n["extras"]["loai"] == "Móng"]

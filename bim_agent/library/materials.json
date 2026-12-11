@@ -24,5 +24,11 @@
   "nhom_bac":     {"ten": "Nhôm định hình màu bạc",                "mau": "#A8ACB0", "nham": 0.3},
   "co_mai":       {"ten": "Thảm cỏ trên mái",                      "mau": "#5E7D3A", "nham": 0.95, "van": "co", "co_van_m": 1.5},
   "cay_bui":      {"ten": "Cây bụi trồng trong bồn",               "mau": "#3F5F2A", "nham": 0.95, "van": "co", "co_van_m": 0.6, "nhuom": 1.0},
-  "inox":         {"ten": "Thép không gỉ",                      "mau": "#B9BDC1", "nham": 0.25}
+  "inox":         {"ten": "Thép không gỉ",                      "mau": "#B9BDC1", "nham": 0.25},
+  "ngoi_mui_hai":  {"ten": "Ngói mũi hài đất nung", "mau": "#A8602A", "nham": 0.92, "van": "ngoi", "co_van_m": 1.5, "nhuom": 0.9, "anh_xa": "mai", "loi": 0.9},
+  "go_lim":     {"ten": "Gỗ lim", "mau": "#3B2214", "nham": 0.5, "van": "go", "co_van_m": 1.0, "nhuom": 0.6, "loi": 0.05},
+  "da_xanh":    {"ten": "Đá xanh", "mau": "#7B7E78", "nham": 0.55, "van": "da", "co_van_m": 0.8, "nhuom": 0.7, "loi": 0.05},
+  "vua_voi":    {"ten": "Tường trát vữa vôi", "mau": "#D9C9A3", "nham": 0.9, "van": "tuong_vua", "co_van_m": 2.5, "nhuom": 1.0, "loi": 0.2},
+  "gach_bat":   {"ten": "Gạch bát đỏ lát sân", "mau": "#A65A3C", "nham": 0.75, "van": "gach_lat", "co_van_m": 1.8, "nhuom": 0.85, "loi": 0.2},
+  "bo_mai_nau":  {"ten": "Bờ nóc, bờ dải vữa ngói", "mau": "#4F2519", "nham": 0.85}
 }

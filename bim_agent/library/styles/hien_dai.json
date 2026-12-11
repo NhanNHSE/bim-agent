@@ -34,7 +34,11 @@
     "lam": "nhom_bac",
     "co_mai": "co_mai",
     "bon_cay": "da_granite",
-    "cay": "cay_bui"
+    "cay": "cay_bui",
+    "khung_go": "go_nau",
+    "chan_tang": "da_granite",
+    "bo_mai": "bo_mai_nau",
+    "co_diem": "go_nau"
   },
   "phao_chi": {
     "tang": [[0, -0.1], [0.05, -0.1], [0.05, 0.1], [0, 0.1]],

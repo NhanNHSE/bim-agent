@@ -27,7 +27,8 @@
 bim_agent/
   design/      bản thiết kế: khuôn mẫu (schema.py), đọc file, kiểm tra tính nhất quán (check.py),
                tầng điển hình (typical.py: nở bản thiết kế, gộp phát hiện lặp về mục gốc)
-  geometry/    hình học thuần Python: ghép hình chữ nhật, suy ra tường, mái chóp, quét profile, tiện tròn
+  geometry/    hình học thuần Python: ghép hình chữ nhật, suy ra tường, mái chóp, mái cong (roof.py), quét profile,
+               tiện tròn
   library/     thư viện cấu kiện (cửa vòm, cột tròn, cột vuông, lan can con tiện, song thép, tường lửng, phào chỉ,
                cầu thang…), gói phong cách (styles/*.json), bảng vật liệu (materials.json)
   structure/   khung BTCT sơ bộ tự sinh từ khối nhà: cột, dầm, giằng, móng (frame.py)
@@ -205,6 +206,15 @@ phiên: out/phien/<ngày-giờ>/  mo-ta.txt, vNNN.json, ifc/, xem/, nhat-ky.json
 - Lam che nắng, vườn mái (quyết định 48, 49): `Assembly.fins()` (IfcShadingDevice USERDEFINED/LOUVER, `Element.object_type`),
   `Assembly.roof_garden()` (`<mái>-CO` thảm cỏ, `<mái>-BON` bồn cây), lan can kính mép mái `<mái>-LC` trong `flat_roof()`.
   Khối lượng: `VACH_KINH`, `LAM_NHOM`, `VUON_MAI`, `BON_CAY`.
+- Chùa (quyết định 53–58): `geometry/roof.py` dựng mái cong (`curved_roof`: trường độ cao võng, góc vểnh và vươn, lưới
+  theo từng mặt mái; `inner=` cho mái vành của chồng diêm), `co_diem()` (ván cổ diêm theo bụng tầng mái trên, cột trốn),
+  `ornaments()` (bờ nóc, bờ dải, đầu kìm, đầu đao: ống quét `tube()` theo đường 3D, `curl()`). `Assembly.curved_roof()` xếp
+  một hoặc hai tầng mái, `free_corners()` bỏ vểnh ở góc nằm dưới mái khác. Khung gỗ: `Style.frame == "go"` →
+  `structure/frame.py` cột Ø `cot_go_m`, xà rộng 0,22 m, nhịp theo `khoi.nhip_x_m/nhip_y_m` (`_spans`); `Assembly.structure()`
+  dựng `library.components.wood_column()` (chân tảng + thân thon) trên mặt nền, xà có thuộc tính `go = 1`. Cửa
+  `panel_door()` (mẫu `buc_ban`). Khối lượng: `GO_COT`, `GO_XA`, `CHAN_TANG`, `LOP_NGOI_MUI_HAI`, `BO_MAI`, `DAU_DAO`,
+  `CO_DIEM`; cột, xà gỗ không vào bê tông, cốp pha, thép. Sân lát: vai trò `san_truoc` → thuộc tính `san_truoc` của
+  IfcSite → `render/scene.py ground()`. Trình xem web (`web/mo_hinh_3d.py`) hiện khung có `lo_ra = 1` như ảnh render.
 
 ### Bộ chấm (đợt 3)
 

@@ -258,8 +258,10 @@ def ground(lo: Vector, hi: Vector, site: dict | None, objs) -> None:
         front = wlo.y
         if front > 0.5:
             pave = {"mau": "#CDBFA6", "nham": 0.6, "van": "gach_lat", "co_van_m": 1.2, "nhuom": 0.6, "loi": 0.2}
+            key = site.get("san_truoc")  # gói phong cách có vật liệu sân riêng (vd gạch bát sân chùa)
+            mat = material(key) if key in MATS else build_material("san_lat", pave)
             x0, x1 = max(0.0, wlo.x - 1.0), min(float(site["rong_m"]), whi.x + 1.0)
-            plane("san_truoc", (x0, 0.0, x1, front), z - 0.005, build_material("san_lat", pave), holes)
+            plane("san_truoc", (x0, 0.0, x1, front), z - 0.005, mat, holes)
 
 
 def plane(name: str, rect, z: float, mat, holes=()) -> None:

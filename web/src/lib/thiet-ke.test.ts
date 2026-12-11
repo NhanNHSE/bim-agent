@@ -105,6 +105,27 @@ describe("cây bản thiết kế", () => {
     expect(nhan(cay.find((n) => n.khoa === "T2")!.con!)).toEqual(["Phòng ngủ 2|48 m²", "Ban công|4 × 1,2 m"]);
     expect(cay.find((n) => n.khoa === "_don_gia")!.lienKet).toBe("khoi-luong");
   });
+  it("chùa: khối chia gian, mái cong chồng diêm, cột gỗ, khung gỗ theo gói phong cách", () => {
+    const bt: BanThietKe = {
+      ...BT,
+      phong_cach: { goi: "truyen_thong_bac_bo" },
+      khoi: [{ ...BT.khoi[0], nhip_x_m: [2.4, 3.2, 2.4], nhip_y_m: [6] }],
+      mai: [{ id: "M1", kieu: "cong", hcn: BT.khoi[0].hcn, tren_tang: "T2", doc_deg: 36, chong_diem: true }],
+      cot: [{ id: "C1", x: 3.2, y: 1, tang: "T1", mau: "go", duong_kinh_m: 0.36 }],
+    };
+    const kh: KhuonMau = {
+      ...KH,
+      phong_cach: { ...KH.phong_cach, goi: [["truyen_thong_bac_bo", "Truyền thống Bắc Bộ"]], khung: { truyen_thong_bac_bo: "go" } },
+      ten_kieu_mai: { ...KH.ten_kieu_mai, cong: "Mái cong đầu đao" },
+    };
+    const c = nhan(cayThietKe(bt, kh));
+    expect(c).toContain("Khối A|8 × 6 m · 3 gian · tầng 1–2");
+    expect(c).toContain("Mái cong đầu đao M1|dốc 36° · chồng diêm · trên tầng 2");
+    expect(c).toContain("Kết cấu sơ bộ|khung gỗ, cột tròn kê chân tảng");
+    expect(c).toContain("Phong cách|truyền thống Bắc Bộ");
+    const t1 = cayThietKe(bt, kh).find((n) => n.khoa === "T1")!;
+    expect(nhan(t1.con!)).toContain("Cột C1|Ø 0,36 m · gỗ");
+  });
   it("nhiều khối thì gom vào một nhóm", () => {
     const bt = { ...BT, khoi: [...BT.khoi, { ...BT.khoi[0], id: "B" }] };
     const g = cayThietKe(bt, KH).find((n) => n.khoa === "_khoi")!;

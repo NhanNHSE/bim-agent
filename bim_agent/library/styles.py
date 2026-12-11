@@ -35,6 +35,8 @@ class Style:
     railing_h: float
     roles: dict[str, str]  # vai trò → khoá vật liệu
     profiles: dict[str, list[tuple[float, float]]]
+    frame: str = "btct"  # khung tự sinh: "btct" (bê tông cốt thép) hoặc "go" (cột gỗ tròn kê chân tảng, xà gỗ)
+    wood_d: float = 0.32  # đường kính cột gỗ của khung gỗ
 
     def mat(self, role: str) -> str:
         return self.roles[role]
@@ -69,6 +71,8 @@ def load_style(key: str, overrides: dict[str, str] | None = None) -> Style:
         railing_h=d["lan_can_cao_m"],
         roles=roles,
         profiles={k: [tuple(p) for p in v] for k, v in d["phao_chi"].items()},
+        frame=d.get("khung", "btct"),
+        wood_d=d.get("cot_go_m", 0.32),
     )
 
 

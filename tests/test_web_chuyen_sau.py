@@ -36,7 +36,8 @@ def test_field_table_covers_every_schema_field_with_limits_from_the_schema():
     assert cua["cach_m"]["trong"] == "giữa cạnh"  # để trống = về mặc định
     assert dict(cua["canh"]["lua_chon"])["truoc"] == "Phía trước (giáp đường)"
     assert {m for m, _ in cua["mau"]["lua_chon_theo"]["cua_so"]} == {"vom", "vom_thap", "chu_nhat", "mat_kinh"}
-    assert {m for m, _ in cua["mau"]["lua_chon_theo"]["cua_di"]} == {"vom_go", "go", "kinh", "vom_kinh", "thang_may"}
+    assert {m for m, _ in cua["mau"]["lua_chon_theo"]["cua_di"]} == {"vom_go", "go", "kinh", "vom_kinh", "thang_may",
+                                                                     "buc_ban"}
     phong = {f["khoa"]: f for f in k["muc"]["phong"]["truong"]}
     assert dict(phong["loai"]["lua_chon"])["ngu"] == "Phòng ngủ" and phong["hcn.rong"]["lon_hon"] == 0
     assert phong["mo_thong"]["kieu"] == "nhieu" and phong["mo_thong"]["tham_chieu"] == "phong_cung_tang"
@@ -297,3 +298,17 @@ def test_apartment_vocabulary_has_plain_labels():
     assert loai["can_ho"] == "Căn hộ" and loai["thang_may"] == "Thang máy" and loai["de_xe"] == "Để xe"
     assert all(r in cs.VAI_TRO for r in k["phong_cach"]["vai_tro"]["hien_dai"])
     assert ["hien_dai", "Hiện đại"] in k["phong_cach"]["goi"]
+
+
+def test_pagoda_vocabulary_has_plain_labels():
+    """Đợt 5 bước 4: mái cong, chồng diêm, chia gian, cửa bức bàn, vai trò vật liệu gỗ, khung theo gói."""
+    k = cs.khuon_mau()
+    roof = {f["khoa"]: f for f in k["muc"]["mai"]["truong"]}
+    assert roof["chong_diem"]["kieu"] == "bat" and roof["lui_m"]["don_vi"] == "m"
+    assert roof["co_diem_m"]["toi_thieu"] == 0.5 and roof["co_diem_m"]["toi_da"] == 2.5
+    assert k["ten_kieu_mai"]["cong"] == "Mái cong đầu đao"
+    assert {"nhip_x_m", "nhip_y_m"} <= set(cs.AN["khoi"]) and cs.NHAN_AN["nhip_x_m"] == "Các gian theo chiều rộng"
+    assert cs.MAU_CUA["buc_ban"].startswith("Cửa bức bàn")
+    pc = k["phong_cach"]
+    assert pc["khung"]["truyen_thong_bac_bo"] == "go" and pc["khung"]["hien_dai"] == "btct"
+    assert all(r in cs.VAI_TRO for r in pc["vai_tro"]["truyen_thong_bac_bo"])

@@ -99,6 +99,17 @@ class Khoi(_Model):
                     "theo mọi đường lưới; khối chia đều sao cho nhịp không quá giá trị này. Bỏ trống: cột chỉ ở cạnh "
                     "khối, nhịp tối đa 4,5 m (nhà ở)",
     )
+    nhip_x_m: list[Annotated[float, Field(ge=1.0, le=12.0)]] | None = Field(
+        default=None, min_length=1,
+        description="các nhịp cột theo trục x, từ cạnh trái sang (vd chùa 5 gian [3.3, 3.6, 3.9, 3.6, 3.3]); tổng bằng "
+                    "bề rộng khối. Khung đặt cột ở mọi giao điểm với nhip_y_m, dầm theo mọi đường. Không dùng cùng "
+                    "luoi_cot_m",
+    )
+    nhip_y_m: list[Annotated[float, Field(ge=1.0, le=12.0)]] | None = Field(
+        default=None, min_length=1,
+        description="các nhịp cột theo trục y, từ cạnh trước vào (vd hiên 2 m rồi lòng nhà [2.0, 3.2, 3.2, 2.0]); tổng "
+                    "bằng chiều sâu khối",
+    )
 
 
 class Phong(_Model):
@@ -155,7 +166,8 @@ class Cot(_Model):
     """Cột đứng trên sàn tầng `tang`, cao tới mặt dưới sàn tầng trên."""
 
     id: Id
-    mau: Literal["tron_tan_co_dien", "vuong"] = "tron_tan_co_dien"
+    mau: Literal["tron_tan_co_dien", "vuong", "go"] = Field(
+        default="tron_tan_co_dien", description="go: cột gỗ tròn kê chân tảng đá (chùa, đình)")
     x: float
     y: float
     tang: Id
@@ -179,7 +191,12 @@ class BanCong(_Model):
 
 
 class Mai(_Model):
-    """Mái đặt lên đỉnh tầng `tren_tang`. `hcn` là mép ngoài tường đỡ mái (mái chóp: chưa tính vươn).
+    """Mái đặt lên đỉnh tầng `tren_tang`. `hcn` là mép ngoài tường đỡ mái (mái chóp, mái cong: chưa tính vươn).
+
+    Mái cong (`kieu = "cong"`, chùa, đình): bốn mái võng nhẹ, bốn góc cong vút có đầu đao, bờ nóc và bờ dải nổi.
+    Góc mái nằm dưới một mái khác (chỗ hai toà nối nhau) thì không cong, không có đầu đao. `chong_diem`: mái hai
+    tầng — tầng mái dưới bao quanh, cổ diêm gỗ cao `co_diem_m` trên hình chữ nhật lùi vào `lui_m` từ mép tường,
+    tầng mái trên phủ hình chữ nhật đó.
 
     Mái bằng (`kieu = "bang"`): lớp chống thấm trên sàn mái và tường chắn mái (hay lan can kính) chạy theo mép ngoài;
     không chạy dọc chỗ tựa vào khối cao hơn (vd tum thang) hay giữa hai mái bằng liền nhau. `vuon`: thảm cỏ giữa mái,
@@ -187,15 +204,20 @@ class Mai(_Model):
     """
 
     id: Id
-    kieu: Literal["chop", "bang"] = "chop"
+    kieu: Literal["chop", "bang", "cong"] = "chop"
     hcn: HCN
     tren_tang: Id
     doc_deg: float = Field(default=30.0, ge=15.0, le=50.0, description="độ dốc mái chóp")
-    vuon_m: float = Field(default=0.8, ge=0.0, le=1.5, description="độ vươn mái chóp")
+    vuon_m: float = Field(default=0.8, ge=0.0, le=2.0, description="độ vươn mái chóp, mái cong")
     tuong_chan_m: float = Field(default=1.1, ge=0.0, le=1.5, description="mái bằng: cao tường chắn mái; 0 là không có")
     vuon: bool = Field(default=False, description="mái bằng: sân vườn trên mái (thảm cỏ, bồn cây, lối đi quanh mép)")
     lan_can: Literal["tuong", "kinh"] = Field(
         default="tuong", description="mái bằng: mép mái là tường chắn mái (tuong) hay lan can kính (kinh, cao ≥ 1,1 m)")
+    chong_diem: bool = Field(default=False, description="mái cong: mái hai tầng (chồng diêm)")
+    lui_m: float = Field(default=2.0, ge=1.0, le=5.0,
+                         description="mái chồng diêm: cổ diêm lùi vào từ mép tường bao nhiêu mét, mọi phía")
+    co_diem_m: float = Field(default=1.0, ge=0.5, le=2.5, description=(
+        "mái chồng diêm: chiều cao cổ diêm lộ ra, từ đỉnh tầng mái dưới tới mép tầng mái trên"))
 
 
 class Bac(_Model):

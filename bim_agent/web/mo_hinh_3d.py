@@ -4,7 +4,8 @@ Mỗi cấu kiện nhìn thấy được là một node: tên node = mã cấu k
 ghi tên, loại, tầng, vật liệu và thông số đã viết sẵn kiểu Việt để giao diện hiện khi người dùng bấm vào. Danh sách tầng
 (theo cao độ) nằm ở `scenes[0].extras.tang` để lọc theo tầng.
 
-Bỏ: lỗ mở, khối phòng (IfcSpace) và khung kết cấu tự sinh (nằm khuất trong tường, móng dưới đất). Toạ độ đổi từ IFC
+Bỏ: lỗ mở, khối phòng (IfcSpace) và khung kết cấu tự sinh (nằm khuất trong tường, móng dưới đất), trừ cột, dầm
+có `lo_ra = 1` (lộ ra ở hiên, hành lang hở, khung gỗ chùa) — giống luật của ảnh render. Toạ độ đổi từ IFC
 (Z lên) sang glTF (Y lên): (x, y, z) → (x, z, −y), nên mặt trước nhà (phía đường, y nhỏ) quay về phía +Z. Không ghi pháp
 tuyến: trình xem tô phẳng từng mặt (hợp với nhà cửa) và file nhỏ hơn. Chạy lại cho cùng một file.
 """
@@ -47,15 +48,18 @@ def thong_so(props: dict[str, Any]) -> list[list[str]]:
     labels = [("be_cua_m", "Bệ cửa", " m"), ("rong_m", "Rộng", " m"), ("cao_m", "Cao", " m"), ("day_m", "Dày", " m"),
               ("dai_m", "Dài", " m"), ("duong_kinh_m", "Đường kính", " m"), ("doc_deg", "Độ dốc", "°"),
               ("vuon_m", "Vươn ra", " m"), ("sau_m", "Nhô ra", " m"), ("buoc_m", "Khoảng cách", " m"),
-              ("dien_tich_m2", "Diện tích", " m²")]
+              ("dien_tich_m2", "Diện tích", " m²"), ("lui_m", "Cổ diêm lùi vào", " m"),
+              ("co_diem_m", "Cổ diêm cao", " m"), ("dai_bo_m", "Dài bờ nóc, bờ dải", " m")]
     for key, label, unit in labels:
         if isinstance(p.get(key), int | float):
             rows.append([label, f"{_so(float(p[key]))}{unit}"])
-    for key, label in (("so_lam", "Số lam"), ("so_bon", "Số bồn cây")):
+    for key, label in (("so_lam", "Số lam"), ("so_bon", "Số bồn cây"), ("so_dau_dao", "Số đầu đao")):
         if isinstance(p.get(key), int):
             rows.append([label, str(p[key])])
     if isinstance(p.get("khe_ho_m"), int | float):
         rows.append(["Khe hở con tiện", f"{round(float(p['khe_ho_m']) * 1000)} mm"])
+    if p.get("chan_tang"):
+        rows.append(["Chân cột", "kê chân tảng đá"])
     if isinstance(p.get("mau"), str) and p["mau"]:
         rows.append(["Mẫu", p["mau"].replace("_", " ")])
     return rows
@@ -99,7 +103,8 @@ def _doc(ifc: Path) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     for p in f.by_type("IfcProduct"):
         if p.is_a() in BO_QUA or not p.Representation or not p.is_a("IfcElement"):
             continue
-        if PSET_STRUCTURE in ue.get_psets(p):
+        frame = ue.get_psets(p).get(PSET_STRUCTURE)
+        if frame is not None and not frame.get("lo_ra"):
             continue
         products.append(p)
     out: list[dict[str, Any]] = []
@@ -117,7 +122,8 @@ def _doc(ifc: Path) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
             faces = np.asarray(g.faces, dtype=np.uint32).reshape(-1, 3)
             if len(faces):
                 st = ue.get_container(el)
-                props = ue.get_psets(el).get(PSET, {})
+                psets = ue.get_psets(el)
+                props = psets.get(PSET) or psets.get(PSET_STRUCTURE) or {}
                 out.append({
                     "id": el.Tag or el.GlobalId, "ten": el.Name or "", "loai": LOAI.get(el.is_a(), el.is_a()[3:]),
                     "tang": st.Name if st is not None and st.is_a("IfcBuildingStorey") else "",

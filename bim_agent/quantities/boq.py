@@ -8,6 +8,7 @@ trong he_so.json. Mã hạng mục khớp với bảng đơn giá (bước chi p
 from __future__ import annotations
 
 import json
+import math
 from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
@@ -58,9 +59,15 @@ def bill(asm: Assembly, measured: dict[str, Measured], coef: dict | None = None)
     ham = {t.id for t in bt.tang if t.ham}
     g = bt.ground_index
     footings = of("IfcFooting")
+    def timber(m: Measured) -> bool:  # khung gỗ (gói truyền thống): không tính bê tông, cốp pha, thép
+        p = els[m.tag].props if m.tag in els else {}
+        return bool(p.get("go") or p.get("chan_tang"))
+
     ties = of("IfcBeam", lambda m: structural(m) and els[m.tag].props.get("loai") == "giang")
-    beams = of("IfcBeam", lambda m: structural(m) and els[m.tag].props.get("loai") != "giang")
-    columns = of("IfcColumn", structural)
+    beams = of("IfcBeam", lambda m: structural(m) and els[m.tag].props.get("loai") != "giang" and not timber(m))
+    columns = of("IfcColumn", lambda m: structural(m) and not timber(m))
+    wood_beams = of("IfcBeam", lambda m: structural(m) and timber(m))
+    wood_columns = [e for e in model.by_class("IfcColumn") if e.props.get("chan_tang")]
     base_ham = of("IfcSlab", lambda m: m.predefined == "BASESLAB" and els[m.tag].storey in ham)
     on_ground = of("IfcSlab", lambda m: m.tag not in {b.tag for b in base_ham}
                    and (m.predefined == "BASESLAB" or m.zmin <= cot_san + 0.01))
@@ -125,6 +132,11 @@ def bill(asm: Assembly, measured: dict[str, Measured], coef: dict | None = None)
              + _vol(beams) * ratio["dam"] + _vol(slabs) * ratio["san"] + _vol(stairs) * ratio["thang"]) / 1000
     add("THEP", 1, "Cốt thép (ước theo hàm lượng)", "tấn", steel,
         "thể tích bê tông × hàm lượng kg/m³: " + ", ".join(f"{k} {v}" for k, v in ratio.items()))
+    add("GO_COT", 1, "Cột gỗ lim tròn, bào, đẽo thon ngọn, lắp dựng", "m3",
+        sum(math.pi / 4 * float(e.props["duong_kinh_m"]) ** 2 * float(e.props["cao_m"]) for e in wood_columns),
+        f"{len(wood_columns)} cột, π/4 × đường kính chân cột² × cao cột (gỗ tròn mua theo đường kính lớn)")
+    add("GO_XA", 1, "Xà, câu đầu gỗ lim, gia công mộng, lắp dựng", "m3", _vol(wood_beams), "đo thể tích trên IFC")
+    add("CHAN_TANG", 1, "Chân tảng đá xanh kê chân cột", "cái", len(wood_columns), "mỗi cột gỗ một chân tảng")
     overlap = overlap_all
     t_ext, t_int = asm.st.t_ext, asm.st.t_int
     add("XAY_NGOAI", 1, f"Xây tường gạch dày {round(t_ext * 1000)} mm", "m3",
@@ -169,12 +181,22 @@ def bill(asm: Assembly, measured: dict[str, Measured], coef: dict | None = None)
 
     # ───── mái
     tile_style = asm.m("mai")
-    roof_area = sum(m.up_by_style.get(tile_style, 0.0) for m in roofs)
+    curved_roofs = [m for m in roofs if els[m.tag].props.get("kieu") == "cong"]
+    roof_area = sum(m.up_by_style.get(tile_style, 0.0) for m in roofs if m not in curved_roofs)
     if tile_style.startswith("ton_"):
         add("LOP_TON", 3, "Lợp tôn giả ngói trên xà gồ thép", "m2", roof_area, "mặt tôn thật theo độ dốc, đo trên IFC")
     else:
         add("LOP_NGOI", 3, "Lợp ngói trên hệ xà gồ, li tô thép", "m2", roof_area,
             "mặt ngói thật theo độ dốc, đo trên IFC")
+    curved = [els[m.tag] for m in curved_roofs]
+    add("LOP_NGOI_MUI_HAI", 3, "Lợp ngói mũi hài hai lớp trên hệ hoành, rui, mè gỗ (mái cong)", "m2",
+        sum(m.up_by_style.get(tile_style, 0.0) for m in curved_roofs), "mặt ngói thật theo độ cong, đo trên IFC")
+    add("BO_MAI", 3, "Bờ nóc, bờ dải xây gạch đắp vữa, kể cả đầu kìm hai đầu nóc", "m",
+        sum(float(e.props["dai_bo_m"]) for e in curved), "dài theo đường bờ nóc và bờ dải trên mô hình")
+    add("DAU_DAO", 3, "Đầu đao đắp vữa ở góc mái cong", "cái",
+        sum(int(e.props["so_dau_dao"]) for e in curved), "đếm các góc mái cong vút")
+    add("CO_DIEM", 3, "Cổ diêm gỗ giữa hai tầng mái chồng diêm (ván, song, cột trốn)", "m2",
+        sum(float(e.props.get("dien_tich_co_diem_m2", 0)) for e in curved), "chu vi cổ diêm × chiều cao lộ ra")
 
     flat = asm.m("mai_bang")
     add("MAI_BANG", 3, "Chống thấm, láng vữa tạo dốc mái bằng", "m2",
@@ -221,7 +243,8 @@ def bill(asm: Assembly, measured: dict[str, Measured], coef: dict | None = None)
     add("PHAO_CHI", 4, "Phào chỉ (chân tường, tầng, đỉnh tường, quanh cửa, mép ban công)", "m",
         sum(float(e.props.get("dai_m", 0)) for e in model.elements if e.predefined == "MOLDING"),
         "chiều dài theo đường chạy phào")
-    add("COT_TRON", 4, "Cột tròn tân cổ điển (thân, đầu, chân cột)", "cái", sum(c.mau != "vuong" for c in bt.cot),
+    add("COT_TRON", 4, "Cột tròn tân cổ điển (thân, đầu, chân cột)", "cái",
+        sum(c.mau == "tron_tan_co_dien" for c in bt.cot),
         "đếm theo bản thiết kế")
     add("COT_VUONG", 4, "Cột vuông trang trí (đế, thân, mũ cột)", "cái", sum(c.mau == "vuong" for c in bt.cot),
         "đếm theo bản thiết kế")

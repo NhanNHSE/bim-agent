@@ -95,6 +95,7 @@ class Model:
     description: str
     storeys: list[Storey]
     site: tuple[float, float, float] = (0.0, 0.0, 0.0)  # rộng, dài, cốt sân
+    paving: str | None = None  # vật liệu sân lát trước nhà khi gói phong cách có (vd gạch bát sân chùa)
     elements: list[Element] = field(default_factory=list)
     spaces: list[Space] = field(default_factory=list)
     materials: dict[str, MaterialDef] = field(default_factory=dict)

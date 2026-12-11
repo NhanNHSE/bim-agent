@@ -89,7 +89,8 @@ class _Writer:
                           CompositionType="ELEMENT")
         self.rel_agg("project", project, [site])
         self.pset("site", site, "BimAgent_KhuDat",
-                  {"rong_m": float(m.site[0]), "dai_m": float(m.site[1]), "cot_san_m": float(m.site[2])})
+                  {"rong_m": float(m.site[0]), "dai_m": float(m.site[1]), "cot_san_m": float(m.site[2]),
+                   **({"san_truoc": m.paving} if m.paving else {})})
         self.rel_agg("site", site, [building])
         storeys = {}
         self.storey_pl = {}

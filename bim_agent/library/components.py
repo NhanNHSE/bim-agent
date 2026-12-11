@@ -30,6 +30,7 @@ DOOR_TEMPLATES: dict[str, tuple[str, float | None]] = {
     "kinh": ("kinh", 0.0),  # cửa kính khung, ra ban công
     "vom_kinh": ("kinh", None),
     "thang_may": ("thep", 0.0),  # cửa thang máy: hai cánh lùa thép không gỉ
+    "buc_ban": ("go", 0.0),  # cửa bức bàn: nhiều cánh gỗ hẹp ghép kín cả gian (chùa, đình)
 }
 
 
@@ -187,6 +188,41 @@ def wood_door(width: float, height: float, rise: float, wall_t: float, exterior:
     return parts
 
 
+BUC_BAN_LEAF = 0.8  # bề rộng một cánh cửa bức bàn
+
+
+def panel_door(width: float, height: float, wall_t: float, exterior: bool) -> Parts:
+    """Cửa bức bàn: khung gỗ, các cánh hẹp ghép kín cả lỗ cửa; mỗi cánh có khung, phần trên là song gỗ đứng trên nền
+    ván lùi vào, phần dưới là ván pano nổi."""
+    f = 0.08
+    y0, y1 = (0.05, 0.17) if exterior else (-0.01, wall_t + 0.01)
+    half = width / 2
+    path = [(half, 0.0), (half, height), (-half, height), (-half, 0.0)]
+    parts: Parts = [(sweep(_frame_profile(f, y0, y1), path, False, WALL_PLANE), "canh_cua")]
+    ym, lt = (y0 + y1) / 2, 0.05
+    n = max(2, round((width - 2 * f) / BUC_BAN_LEAF))
+    lw = (width - 2 * f) / n
+    top = height - f
+    for k in range(n):
+        x0, x1 = -half + f + k * lw, -half + f + (k + 1) * lw
+        st = 0.05  # khung cánh
+        parts.append((box(x0, ym - 0.012, 0.01, x1, ym + 0.012, top).rounded(), "canh_cua"))  # ván nền
+        for xa, xb in ((x0, x0 + st), (x1 - st, x1)):
+            parts.append((box(xa, ym - lt / 2, 0.01, xb, ym + lt / 2, top).rounded(), "canh_cua"))
+        split = top * 0.42
+        for za, zb in ((0.01, 0.12), (split - 0.03, split + 0.03), (top - 0.08, top)):
+            parts.append((box(x0, ym - lt / 2, za, x1, ym + lt / 2, zb).rounded(), "canh_cua"))
+        # song đứng phần trên (mặt ngoài), ván pano nổi phần dưới
+        bars = max(3, int((lw - 2 * st) / 0.07))
+        for j in range(bars):
+            xc = x0 + st + (j + 0.5) * (lw - 2 * st) / bars
+            parts.append((box(xc - 0.012, ym - lt / 2 - 0.005, split + 0.03, xc + 0.012, ym - 0.012,
+                              top - 0.08).rounded(), "canh_cua"))
+        parts.append((box(x0 + st + 0.04, ym - lt / 2 - 0.012, 0.2, x1 - st - 0.04, ym - lt / 2, split - 0.1).rounded(),
+                      "canh_cua"))
+    return parts
+
+
 def surround(width: float, height: float, rise: float, profile: Sequence[P2], sill: bool) -> Parts:
     """Chỉ cửa: phào chạy quanh lỗ cửa ở mặt ngoài tường, bậu cửa sổ và đá khoá đỉnh vòm."""
     half = width / 2
@@ -221,6 +257,26 @@ def classical_column(diameter: float, height: float, segments: int = 24) -> Part
         (box(-s, -s, 0.0, s, s, base), "cot"),
         (revolve(prof, segments).rounded(), "cot"),
         (box(-s, -s, h - top, s, s, h), "cot"),
+    ]
+
+
+CHAN_TANG = 1.7  # cạnh chân tảng / đường kính cột
+CHAN_TANG_H = 0.16
+
+
+def wood_column(diameter: float, height: float, segments: int = 20) -> Parts:
+    """Cột gỗ tròn kê chân tảng đá: chân tảng vuông có mặt tròn nổi, thân cột phình nhẹ ở 1/3 dưới, thu nhỏ lên
+    đỉnh."""
+    d, h = diameter, height
+    s = CHAN_TANG * d / 2
+    z0 = CHAN_TANG_H + 0.05
+    prof = [(0.0, CHAN_TANG_H), (0.62 * d, CHAN_TANG_H), (0.6 * d, z0 - 0.02), (0.52 * d, z0), (0.0, z0)]
+    shaft = [(0.0, z0), (0.47 * d, z0), (0.5 * d, z0 + 0.3 * (h - z0)), (0.46 * d, z0 + 0.75 * (h - z0)),
+             (0.42 * d, h), (0.0, h)]
+    return [
+        (box(-s, -s, 0.0, s, s, CHAN_TANG_H), "chan_tang"),
+        (revolve(prof, segments).rounded(), "chan_tang"),
+        (revolve(shaft, segments).rounded(), "khung_go"),
     ]
 
 

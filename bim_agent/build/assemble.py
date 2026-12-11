@@ -13,7 +13,8 @@ from bim_agent.build.model import Element, Extrusion, Finding, MeshItem, Model, 
 from bim_agent.design.check import face_segment, footprint_rects, ramp_geometry, ramp_low_edge, rect
 from bim_agent.design.findings import MucDo
 from bim_agent.design.schema import BanCong, BanThietKe, Cua, Mai, Phong
-from bim_agent.geometry.mesh import P2, Frame, box, clip, hip_roof, sweep
+from bim_agent.geometry import roof as curved
+from bim_agent.geometry.mesh import P2, Frame, Mesh, box, clip, hip_roof, sweep
 from bim_agent.geometry.plan import (
     Grid,
     Loop,
@@ -118,6 +119,7 @@ class Assembly:
             storeys=[Storey(t.id, t.ten, bt.elevation(t.id), t.cao_m) for t in bt.tang],
             assumptions=list(bt.gia_dinh),
             site=(bt.khu_dat.rong_m, bt.khu_dat.dai_m, bt.khu_dat.cot_san_m),
+            paving=self.st.roles.get("san_truoc"),
         )
         self.walls: dict[str, list[WallRef]] = {}
         self.loops: dict[str, list[Loop]] = {}
@@ -126,7 +128,9 @@ class Assembly:
         self.glass_runs: dict[str, list[GlassRun]] = {}  # các đoạn vách kính treo, theo tầng
         self.railing_h = self.st.railing_h if bt.loai_cong_trinh == "nha_o" else max(self.st.railing_h, RAILING_PUBLIC)
         self.rooms = {p.id: p for p in bt.phong}
-        self.frame: StructFrame = derive_frame(bt, self.st.t_ext, self.st.t_slab)
+        self.wood = self.st.frame == "go"  # khung gỗ: cột tròn kê chân tảng, xà gỗ (gói truyền thống)
+        self.frame: StructFrame = derive_frame(bt, self.st.t_ext, self.st.t_slab,
+                                               wood_d=self.st.wood_d if self.wood else None)
 
     # ───────────────────────── tiện ích ─────────────────────────
 
@@ -312,7 +316,9 @@ class Assembly:
         void = Opening(f"{c.id}-LO", origin, u, [Extrusion(
             outline, ref.t + 0.1, "", Frame((0.0, ref.t + 0.05, 0.0), (1.0, 0.0, 0.0), (0.0, 0.0, 1.0)))])
         ref.element.openings.append(void)
-        if kind == "go":
+        if c.mau == "buc_ban":
+            parts = lib.panel_door(c.rong_m, c.cao_m, ref.t, exterior=ref.kind == "ngoai")
+        elif kind == "go":
             parts = lib.wood_door(c.rong_m, c.cao_m, rise, ref.t, exterior=ref.kind == "ngoai")
         elif kind == "thep":
             parts = lib.lift_door(c.rong_m, c.cao_m, ref.t)
@@ -324,6 +330,7 @@ class Assembly:
         cls = "IfcWindow" if c.loai == "cua_so" else "IfcDoor"
         name = {"IfcWindow": "Cửa sổ", "IfcDoor": "Cửa đi"}[cls] + (" vòm" if rise > 0 else "")
         name = {"thep": "Cửa thang máy"}.get(kind, "Vách kính" if storefront else name)
+        name = "Cửa bức bàn" if c.mau == "buc_ban" else name
         main = {"kinh": "khung_cua", "thep": "thang_may"}.get(kind, "canh_cua")
         self.add(Element(
             id=c.id, ifc_class=cls, predefined="WINDOW" if cls == "IfcWindow" else "DOOR", name=name,
@@ -581,6 +588,9 @@ class Assembly:
             if r.kieu == "bang":
                 self.flat_roof(r)
                 continue
+            if r.kieu == "cong":
+                self.curved_roof(r)
+                continue
             v = r.vuon_m
             zp = self.bt.top(r.tren_tang)
             t = self.st.t_roof
@@ -600,6 +610,80 @@ class Assembly:
                        MeshItem(parts["bung"], self.m("bung_mai"))],
                 props={"doc_deg": r.doc_deg, "vuon_m": v},
             ))
+
+    def eave_rect(self, r: Mai) -> Rect:
+        v = 0.0 if r.kieu == "bang" else r.vuon_m
+        return (r.hcn.x - v, r.hcn.y - v, r.hcn.x2 + v, r.hcn.y2 + v)
+
+    def free_corners(self, r: Mai, outer: Rect) -> tuple[bool, bool, bool, bool]:
+        """Góc mép mái nào được cong vút: không nằm dưới mái dốc khác (chỗ hai toà nối nhau) và không ở cạnh tựa vào
+        khối cao hơn."""
+        x0, y0, x1, y1 = outer
+        pts = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+        sides = [("truoc", "trai"), ("truoc", "phai"), ("sau", "phai"), ("sau", "trai")]
+        abut = self.roof_abutments(r)
+        lvl = self.bt.storey_index(r.tren_tang)
+        others = [self.eave_rect(o) for o in self.bt.mai
+                  if o.id != r.id and o.kieu != "bang" and self.bt.storey_index(o.tren_tang) >= lvl]
+        out = []
+        for (px, py), (a, b) in zip(pts, sides, strict=True):
+            covered = any(e[0] + 0.05 < px < e[2] - 0.05 and e[1] + 0.05 < py < e[3] - 0.05 for e in others)
+            out.append(not covered and not abut[a] and not abut[b])
+        return tuple(out)
+
+    def curved_roof(self, r: Mai) -> None:
+        """Mái cong (quyết định 53, 54): một tầng mái, hoặc chồng diêm — mái vành bao quanh, cổ diêm gỗ trên hình chữ
+        nhật lùi vào `lui_m`, tầng mái trên phủ hình chữ nhật đó. Bờ nóc, bờ dải, đầu đao ở các góc cong."""
+        v, t, h = r.vuon_m, self.st.t_roof, r.hcn
+        zp = self.bt.top(r.tren_tang)
+        outer = self.eave_rect(r)
+        lifted = self.free_corners(r, outer)
+        tiers: list[curved.CurvedRoof] = []
+        w_in, d_in = h.rong - 2 * r.lui_m, h.sau - 2 * r.lui_m  # hình chữ nhật cổ diêm (mái chồng diêm)
+        extra: list[MeshItem] = []
+        if not r.chong_diem:
+            run = min(outer[2] - outer[0], outer[3] - outer[1]) / 2
+            tiers.append(curved.curved_roof(outer, curved.eave_for(zp + t, v, run, r.doc_deg), r.doc_deg, t,
+                                            lifted=lifted))
+        else:
+            lui = r.lui_m
+            inner = (h.x + lui, h.y + lui, h.x2 - lui, h.y2 - lui)
+            low = curved.curved_roof(outer, curved.eave_for(zp + t, v, v + lui, r.doc_deg), r.doc_deg, t,
+                                     inner=inner, lifted=lifted)
+            # co_diem_m là khoảng cổ diêm lộ ra: từ đỉnh mái dưới lên tới mép giữa của tầng mái trên
+            v2 = min(v, 0.8 * lui)
+            outer2 = (inner[0] - v2, inner[1] - v2, inner[2] + v2, inner[3] + v2)
+            up = curved.curved_roof(outer2, low.z_top + r.co_diem_m, r.doc_deg, t)
+            tiers += [low, up]
+            band, posts = curved.co_diem(inner, low.z_top - 0.3, lambda x, y: up.z_fn(x, y) - t)
+            extra += [MeshItem(band, self.m("co_diem")), MeshItem(posts, self.m("khung_go"))]
+        items: list[MeshItem] = []
+        for tier in tiers:
+            items += [MeshItem(tier.mat, self.m("mai")), MeshItem(tier.diem, self.m("diem_mai")),
+                      MeshItem(tier.bung, self.m("bung_mai"))]
+        bo = Mesh()
+        for tier in tiers:
+            bo.add(curved.ornaments(tier))
+        items.append(MeshItem(bo, self.m("bo_mai")))
+        items += extra
+        cuts = {"trai": (0, h.x, False), "phai": (0, h.x2, True), "truoc": (1, h.y, False), "sau": (1, h.y2, True)}
+        for side, abut in self.roof_abutments(r).items():
+            if abut:
+                axis, value, below = cuts[side]
+                items = [MeshItem(clip(it.mesh, axis, value, below), it.style) for it in items]
+        ridges = sum(math.dist(a[:2], b[:2]) for tier in tiers if tier.ridge for a, b in [tier.ridge])
+        hips = sum(sum(math.dist(p, q) for p, q in zip(hp, hp[1:], strict=False)) for tier in tiers for hp in tier.hips)
+        self.add(Element(
+            id=r.id, ifc_class="IfcRoof", predefined="HIP_ROOF",
+            name="Mái cong chồng diêm" if r.chong_diem else "Mái cong đầu đao", storey=r.tren_tang,
+            material=self.m("mai"), items=[it for it in items if it.mesh.faces],
+            props={"doc_deg": r.doc_deg, "vuon_m": v, "kieu": "cong", "chong_diem": int(r.chong_diem),
+                   **({"lui_m": r.lui_m, "co_diem_m": r.co_diem_m,
+                       "dien_tich_co_diem_m2": round(2 * (w_in + d_in) * r.co_diem_m, 3)} if r.chong_diem else {}),
+                   "dien_tich_m2": round(sum(tier.area for tier in tiers), 3),
+                   "dai_bo_m": round(ridges + hips, 3),
+                   "so_dau_dao": sum(c.lifted for tier in tiers for c in tier.corners)},
+        ))
 
     def flat_roof(self, r: Mai) -> None:
         """Mái bằng: lớp chống thấm trên sàn mái (trừ chỗ có khối cao hơn), tường chắn mái theo mép ngoài."""
@@ -716,6 +800,14 @@ class Assembly:
         for c in self.bt.cot:
             z0 = self.bt.elevation(c.tang)
             h = self.bt.top(c.tang) - self.st.t_slab - z0
+            if c.mau == "go":
+                self.add(Element(
+                    id=c.id, ifc_class="IfcColumn", predefined="COLUMN", name="Cột gỗ tròn kê chân tảng",
+                    storey=c.tang, material=self.m("khung_go"), origin=(c.x, c.y, z0),
+                    items=[MeshItem(mesh, self.m(role)) for mesh, role in lib.wood_column(c.duong_kinh_m, h)],
+                    props={"duong_kinh_m": c.duong_kinh_m, "cao_m": round(h, 3), "chan_tang": 1},
+                ))
+                continue
             if c.mau == "vuong":
                 self.add(Element(
                     id=c.id, ifc_class="IfcColumn", predefined="COLUMN", name="Cột vuông", storey=c.tang,
@@ -744,6 +836,7 @@ class Assembly:
                 items=[Extrusion([(-h, -h), (h, -h), (h, h), (-h, h)], m.thickness, conc)],
                 props={"rong_m": m.size, "day_m": m.thickness, "cot": m.column},
             ))
+        wood = self.m("khung_go")
         for c in f.columns:
             if c.round:
                 continue
@@ -753,6 +846,17 @@ class Assembly:
                 hx, hy = c.bx / 2, c.by / 2
                 # cột ở mép phòng hở lộ ra ngoài: sơn như cột (vật liệu IFC vẫn là bê tông)
                 exposed = self.on_open_edge(s, c.src, self.st.t_int / 2)
+                if self.wood:  # cột gỗ kê chân tảng trên mặt sàn (móng bê tông vẫn ở dưới nền)
+                    z0 = bt.elevation(s)
+                    self.add(Element(
+                        id=f"{c.id}-{s}", ifc_class="IfcColumn", predefined="COLUMN",
+                        name=f"Cột gỗ tròn Ø{_mm(c.bx)} kê chân tảng", storey=s, material=wood,
+                        origin=(c.x, c.y, round(z0, 6)), group="ket_cau",
+                        items=[MeshItem(mesh, self.m(role)) for mesh, role in lib.wood_column(c.bx, z1 - z0)],
+                        props={"duong_kinh_m": c.bx, "cao_m": round(z1 - z0, 3), "cot": c.id, "chan_tang": 1,
+                               **({"lo_ra": 1} if exposed else {})},
+                    ))
+                    continue
                 look = self.m("cot") if exposed else conc
                 self.add(Element(
                     id=f"{c.id}-{s}", ifc_class="IfcColumn", predefined="COLUMN",
@@ -768,14 +872,16 @@ class Assembly:
             giang = b.level == "mong"
             exposed = b.kind == "bien" and self.beam_exposed(b.a, b.b, b.level)
             look = self.m("cot") if exposed else conc
+            go = self.wood and not giang
+            look = wood if go else look
             self.add(Element(
                 id=b.id, ifc_class="IfcBeam", predefined="BEAM",
-                name=("Giằng móng" if giang else "Dầm BTCT") + f" {_mm(b.width)}×{_mm(b.depth)}",
-                storey=t1 if giang else b.level, material=conc, group="ket_cau",
+                name=("Giằng móng" if giang else "Xà gỗ" if go else "Dầm BTCT") + f" {_mm(b.width)}×{_mm(b.depth)}",
+                storey=t1 if giang else b.level, material=wood if go else conc, group="ket_cau",
                 origin=(round(start[0], 6), round(start[1], 6), round(b.z_top - b.built_depth, 6)), xdir=u,
                 items=[Extrusion([(0, -w), (b.clear, -w), (b.clear, w), (0, w)], b.built_depth, look)],
                 props={"b_m": b.width, "h_m": b.depth, "nhip_m": b.span, "loai": b.kind,
-                       **({"lo_ra": 1} if exposed else {})},
+                       **({"go": 1} if go else {}), **({"lo_ra": 1} if exposed else {})},
             ))
 
     def balcony(self, b: BanCong) -> None:

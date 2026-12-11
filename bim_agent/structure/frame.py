@@ -12,6 +12,9 @@ Quy tắc:
 - **Móng đơn** dưới mọi cột chạm đất; **giằng móng** theo các đường dầm của tầng thấp nhất. Cột đi xuống tầng hầm
   có móng nằm ngay dưới bản đáy hầm.
 - Cột tròn khai báo trong bản thiết kế (`cot`) cũng là cột chịu lực: có móng riêng.
+- Khối khai báo lưới cột (`luoi_cot_m` đều, hoặc `nhip_x_m`/`nhip_y_m` theo từng nhịp như gian chùa): cột ở mọi
+  giao điểm, dầm theo mọi đường lưới.
+- **Khung gỗ** (gói phong cách truyền thống, `wood_d`): mọi cột tròn đường kính `wood_d`, xà rộng `wood_beam_w`.
 
 Chỉ là sơ bộ: kích thước theo quy tắc kinh nghiệm, không tính toán nội lực.
 """
@@ -38,6 +41,7 @@ class FrameRules:
     footing_depth: float = 1.5  # đáy móng nằm dưới cốt sân
     footing_t: float = 0.35  # bề dày đế móng
     basement_slab: float = 0.3  # bản đáy tầng hầm
+    wood_beam_w: float = 0.22  # bề rộng xà gỗ
 
 
 @dataclass(frozen=True)
@@ -132,20 +136,25 @@ def beam_depth(span: float, rules: FrameRules) -> float:
     return max(rules.min_depth, math.ceil(span / rules.depth_ratio / 0.05 - 1e-9) * 0.05)
 
 
-def derive_frame(bt: BanThietKe, t_wall: float, t_slab: float, rules: FrameRules | None = None) -> Frame:
-    return _Deriver(bt, t_wall, t_slab, rules or FrameRules()).run()
+def derive_frame(bt: BanThietKe, t_wall: float, t_slab: float, rules: FrameRules | None = None,
+                 wood_d: float | None = None) -> Frame:
+    return _Deriver(bt, t_wall, t_slab, rules or FrameRules(), wood_d).run()
 
 
 class _Deriver:
-    def __init__(self, bt: BanThietKe, t: float, t_slab: float, rules: FrameRules):
-        self.bt, self.t, self.t_slab, self.rules = bt, t, t_slab, rules
+    def __init__(self, bt: BanThietKe, t: float, t_slab: float, rules: FrameRules, wood_d: float | None = None):
+        self.bt, self.t, self.t_slab, self.rules, self.wood_d = bt, t, t_slab, rules, wood_d
         self.order = [s.id for s in bt.tang]
         self.rects = {k.id: rect(k.hcn) for k in bt.khoi}
         self.span = {k.id: (bt.storey_index(k.tu_tang), bt.storey_index(k.den_tang)) for k in bt.khoi}
-        # khối khai báo lưới cột: đường lưới theo x và theo y (chia đều, nhịp không quá luoi_cot_m)
-        self.grid = {k.id: (_even(self.rects[k.id][0], self.rects[k.id][2], k.luoi_cot_m),
-                            _even(self.rects[k.id][1], self.rects[k.id][3], k.luoi_cot_m))
-                     for k in bt.khoi if k.luoi_cot_m}
+        # khối khai báo lưới cột: đường lưới theo x và theo y (chia đều không quá luoi_cot_m, hoặc theo từng nhịp)
+        self.grid: dict[str, tuple[list[float], list[float]]] = {}
+        for k in bt.khoi:
+            x0, y0, x1, y1 = self.rects[k.id]
+            if k.luoi_cot_m:
+                self.grid[k.id] = (_even(x0, x1, k.luoi_cot_m), _even(y0, y1, k.luoi_cot_m))
+            elif k.nhip_x_m or k.nhip_y_m:
+                self.grid[k.id] = (_spans(x0, x1, k.nhip_x_m), _spans(y0, y1, k.nhip_y_m))
 
     # ───────── tiện ích ─────────
 
@@ -291,6 +300,8 @@ class _Deriver:
             size = (long, t) if along_x else (t, long)
             if not on_v and not on_h:  # cột giữa sàn của lưới cột: tiết diện vuông
                 size = (long, long)
+            if self.wood_d:
+                size = (self.wood_d, self.wood_d)
             unsup = tuple(self.order[i] for i in idxs if i > 0 and (i - 1) not in idxs
                           and not (i == self.bt.ground_index and not self.under(src, i - 1)))
             raw.append((src, self.inset(src, own), size, tuple(self.order[i] for i in idxs), unsup))
@@ -342,13 +353,14 @@ class _Deriver:
             cut_a, cut_b = cp.by / 2, cq.by / 2
         a, b = (r6(a[0]), r6(a[1])), (r6(b[0]), r6(b[1]))
         span = math.dist(a, b)
+        width = self.rules.wood_beam_w if self.wood_d and kind != "giang" else self.t
         if kind == "giang":
             d = self.rules.tie_depth
             built = d
         else:
             d = depth if depth is not None else beam_depth(span, self.rules)
             built = r6(d - self.t_slab)
-        return Beam("", a, b, level, r6(z_top), self.t, r6(d), built, kind, r6(cut_a), r6(cut_b))
+        return Beam("", a, b, level, r6(z_top), width, r6(d), built, kind, r6(cut_a), r6(cut_b))
 
     def beams(self, columns: list[Column]) -> list[Beam]:
         out: list[Beam] = []
@@ -434,6 +446,16 @@ def _even(lo: float, hi: float, step: float) -> list[float]:
     """Chia đoạn [lo, hi] thành các nhịp đều nhau không quá `step`, kể cả hai đầu."""
     n = max(1, math.ceil((hi - lo) / step - 1e-6))
     return [r6(lo + (hi - lo) * j / n) for j in range(n + 1)]
+
+
+def _spans(lo: float, hi: float, spans: list[float] | None) -> list[float]:
+    """Đường lưới từ các nhịp (tổng đã kiểm bằng cạnh khối); không khai thì chỉ có hai mép."""
+    if not spans:
+        return [r6(lo), r6(hi)]
+    out = [r6(lo)]
+    for s in spans[:-1]:
+        out.append(r6(out[-1] + s))
+    return out + [r6(hi)]
 
 
 def _area(r: Rect) -> float:

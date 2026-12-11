@@ -396,3 +396,19 @@ def test_prompt_explains_office_vocabulary():
     cw = next(line for line in lines if line.startswith("- vách kính treo"))
     assert "KHÔNG đặt cửa sổ" in cw and "CẢ MỘT MẶT" in cw
     assert {"vach_kinh", "lam"} <= set(LIST_SECTIONS)  # agent thêm, sửa, bỏ được qua sua_thiet_ke
+
+
+def test_prompt_explains_pagoda_vocabulary_and_a_grid_example_with_three_bays_deep():
+    """Đợt 5 bước 4: mái cong, chồng diêm, chia gian, cột gỗ, cửa bức bàn, gói truyền thống Bắc Bộ, nền cao.
+    Ví dụ lưới cũ (25,2 × 16,8 m) làm agent văn phòng hay chọn cạnh ngắn 16,8 m; ví dụ mới sâu 3 ô."""
+    from bim_agent.agent.prompts import system_prompt
+
+    p = system_prompt()
+    lines = p.splitlines()
+    roof = next(line for line in lines if line.startswith("- mái:"))
+    assert "kieu = cong" in roof and "chong_diem" in roof and "co_diem_m" in roof and "lui_m" in roof
+    bays = next(line for line in lines if line.startswith("- chia gian"))
+    assert "nhip_x_m" in bays and "nhip_y_m" in bays and "luoi_cot_m" in bays and "cot_san_m" in bays
+    assert "buc_ban" in p and "truyen_thong_bac_bo" in p and "go (cột gỗ tròn kê chân tảng đá)" in p
+    grid = next(line for line in lines if line.startswith("- lưới cột"))
+    assert "33,6 × 25,2 m" in grid and "4 × 3 ô" in grid and "25,2 × 16,8" not in p

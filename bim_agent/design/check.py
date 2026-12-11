@@ -103,6 +103,12 @@ def _consistency(bt: BanThietKe) -> list[Finding]:
             err("thu_tu_tang", f"khối {k.id}: tu_tang ở trên den_tang", k.id)
         if not rect_contains(site, rect(k.hcn)):
             err("ngoai_khu_dat", f"khối {k.id} vượt ra ngoài khu đất", k.id)
+        if k.luoi_cot_m is not None and (k.nhip_x_m or k.nhip_y_m):
+            err("nhip_khoi", f"khối {k.id}: chỉ khai một trong hai, luoi_cot_m (lưới đều) hoặc nhip_x_m/nhip_y_m", k.id)
+        for name, spans, size in (("nhip_x_m", k.nhip_x_m, k.hcn.rong), ("nhip_y_m", k.nhip_y_m, k.hcn.sau)):
+            if spans and abs(sum(spans) - size) > 0.02:
+                err("nhip_khoi", f"khối {k.id}: tổng {name} là {sum(spans):.2f} m, phải bằng "
+                    f"{'bề rộng' if name == 'nhip_x_m' else 'chiều sâu'} khối {size:.2f} m", k.id)
     for coll in ("ban_cong", "bac", "doc_xe"):
         for item in getattr(bt, coll):
             if not rect_contains(site, rect(item.hcn)):
@@ -115,9 +121,14 @@ def _consistency(bt: BanThietKe) -> list[Finding]:
         need_storey(b.tang, b.id)
     for m in bt.mai:
         need_storey(m.tren_tang, m.id)
-        if m.kieu == "chop" and (m.vuon or m.lan_can == "kinh"):
-            err("mai_chop_khong_vuon", f"mái {m.id} là mái chóp: vườn trên mái và lan can kính chỉ có ở mái bằng "
+        if m.kieu != "bang" and (m.vuon or m.lan_can == "kinh"):
+            err("mai_chop_khong_vuon", f"mái {m.id} là mái dốc: vườn trên mái và lan can kính chỉ có ở mái bằng "
                 "(kieu = bang)", m.id)
+        if m.chong_diem and m.kieu != "cong":
+            err("chong_diem", f"mái {m.id}: mái chồng diêm chỉ có ở mái cong (kieu = cong)", m.id)
+        elif m.chong_diem and min(m.hcn.rong, m.hcn.sau) - 2 * m.lui_m < 2.0:
+            err("chong_diem", f"mái {m.id}: cổ diêm lùi {m.lui_m:.1f} m mỗi phía thì tầng mái trên chỉ còn "
+                f"{min(m.hcn.rong, m.hcn.sau) - 2 * m.lui_m:.1f} m; cần ít nhất 2 m (giảm lui_m)", m.id)
 
     try:
         style = load_style(bt.phong_cach.goi, bt.phong_cach.vat_lieu)
