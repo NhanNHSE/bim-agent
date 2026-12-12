@@ -1,7 +1,7 @@
 # Kiến trúc bim-agent (bản xây lại)
 
 > Thiết kế sản phẩm đã duyệt: [docs/thiet-ke.md](docs/thiet-ke.md). File này ghi **cách dựng** phần mềm: công nghệ, thư mục, ranh giới giữa các phần, luồng dữ liệu. Cập nhật mỗi khi đổi một trong các mục đó.
-> Trạng thái: đợt 3 (agent Gemini và bộ chấm) xong; đợt 4 (giao diện web) đang làm. Các phần của đợt sau ghi "(đợt N)".
+> Trạng thái (2026-12-12): đợt 1–4 xong; đợt 5 (công trình ngoài nhà ở) xong phần dựng, còn chấm gộp ở bước 6. Các phần ghi "(đợt N)" là phần thêm ở đợt đó. Hướng dẫn chạy và kiểm thử chi tiết: [docs/phat-trien.md](docs/phat-trien.md).
 
 ## 1. Công nghệ (phiên bản ghim)
 
@@ -42,7 +42,8 @@ bim_agent/
                plan_view (ghi chú mặt bằng), elevation_view (ghi chú mặt đứng, mặt cắt), sheet (dàn trang), pdf, dxf
   export.py    lệnh xuất trọn bộ và báo cáo bao-cao.md
   ai/          lớp giao tiếp AI (đợt 3): kiểu tin nhắn chung (base.py), Gemini thật (gemini.py: giãn nhịp, thử lại,
-               hết lượt ngày), model giả theo kịch bản cho test (fake.py), đọc key và cài đặt (config.py)
+               hết lượt ngày), model chạy trên máy qua llama-server API kiểu OpenAI (local.py: tự bật máy chủ, đổi lịch
+               sử sang tin nhắn OpenAI), model giả theo kịch bản cho test (fake.py), đọc key và cài đặt (config.py)
   agent/       agent (đợt 3): phiên làm việc trên đĩa (session.py), bộ công cụ (tools.py), lời dặn sinh từ schema
                và thư viện (prompts.py), tự chấm ảnh so với ảnh mốc (cham_anh.py, anh_moc/), vòng lặp và 6 điều kiện dừng (loop.py)
   eval/        bộ chấm (đợt 3): đo IFC và so với mong_doi (grader.py), chạy cả bộ và bảng điểm (runner.py)
@@ -61,6 +62,7 @@ tests/         test nhanh (không cần Blender) và test đánh dấu `blender`
 scripts/       cài môi trường, công cụ; kiểm tra ca thử
 eval/          12 ca "mô tả → mô hình" (cases.toml); ket-qua/<đợt chấm>/ bảng điểm (thư mục từng lần chạy gitignored)
 out/           kết quả sinh ra (gitignored)
+models/        model AI chạy trên máy, tải bằng scripts/setup_tools.py --ai-local (gitignored)
 web/           giao diện React (đợt 4): src/screens (màn hình; Xem3D tải lười để chỉ màn kết quả kéo three.js;
                mỗi thẻ kết quả là một đường dẫn /du-an/<mã>/{anh,ban-ve,khoi-luong,bao-cao}, chế độ chuyên sâu
                /du-an/<mã>/chuyen-sau?chon=<id>),

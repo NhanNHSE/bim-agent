@@ -1,144 +1,285 @@
-# bim-agent
+# BIM Agent
 
-**Đang xây lại từ đầu** trên nhánh `rebuild` (từ 2026-12-03).
+**Mô tả công trình bằng lời → nhận mô hình BIM, ảnh phối cảnh, bản vẽ, khối lượng và chi phí.**
 
-- Hệ thống cũ (chatbot QCVN + bộ sinh nhà phố) được giữ nguyên ở tag **`legacy-v1`** và trên nhánh `main` cho tới khi bản mới thay thế.
-- Thiết kế bản mới (đã duyệt 2026-12-04): [docs/thiet-ke.md](docs/thiet-ke.md).
-- Kiến thức chắt lọc từ bản cũ: [docs/legacy-v1.md](docs/legacy-v1.md).
+Bạn viết như đang nói chuyện với kiến trúc sư. Một agent AI đọc lời mô tả tiếng Việt, tự thiết kế phần bạn không nói,
+tự kiểm tra công năng, quy chuẩn và kết cấu, tự sửa tới khi đạt, rồi dựng mô hình **IFC4** thật (mở được bằng Revit,
+ArchiCAD). Mọi thứ chạy trên máy của bạn, qua một giao diện web.
 
-## Cài công cụ
+*Describe a building in plain Vietnamese. An AI agent designs it, checks and fixes it, then delivers an IFC4 model,
+renders, 2D drawings, quantities and a cost estimate. Runs locally with a web UI.*
 
-Blender 5.2.5 LTS + add-on Bonsai 0.9.0-post1 (ghim trong `tools.json`), cài vào `.tools/` trong dự án, không cài vào máy. Có kiểm SHA-256; chạy lại nhiều lần đều an toàn; log ở `.tools/setup.log`.
+![Biệt thự 2 tầng tân cổ điển do agent tự thiết kế từ lời mô tả](docs/anh/biet-thu-tu-mo-ta.jpg)
 
-```bash
-python scripts/setup_tools.py          # cài hoặc kiểm tra (Windows x64)
-python scripts/setup_tools.py --check  # chỉ kiểm tra
-```
+<sub>Biệt thự trên do agent tự thiết kế từ một đoạn mô tả, qua 7 vòng tự kiểm tra và sửa. Ảnh render bằng Blender từ
+chính file IFC agent dựng ra.</sub>
 
-Script này cũng tải 6 bộ ảnh vân vật liệu (CC0, ambientCG; ghim mã và SHA-256 trong `tools.json`) vào `.tools/textures/`.
+<details>
+<summary><b>Lời mô tả đã dùng</b> (bấm để xem)</summary>
 
-Gỡ: xoá thư mục `.tools/`.
+> Biệt thự 2 tầng tân cổ điển cho gia đình 6 người (ông bà, vợ chồng, 2 con). Lô đất rộng 14 m giáp đường, sâu 22 m.
+> Nhà lùi 5 m so với ranh trước, cách ranh trái 1,5 m, cách ranh sau 5 m. Không cần cổng, tường rào.
+>
+> Hình khối: khối chính 2 tầng rộng 8,5 m, sâu 12 m. Khối phụ 1 tầng sát bên phải, rộng 3,5 m, sâu 6 m, mặt trước
+> thụt 1 m so với khối chính. Giữa mặt tiền có sảnh nhô ra 2,4 m, rộng 3,6 m, 2 cột tròn đường kính 0,3 m đỡ ban công
+> tầng 2 phía trên. Nền cao hơn sân 0,45 m, 3 bậc tam cấp rộng bằng sảnh. Tầng 1 cao 3,6 m, tầng 2 cao 3,3 m.
+>
+> Tầng 1: phòng khách 22 m² ngay sau sảnh, cửa chính gỗ 2 cánh 1,6 × 2,6 m; phòng ăn 14 m² sau phòng khách, thông nhau
+> không tường ngăn; bếp 12 m² góc sau bên trái, có cửa ra sân sau; phòng ngủ ông bà 15 m² phía trước bên phải, có WC
+> riêng 4 m²; cầu thang chữ U giữa nhà sát tường phải, vế rộng 1 m; hành lang rộng 1,2 m nối các phòng và sang khối
+> phụ; WC chung 3,5 m² phía sau. Khối phụ: phòng làm việc 13 m² phía trước, kho 6 m² phía sau.
+>
+> Tầng 2: phòng ngủ master 20 m² phía trước bên trái, WC riêng 5 m², cửa kính ra ban công trên sảnh; phòng thờ 8 m²
+> phía trước bên phải; sinh hoạt chung 12 m² giữa nhà cạnh cầu thang; 2 phòng ngủ con 13 m² ở hai góc sau; WC chung
+> 4 m² giữa hai phòng con; góc giặt 3 m². Ban công trên sảnh có lan can con tiện ba mặt. Phòng ngủ nào cũng có cửa sổ
+> ra ngoài.
+>
+> Cửa sổ tầng 1 vòm bán nguyệt rộng 1,2 m, cao 2 m kể cả vòm. Cửa sổ tầng 2 chữ nhật 1,2 × 1,6 m; riêng phòng thờ cửa
+> sổ vòm.
+>
+> Mái chóp lợp ngói đất nung nâu đỏ, dốc 30°, vươn 0,8 m; khối phụ có mái chóp riêng thấp hơn. Tường ngoài sơn kem,
+> phào chỉ trắng quanh các tầng và cửa sổ, cột và lan can trắng, bậc và nền sảnh đá granite xám.
 
-## Môi trường Python
+</details>
 
-`.venv` trong dự án (Python 3.11), thư viện ghim trong `pyproject.toml` và `requirements.lock`.
+## Một lần thiết kế cho ra những gì
 
-```bash
-python scripts/setup_env.py           # tạo .venv và cài đúng requirements.lock (chạy lại an toàn)
-python scripts/setup_env.py --check   # chỉ kiểm tra
-python scripts/setup_env.py --relock  # sau khi sửa pyproject.toml: cài lại và ghi lại requirements.lock
-```
-
-Gỡ: xoá thư mục `.venv/`.
-
-## Giao diện web (đợt 4)
-
-Thư viện giao diện cài vào `web/node_modules` (ghim trong `web/package.json` + `web/package-lock.json`); Node ≥ 24 chỉ cần
-để build. Chạy lại an toàn:
-
-```bash
-cd web && npm ci && npm run build     # cài đúng lockfile, kiểm kiểu TypeScript, build ra web/dist
-python -m bim_agent web               # mở http://127.0.0.1:8765 (chỉ trên máy này; Ctrl+C để tắt)
-```
-
-Kiểm thử giao diện: `cd web && npm test` (logic) và `npm run e2e` (Playwright mở trang thật bằng Edge có sẵn trên
-Windows, máy chủ riêng ở cổng 8766, dự án thử ở `out/e2e/`, ảnh chụp từng màn ở `web/e2e/anh/`). E2E dùng model giả
-theo kịch bản `web/e2e/kich-ban.json` và render giả (chép ảnh `web/e2e/phoi-canh-mau.png`): không tốn lượt Gemini, không
-chạy Blender (việc xuất vẫn chạy thật nhưng bỏ render). Luồng e2e đi: mô tả → agent làm → màn kết quả (3D, bấm chọn cấu
-kiện, báo cáo, tải về) → bản vẽ (đổi tờ, phóng to, tải PDF/DXF) → khối lượng (sửa đơn giá, tổng đổi ngay, tải lại trang
-vẫn giữ, về giá mẫu) → sửa bằng lời → hoàn tác → chế độ chuyên sâu (sửa thông số một cửa, bản nháp và kiểm tra nhanh,
-xem dạng mã, kiểm tra đầy đủ và dựng lại thành phiên bản mới, so sánh, quay lại bản cũ, cài đặt agent). Muốn thử giao
-diện bằng tay theo cách đó:
-
-```bash
-BIM_AI=gia:web/e2e/kich-ban.json BIM_RENDER=gia:web/e2e/phoi-canh-mau.png BIM_TU_XUAT=0 python -m bim_agent web --du-an out/thu
-```
-
-Biến môi trường của việc nặng: `BIM_AI=gia:<kịch bản.json>` (model giả), `BIM_RENDER=0` (bỏ render) hoặc
-`BIM_RENDER=gia:<ảnh.png>` (render giả), `BIM_TU_XUAT=0` (không tự xuất hồ sơ khi agent xong).
-Dự án của người dùng lưu ở `du-an/` (không lên git). Gỡ: xoá `web/node_modules/` và `web/dist/`.
-
-## Key Gemini (đợt 3)
-
-Agent gọi Gemini bằng key Google AI Studio, gói miễn phí (model mặc định `gemini-3.8-flash`).
-
-```bash
-cp .env.example .env                       # rồi dán key lấy ở https://aistudio.google.com/apikey vào GEMINI_API_KEY=
-.venv/Scripts/python -m bim_agent ai-thu   # thử key, model, mạng (tốn 1 lượt gọi)
-.venv/Scripts/python scripts/do_model.py   # model nào dùng được với key này (gọi công cụ, đọc ảnh; 2 lượt mỗi model)
-```
-
-- Đổi model: đặt `BIM_MODEL=<tên>` trong `.env` hoặc biến môi trường (biến môi trường thắng). Đợt chấm mặc định đặt tên
-  theo model nên đổi model là sang đợt mới.
-- Lỗi 402 "prepayment credits are depleted" khoá cả dự án Google của key, model nào cũng vậy (kể cả Gemma). Muốn chạy
-  miễn phí thì tạo key ở một dự án **không gắn thanh toán** rồi thay `GEMINI_API_KEY`.
-
-- `.env` nằm trong `.gitignore`; key không bao giờ được in ra log.
-- Gói miễn phí giới hạn số lượt mỗi phút và mỗi ngày (xem số thật ở https://aistudio.google.com/rate-limit). Chương trình tự giãn nhịp
-  theo `GEMINI_RPM` (mặc định 5 lượt/phút); hết lượt trong ngày thì dừng, lưu trạng thái, chạy tiếp sau khi lượt được cấp lại.
-- Gói miễn phí: Google được dùng nội dung gửi lên để cải thiện sản phẩm. Chương trình chỉ gửi lời mô tả, bản thiết kế và ảnh xem trước.
-- Test gọi Gemini thật bị bỏ qua mặc định; chạy riêng bằng `BIM_GOI_GEMINI=1 .venv/Scripts/python -m pytest -m gemini`.
-
-## Dựng và render căn biệt thự mẫu (đợt 1)
-
-```bash
-.venv/Scripts/python -m bim_agent kiem designs/biet-thu-mau.json      # kiểm tra bản thiết kế
-.venv/Scripts/python -m bim_agent dung designs/biet-thu-mau.json      # → out/biet-thu-mau/model.ifc
-.venv/Scripts/python -m bim_agent render out/biet-thu-mau/model.ifc   # → render/*.png + model.glb
-.venv/Scripts/python -m bim_agent render out/nha-xuong-mau/model.ifc --views ben_trong --no-gltf   # ảnh trong lòng nhà
-.venv/Scripts/python -m ruff check .
-.venv/Scripts/python -m pytest -m "not blender"   # không cần Blender (~1 phút, có chạy lõi vẽ bản vẽ)
-.venv/Scripts/python -m pytest -m blender         # render thật (~15 s)
-```
-
-## Xuất trọn bộ (đợt 2)
-
-Một lệnh làm hết: dựng IFC, đo khối lượng, kiểm tra theo bộ luật, ước tính chi phí, vẽ bản vẽ 2D, render ảnh, viết báo cáo. Kết quả vào `out/<ten>/`; chạy lại thì ghi đè, kết quả như cũ.
-
-```bash
-.venv/Scripts/python -m bim_agent xuat designs/biet-thu-mau.json             # trọn bộ, có render (vài phút)
-.venv/Scripts/python -m bim_agent xuat designs/biet-thu-mau-loi.json --no-render   # bản cố tình sai, bỏ render
-```
-
-| File | Nội dung |
+| Đầu ra | Nội dung |
 |---|---|
-| `bao-cao.md` | Báo cáo đọc được: lỗi, chi phí, khối lượng chính, ảnh các tờ bản vẽ, phối cảnh |
-| `model.ifc` | Mô hình IFC4, kèm bộ khối lượng `Qto_*BaseQuantities` |
-| `kiem-tra.txt`, `kiem-tra.json` | Kết quả bộ luật, có nguồn điều khoản |
-| `chi-phi.xlsx`, `chi-phi.csv` | Ước tính chi phí; Excel có công thức, sửa đơn giá ngay trong file được |
-| `ban-ve.pdf`, `ban-ve.dxf`, `ban-ve/KT-xx.png` | Mặt bằng các tầng, 4 mặt đứng, 2 mặt cắt; A3, 1:100 |
-| `render/*.png`, `model.glb` | Ảnh phối cảnh và mô hình 3D |
-| `xuat.json` | Nhật ký máy đọc: số lỗi, tổng chi phí, danh sách tờ, thời gian từng bước |
+| **Mô hình BIM** `model.ifc` | IFC4 đầy đủ: tường, sàn, cột, dầm, móng, mái, cửa, cầu thang, lan can, phòng; có vật liệu và bộ khối lượng `Qto_*` |
+| **Mô hình 3D** `model.glb` | Xem xoay trong trình duyệt, bấm vào từng cấu kiện để xem thông số |
+| **Ảnh render** | Phối cảnh, mặt tiền, trong lòng nhà; Blender EEVEE với vân vật liệu thật |
+| **Bản vẽ 2D** PDF + DXF | Mặt bằng từng tầng, 4 mặt đứng, 2 mặt cắt; khổ A3, tỉ lệ 1:100, cắt thẳng từ mô hình |
+| **Khối lượng và chi phí** `.xlsx` | Đo từ IFC: đào đất, bê tông, cốp pha, thép, xây, trát, sơn, lợp mái…; đơn giá TP.HCM 2026, sửa được |
+| **Báo cáo kiểm tra** | Lỗi và cảnh báo theo bộ luật công năng, QCVN/TCVN, kết cấu sơ bộ, kèm nguồn điều khoản |
 
-Mã thoát 1 khi bản thiết kế còn lỗi (vẫn xuất đủ file để xem). Đơn giá: `bim_agent/cost/don_gia_tphcm_2026.json` (đơn giá tham khảo TP.HCM 2026, chưa thuế); muốn dùng bảng khác thì chép file, sửa cột `don_gia`, rồi chạy với `--don-gia <file>`. Hệ số hàm lượng thép và mở rộng hố móng: `bim_agent/quantities/he_so.json`.
+Mọi file đều sinh từ **cùng một mô hình IFC**. Sửa mô hình thì bản vẽ, khối lượng và chi phí đổi theo.
 
-## Ca kiểm thử "mô tả → mô hình"
+## Giao diện
 
-[`eval/cases.toml`](eval/cases.toml) có 12 đoạn mô tả công trình đúng như người dùng sẽ gõ: nhà phố, nhà cấp 4, biệt thự, villa, chung cư, nhà xưởng, văn phòng, trường học, cầu, đường, chùa và một ca mô tả mâu thuẫn. Mỗi ca kèm điều kiện chấm file IFC sinh ra.
+<table>
+  <tr>
+    <td width="50%"><img src="docs/anh/giao-dien-mo-ta.jpg" alt="Màn mô tả công trình"></td>
+    <td width="50%"><img src="docs/anh/giao-dien-ket-qua.jpg" alt="Màn kết quả với mô hình 3D"></td>
+  </tr>
+  <tr>
+    <td><b>Mô tả bằng lời.</b> Ngắn hay dài đều được; phần bạn không nói, agent tự quyết và ghi lại.</td>
+    <td><b>Kết quả.</b> Xem 3D theo từng tầng, bấm chọn cấu kiện, nhờ agent sửa riêng một chỗ, tải IFC, bản vẽ, ảnh.</td>
+  </tr>
+  <tr>
+    <td><img src="docs/anh/giao-dien-ban-ve.jpg" alt="Màn bản vẽ 2D"></td>
+    <td><img src="docs/anh/giao-dien-khoi-luong.jpg" alt="Màn khối lượng và chi phí"></td>
+  </tr>
+  <tr>
+    <td><b>Bản vẽ 2D.</b> 8 tờ A3 cắt từ mô hình; phóng to, tải PDF hoặc DXF từng tờ hay cả bộ.</td>
+    <td><b>Khối lượng và chi phí.</b> Sửa đơn giá ngay trong bảng, tổng tính lại tức thì, tải Excel có công thức.</td>
+  </tr>
+  <tr>
+    <td><img src="docs/anh/giao-dien-hoi-lai.jpg" alt="Agent hỏi lại khi mô tả mâu thuẫn"></td>
+    <td valign="top">
+      <b>Hỏi lại khi mô tả mâu thuẫn.</b> Agent chỉ dừng lại hỏi khi hai yêu cầu không thể cùng đúng, hoặc làm theo sẽ
+      không an toàn. Mỗi chỗ có vài cách xử lý và một cách khuyên dùng.<br><br>
+      Ngoài ra còn có:
+      <ul>
+        <li>sửa bằng lời ("thêm một cửa sổ ở phòng ngủ 2") và hoàn tác;</li>
+        <li><b>chế độ chuyên sâu</b>: sửa từng thông số, bản nháp kiểm tra nhanh, lịch sử và so sánh phiên bản;</li>
+        <li>xem từng vòng agent đã làm gì;</li>
+        <li>dùng được trên điện thoại và bằng bàn phím.</li>
+      </ul>
+    </td>
+  </tr>
+</table>
 
-```bash
-python scripts/check_cases.py             # kiểm tra file ca thử (tên lớp IFC kiểm theo đúng schema)
+## Dựng được nhiều loại công trình
+
+<table>
+  <tr>
+    <td width="33%"><img src="bim_agent/agent/anh_moc/biet-thu-mau.jpg" alt="Biệt thự"></td>
+    <td width="33%"><img src="bim_agent/agent/anh_moc/chung_cu.jpg" alt="Chung cư"></td>
+    <td width="33%"><img src="bim_agent/agent/anh_moc/van_phong.jpg" alt="Văn phòng"></td>
+  </tr>
+  <tr>
+    <td><b>Nhà ở</b>: nhà phố, nhà cấp 4, biệt thự, villa. Mái chóp, mái bằng, cửa vòm, phào chỉ, lan can con tiện.</td>
+    <td><b>Chung cư</b>: tầng điển hình, tầng hầm, dốc xe, thang máy, mặt kính.</td>
+    <td><b>Văn phòng</b>: lưới cột, vách kính treo, lam nhôm, vườn trên mái.</td>
+  </tr>
+  <tr>
+    <td><img src="bim_agent/agent/anh_moc/truong_hoc.jpg" alt="Trường học"></td>
+    <td><img src="bim_agent/agent/anh_moc/chua.jpg" alt="Chùa"></td>
+    <td><img src="bim_agent/agent/anh_moc/nha_xuong.jpg" alt="Nhà xưởng"></td>
+  </tr>
+  <tr>
+    <td><b>Trường học</b>: dãy phòng học, hành lang hở, lan can, mái tôn.</td>
+    <td><b>Chùa</b>: mái cong đầu đao, chồng diêm, khung gỗ kê chân tảng, cửa bức bàn.</td>
+    <td><b>Nhà xưởng</b>: khung thép chữ I tiền chế, mái tôn có cửa trời, xà gồ, cầu trục, cửa cuốn.</td>
+  </tr>
+</table>
+
+![Bên trong nhà xưởng: khung thép, xà gồ, cầu trục và cửa cuốn](docs/anh/nha-xuong-ben-trong.jpg)
+
+<sub>Ảnh chụp từ bên trong nhà xưởng mẫu: mọi cấu kiện đều là phần tử IFC thật (`IfcColumn`, `IfcBeam`, `IfcMember`,
+`IfcTransportElement`…), không phải hình vẽ trang trí.</sub>
+
+## Cách hoạt động
+
+```mermaid
+flowchart LR
+    A[Lời mô tả] --> B[Agent AI<br/>ghi yêu cầu, viết bản thiết kế]
+    B --> C{Kiểm tra<br/>công năng, quy chuẩn,<br/>kết cấu}
+    C -- còn lỗi --> B
+    C -- đạt --> D[Dựng IFC4<br/>Blender + Bonsai]
+    D --> E{Render và<br/>tự chấm ảnh}
+    E -- chưa đẹp --> B
+    E -- đạt --> F[Xuất hồ sơ<br/>bản vẽ, khối lượng,<br/>chi phí, báo cáo]
+    B -. mô tả mâu thuẫn .-> G[Hỏi lại người dùng]
 ```
 
-Bộ chấm agent (đợt 3) chạy agent trên các ca, đọc IFC sinh ra và so với `mong_doi` của từng ca:
+1. **Agent không vẽ hình.** Nó viết một **bản thiết kế** dạng JSON theo khuôn mẫu chặt: khối nhà, tầng, phòng, cửa,
+   mái, phong cách. Code tất định dựng bản thiết kế đó thành IFC: cùng bản thiết kế thì luôn ra cùng mô hình.
+2. **Kiểm tra bằng code, không bằng cảm giác.** Bộ luật kiểm các lỗi như:
+   - phòng chồng nhau, phòng nằm ngoài khối nhà, cửa không có tường;
+   - diện tích so với yêu cầu, chiều cao thông thủy, ánh sáng tự nhiên;
+   - cầu thang, lan can, hành lang;
+   - mật độ xây dựng, vượt ranh đất;
+   - kết cấu sơ bộ: nhịp dầm, cột không có gì đỡ, cửa cắt qua dầm.
+
+   Lỗi trả về cho agent kèm vị trí để nó tự sửa.
+3. **Tự chấm ảnh.** Agent render ảnh phối cảnh, so với ảnh mốc đã duyệt của cùng loại công trình, rồi tự sửa phần
+   trông chưa đạt.
+4. **Có giới hạn.** Mỗi lần chạy có số vòng và số lượt gọi AI tối đa. Hết lượt thì dừng, lưu lại, và chạy tiếp được.
+
+Chi tiết: [kiến trúc](ARCHITECTURE.md) · [thiết kế sản phẩm và các quyết định](docs/thiet-ke.md).
+
+## Kết quả đo bằng bộ chấm
+
+[`eval/cases.toml`](eval/cases.toml) có 12 đoạn mô tả đúng như người dùng sẽ gõ. Máy chấm đọc file IFC agent sinh ra và
+so với các tiêu chí của từng ca: số tầng, kích thước, loại cấu kiện, các phòng, vật liệu… Kết quả tốt nhất với
+`gemini-3.8-flash`:
+
+| Ca | Tiêu chí đạt | Ghi chú |
+|---|---|---|
+| 01 · Nhà phố 3 tầng + tum | 19 / 23 | |
+| 02 · Nhà cấp 4 mái Thái ở quê | 17 / 18 | |
+| 03 · Biệt thự 3 tầng tân cổ điển | 25 / 26 | |
+| 04 · Villa nghỉ dưỡng ven biển | 18 / 20 | |
+| 05 · Chung cư 9 tầng | 19 / 22 | |
+| 07 · Văn phòng 7 tầng | 20 / 21 | |
+| 08 · Trường tiểu học | 20 / 21 | |
+| 11 · Chánh điện chùa | 11 / 14 | chấm trước khi có mái cong; chấm lại ở đợt sau |
+| 12 · Mô tả mâu thuẫn | 2 / 2 ✅ | agent dừng lại hỏi đúng chỗ |
+| 06 · Nhà xưởng khung thép | chưa chấm lại | vừa có khung thép, cầu trục |
+| 09, 10 · Cầu, đường | chưa làm | cần IFC 4.3, để sau |
+
+Tiêu chí còn trượt nhiều nhất là **điểm ảnh tự chấm**: hiện được 6–6,7/10, còn ngưỡng đạt là 7. Bảng điểm từng đợt
+chấm nằm ở [`eval/ket-qua/`](eval/ket-qua/).
+
+## Cài đặt và chạy
+
+Cần **Windows x64**, Python 3.11, Node ≥ 24 (chỉ để build giao diện) và một key Gemini miễn phí. Mọi thứ cài vào
+trong thư mục dự án, phiên bản ghim, không cài gì vào máy. Chạy lại các lệnh cài nhiều lần đều an toàn.
 
 ```bash
-.venv/Scripts/python -m bim_agent cham-ca                    # 12 ca × 3 lần, có render và chấm ảnh
-.venv/Scripts/python -m bim_agent cham-ca --ca 02,03,12 --lan 1 --khong-render   # thử nhanh, ít lượt gọi
+git clone https://github.com/NhanNHSE/bim-agent.git && cd bim-agent
+
+python scripts/setup_env.py              # .venv + thư viện Python ghim trong requirements.lock
+python scripts/setup_tools.py            # Blender 5.2.5 LTS + Bonsai 0.9.0 + ảnh vân vật liệu vào .tools/ (có kiểm SHA-256)
+cd web && npm ci && npm run build && cd ..   # giao diện React → web/dist
+
+cp .env.example .env                     # rồi dán key Gemini vào GEMINI_API_KEY=
+.venv/Scripts/python -m bim_agent ai-thu # thử key (tốn 1 lượt gọi)
+.venv/Scripts/python -m bim_agent web    # mở http://127.0.0.1:8765
 ```
 
-- Kết quả ở `eval/ket-qua/<đợt chấm>/bang-diem.md` (đọc) và `bang-diem.json` (máy đọc); `anh.md` cùng chỗ gom ảnh phối
-  cảnh bản bàn giao của từng lần để duyệt bằng mắt (VS Code: Ctrl+Shift+V; chỉ có trên máy). Tên đợt chấm mặc định là tên model
-  kèm dấu vân tay của lời dặn: đổi prompt hoặc model là sang đợt mới, giữ nguyên thì chạy lại là **làm tiếp**.
-- Gói miễn phí hết lượt trong ngày thì lệnh dừng (mã thoát 3) và in lệnh chạy tiếp; hôm sau chạy lại đúng lệnh đó,
-  lần nào đã xong thì bỏ qua. Lần chạy dở vì lỗi AI cũng được làm tiếp như vậy.
-- Thư mục từng lần chạy (bản thiết kế, IFC, ảnh, nhật ký) chỉ để trên máy; bảng điểm được giữ trong git để so sánh.
+Gỡ: xoá `.venv/`, `.tools/`, `web/node_modules/`, `web/dist/`.
 
-## Code cũ
+### Dùng Gemini miễn phí
 
-Xem code cũ mà không đổi nhánh:
+- Lấy key ở [Google AI Studio](https://aistudio.google.com/apikey), tạo trong một dự án Google **không gắn thanh toán**
+  thì sẽ dùng gói miễn phí. Model mặc định là `gemini-3.8-flash`; đổi bằng `BIM_MODEL` trong `.env`.
+- Gói miễn phí giới hạn số lượt gọi mỗi phút và mỗi ngày (xem
+  [số thật của key bạn](https://aistudio.google.com/rate-limit)). Một lần thiết kế thường dùng 15–30 lượt gọi.
+  Chương trình tự giãn nhịp. Hết lượt trong ngày thì nó lưu trạng thái, và hôm sau chạy lại đúng lệnh đó là làm tiếp.
+- Ở gói miễn phí, Google được dùng nội dung gửi lên để cải thiện sản phẩm. Chương trình chỉ gửi lời mô tả, bản thiết
+  kế và ảnh xem trước. Key nằm trong `.env` (không lên git) và không bao giờ được in ra log.
+
+### Dòng lệnh
 
 ```bash
-git show legacy-v1:backend/src/design_core/layout.py      # một file
-git worktree add ../bim-agent-legacy legacy-v1            # cả repo, ở thư mục riêng
+.venv/Scripts/python -m bim_agent thiet-ke "Nhà cấp 4 mái Thái, 3 phòng ngủ, hiên rộng"   # agent thiết kế → xuất trọn bộ
+.venv/Scripts/python -m bim_agent xuat designs/biet-thu-mau.json        # bản thiết kế có sẵn → IFC, bản vẽ, chi phí, ảnh
+.venv/Scripts/python -m bim_agent kiem designs/chua-mau.json            # chỉ kiểm tra theo bộ luật
+.venv/Scripts/python -m bim_agent dung designs/nha-xuong-mau.json       # chỉ dựng IFC → out/nha-xuong-mau/model.ifc
+.venv/Scripts/python -m bim_agent render out/nha-xuong-mau/model.ifc --views ben_trong   # ảnh trong lòng nhà
+.venv/Scripts/python -m bim_agent cham-ca --ca 02,03 --lan 1           # chạy bộ chấm trên vài ca
 ```
+
+Bản thiết kế mẫu của từng loại công trình nằm ở [`designs/`](designs/). Hướng dẫn chi tiết (biến môi trường, kiểm thử
+giao diện, bộ chấm, chạy model AI trên máy): [docs/phat-trien.md](docs/phat-trien.md).
+
+## Kiểm thử
+
+```bash
+.venv/Scripts/python -m pytest -m "not blender"   # 467 test, không cần Blender
+.venv/Scripts/python -m pytest -m blender         # render thật bằng Blender
+.venv/Scripts/python -m ruff check .
+(cd web && npx vitest run && npx tsc --noEmit)    # 38 test logic giao diện + kiểm kiểu
+(cd web && npm run e2e)                           # Playwright mở trang thật, đi trọn luồng mô tả → kết quả → sửa
+```
+
+Test và e2e dùng **model giả theo kịch bản**, nên không tốn lượt gọi Gemini. Mọi bước có đầu ra hình ảnh còn được
+nghiệm thu bằng mắt, so với ảnh mốc đã duyệt.
+
+## Công nghệ
+
+| Phần | Công nghệ |
+|---|---|
+| Lõi | Python 3.11, pydantic (khuôn mẫu bản thiết kế, cũng là JSON Schema cho AI) |
+| BIM | IfcOpenShell 0.9 (IFC4), Blender 5.2 LTS + Bonsai (render EEVEE, glTF) |
+| Bản vẽ, khối lượng | ifcopenshell.draw, shapely, matplotlib (PDF), ezdxf (DXF), openpyxl (Excel) |
+| AI | Gemini qua `google-genai`; có lớp thử nghiệm cho model chạy trên máy qua llama.cpp |
+| Web | FastAPI + uvicorn (chỉ nghe ở 127.0.0.1), React 19, TypeScript, Vite, three.js |
+| Kiểm thử | pytest, ruff, vitest, Playwright |
+
+## Cấu trúc
+
+```
+bim_agent/
+  agent/       vòng lặp agent, bộ công cụ, lời dặn, tự chấm ảnh, ảnh mốc theo loại công trình
+  ai/          nguồn AI: Gemini, model chạy trên máy, model giả cho test
+  design/      khuôn mẫu bản thiết kế, kiểm tra tính nhất quán, tầng điển hình
+  geometry/    hình học: ghép phòng, suy ra tường, mái chóp, mái cong
+  library/     thư viện cấu kiện, gói phong cách, bảng vật liệu
+  structure/   khung BTCT sơ bộ tự sinh
+  build/       bản thiết kế → IFC4 (kể cả khung thép, mái tôn, cầu trục)
+  rules/       bộ luật: công năng, quy chuẩn, kết cấu, mô hình
+  quantities/  đo khối lượng từ IFC        cost/      chi phí theo bảng đơn giá
+  drawings/    bản vẽ PDF/DXF              render/    điều khiển Blender
+  eval/        bộ chấm                     web/       máy chủ web
+web/           giao diện React
+designs/       bản thiết kế mẫu            eval/      12 ca kiểm thử và bảng điểm
+tests/         pytest                      docs/      thiết kế, hướng dẫn, ảnh
+```
+
+## Giới hạn
+
+- Kiểm tra quy chuẩn và kết cấu **chỉ ở mức sơ bộ**. Kết quả để tham khảo ý tưởng; cần kiến trúc sư và kỹ sư có chứng
+  chỉ kiểm tra trước khi xin phép hay thi công.
+- Chi phí là ước tính theo bảng đơn giá mẫu, không thay dự toán.
+- Chưa làm: cầu, đường (IFC 4.3); chia phòng bên trong căn hộ chung cư; nội thất.
+- Đã thử thay Gemini bằng **Qwen3.5-9B chạy trên máy** (llama.cpp). Phần chạy thì ổn, nhưng model chưa đủ sức xếp
+  phòng (0/2 ca đạt), nên Gemini vẫn là mặc định. Chi tiết ở [docs/phat-trien.md](docs/phat-trien.md).
+
+## Lịch sử
+
+Dự án được **xây lại từ đầu** từ ngày 3/12/2026. Hệ thống cũ (chatbot tra cứu QCVN và bộ sinh nhà phố) giữ ở tag
+[`legacy-v1`](https://github.com/NhanNHSE/bim-agent/tree/legacy-v1). Những gì học được từ bản cũ:
+[docs/legacy-v1.md](docs/legacy-v1.md).
+
+| Đợt | Nội dung |
+|---|---|
+| 1 | Bản thiết kế → IFC4 → render có vân vật liệu |
+| 2 | Bộ luật kiểm tra, khung BTCT, khối lượng, chi phí, bản vẽ 2D, lệnh xuất trọn bộ |
+| 3 | Agent Gemini tự thiết kế, kiểm tra, sửa; tự chấm ảnh; bộ chấm 12 ca |
+| 4 | Giao diện web: mô tả, theo dõi agent, hỏi lại, kết quả 3D, bản vẽ, chi phí, sửa bằng lời, chế độ chuyên sâu |
+| 5 | Công trình ngoài nhà ở: trường học, chung cư, văn phòng, chùa, nhà xưởng |
+| 6 *(tiếp theo)* | Chấm gộp đủ 12 ca, nâng điểm ảnh, nhà ở đạt trọn tiêu chí |
