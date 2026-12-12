@@ -205,12 +205,19 @@ Gỡ: xoá `.venv/`, `.tools/`, `web/node_modules/`, `web/dist/`.
 ### Dòng lệnh
 
 ```bash
-.venv/Scripts/python -m bim_agent thiet-ke "Nhà cấp 4 mái Thái, 3 phòng ngủ, hiên rộng"   # agent thiết kế → xuất trọn bộ
-.venv/Scripts/python -m bim_agent xuat designs/biet-thu-mau.json        # bản thiết kế có sẵn → IFC, bản vẽ, chi phí, ảnh
-.venv/Scripts/python -m bim_agent kiem designs/chua-mau.json            # chỉ kiểm tra theo bộ luật
-.venv/Scripts/python -m bim_agent dung designs/nha-xuong-mau.json       # chỉ dựng IFC → out/nha-xuong-mau/model.ifc
-.venv/Scripts/python -m bim_agent render out/nha-xuong-mau/model.ifc --views ben_trong   # ảnh trong lòng nhà
-.venv/Scripts/python -m bim_agent cham-ca --ca 02,03 --lan 1           # chạy bộ chấm trên vài ca
+# agent thiết kế từ lời mô tả, tự kiểm tra và sửa, rồi xuất trọn bộ
+.venv/Scripts/python -m bim_agent thiet-ke "Nhà cấp 4 mái Thái, 3 phòng ngủ, hiên rộng"
+
+# bản thiết kế có sẵn → IFC, kiểm tra, bản vẽ, khối lượng, chi phí, ảnh, báo cáo
+.venv/Scripts/python -m bim_agent xuat designs/biet-thu-mau.json
+
+# chỉ kiểm tra theo bộ luật / chỉ dựng IFC / render một góc
+.venv/Scripts/python -m bim_agent kiem designs/chua-mau.json
+.venv/Scripts/python -m bim_agent dung designs/nha-xuong-mau.json
+.venv/Scripts/python -m bim_agent render out/nha-xuong-mau/model.ifc --views ben_trong
+
+# chạy bộ chấm trên vài ca
+.venv/Scripts/python -m bim_agent cham-ca --ca 02,03 --lan 1
 ```
 
 Bản thiết kế mẫu của từng loại công trình nằm ở [`designs/`](designs/). Hướng dẫn chi tiết (biến môi trường, kiểm thử
@@ -222,8 +229,8 @@ giao diện, bộ chấm, chạy model AI trên máy): [docs/phat-trien.md](docs
 .venv/Scripts/python -m pytest -m "not blender"   # 467 test, không cần Blender
 .venv/Scripts/python -m pytest -m blender         # render thật bằng Blender
 .venv/Scripts/python -m ruff check .
-(cd web && npx vitest run && npx tsc --noEmit)    # 38 test logic giao diện + kiểm kiểu
-(cd web && npm run e2e)                           # Playwright mở trang thật, đi trọn luồng mô tả → kết quả → sửa
+(cd web && npx vitest run && npx tsc --noEmit)    # 38 test logic giao diện, kiểm kiểu
+(cd web && npm run e2e)                           # Playwright đi trọn luồng trên trang thật
 ```
 
 Test và e2e dùng **model giả theo kịch bản**, nên không tốn lượt gọi Gemini. Mọi bước có đầu ra hình ảnh còn được
