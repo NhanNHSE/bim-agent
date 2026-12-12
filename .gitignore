@@ -1,52 +1,49 @@
 # Python
 __pycache__/
 *.py[cod]
-*$py.class
 *.egg-info/
-dist/
-build/
-.eggs/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+/dist/
+/build/
 
-# Virtual environments
-.venv/
-venv/
-env/
+# Môi trường riêng của dự án (cài lại bằng lệnh trong README)
+.venv*/
+node_modules/
+.tools/
+/models/
 
-# Environment variables
+# Bí mật
 .env
+.env.*
+!.env.example
 
-# IDE
+# File sinh ra khi chạy
+out/
+
+# Editor / OS
 .vscode/
 .idea/
-*.swp
-*.swo
-
-# OS
-.DS_Store
 Thumbs.db
+.DS_Store
 
-# Docker volumes
-docker-volumes/
-
-# Data files (large)
-data/qcvn/*.pdf
-data/tcvn/*.pdf
-data/samples/*.ifc
-
-# Cache
-.cache/
-*.cache
-
-# Logs
-logs/
-*.log
-
-# Test
-.pytest_cache/
-htmlcov/
-.coverage
-
-# Tooling / Local agent files
+# File làm việc của agent, chỉ để trên máy
 .agent/
-.understand-anything/
+.agents/
+.claude/
+CLAUDE.md
 
+# Bộ chấm: thư mục từng lần chạy chỉ để trên máy, bảng điểm thì giữ lại để so sánh
+/eval/ket-qua/*/*/
+/eval/ket-qua/*/anh.md
+
+# Giao diện web (đợt 4): bản build, thư viện npm, kết quả e2e; dự án người dùng chỉ để trên máy
+/web/node_modules/
+/web/dist/
+/web/test-results/
+/web/playwright-report/
+/web/e2e/anh/
+/du-an/

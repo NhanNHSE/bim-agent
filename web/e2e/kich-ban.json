@@ -1,0 +1,515 @@
+[
+ {
+  "khi": {
+   "loai": "thiet_ke",
+   "mo_ta_chua": "4 × 16"
+  },
+  "chat": [
+   {
+    "ngu": 1,
+    "calls": [
+     [
+      "ghi_yeu_cau",
+      {
+       "yeu_cau": [
+        "4 tầng trên lô 4 × 16 m",
+        "Phòng khách ở tầng 1",
+        "Mỗi phòng ngủ có WC riêng",
+        "Hồ bơi trên sân thượng"
+       ],
+       "tu_quyet": [
+        "Hồ bơi: 2,5 × 6 m, sâu 1,2 m",
+        "Sàn đỡ hồ bơi: dầm sàn mái tăng cứng",
+        "Cầu thang: giữa nhà, có giếng trời",
+        "Chiều cao tầng: 3,6 / 3,3 / 3,3 / 3,3 m",
+        "Phong cách: hiện đại"
+       ]
+      }
+     ],
+     [
+      "hoi_lai",
+      {
+       "mau_thuan": [
+        {
+         "van_de": "2 ô tô đỗ song song cần mặt tiền rộng khoảng 5,5 m, lô của bạn rộng 4 m",
+         "loai": "khong_du_cho",
+         "cach_xu_ly": [
+          "Đỗ 2 xe nối đuôi theo chiều sâu — tầng 1 dành gần hết cho xe; phòng khách chuyển lên tầng 2",
+          "Chỉ đỗ 1 ô tô — giữ phòng khách ở tầng 1, đúng như mô tả",
+          "Bỏ chỗ đỗ ô tô — tầng 1 để xe máy, phòng khách rộng hơn"
+         ],
+         "khuyen_dung": 1
+        },
+        {
+         "van_de": "Mặt tiền 4 m chỉ đủ cho 1 phòng, không thể cả 3 phòng ngủ đều có cửa sổ ra mặt tiền",
+         "loai": "nguoc_nhau",
+         "cach_xu_ly": [
+          "1 phòng ra mặt tiền, 2 phòng lấy sáng từ giếng trời và mặt sau — giữ đủ 3 phòng ngủ mỗi tầng; phòng giữa nhỏ hơn",
+          "Giảm còn 2 phòng ngủ mỗi tầng — 1 phòng trước, 1 phòng sau, cả hai đều có cửa sổ ra ngoài",
+          "Không cần phòng nào cũng nhìn ra mặt tiền — agent tự xếp phòng, mỗi phòng vẫn có cửa sổ"
+         ],
+         "khuyen_dung": 0
+        }
+       ]
+      }
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "khi": {
+   "loai": "thiet_ke"
+  },
+  "chat": [
+   {
+    "ngu": 1.5,
+    "calls": [
+     [
+      "ghi_yeu_cau",
+      {
+       "yeu_cau": [
+        "Nhà một tầng, hai phòng",
+        "Mái dốc lợp ngói",
+        "Cửa chính quay ra đường"
+       ],
+       "tu_quyet": [
+        "Chiều cao tầng: 3,3 m",
+        "Khoảng lùi hai bên: 2 m",
+        "Móng: móng đơn dưới cột"
+       ]
+      }
+     ],
+     [
+      "viet_thiet_ke",
+      {
+       "ban_thiet_ke": {
+        "khuon": "ban-thiet-ke/1",
+        "ten": "nha-thu",
+        "tieu_de": "Nhà mẫu thử giao diện",
+        "khu_dat": {
+         "rong_m": 12,
+         "dai_m": 14
+        },
+        "tang": [
+         {
+          "id": "T1",
+          "ten": "Tầng 1",
+          "cao_m": 3.3
+         }
+        ],
+        "khoi": [
+         {
+          "id": "A",
+          "hcn": {
+           "x": 2,
+           "y": 2,
+           "rong": 8,
+           "sau": 6
+          },
+          "tu_tang": "T1",
+          "den_tang": "T1"
+         }
+        ],
+        "phong": [
+         {
+          "id": "P1",
+          "ten": "Phòng khách",
+          "tang": "T1",
+          "loai": "khach",
+          "hcn": {
+           "x": 2,
+           "y": 2,
+           "rong": 4.5,
+           "sau": 6
+          }
+         },
+         {
+          "id": "P2",
+          "ten": "Phòng ngủ",
+          "tang": "T1",
+          "loai": "ngu",
+          "hcn": {
+           "x": 6.5,
+           "y": 2,
+           "rong": 3.5,
+           "sau": 6
+          }
+         }
+        ],
+        "cua": [
+         {
+          "id": "D2",
+          "loai": "cua_di",
+          "mau": "go",
+          "phong": "P2",
+          "canh": "trai",
+          "cach_m": 1.0,
+          "rong_m": 0.9,
+          "cao_m": 2.2
+         },
+         {
+          "id": "W1",
+          "loai": "cua_so",
+          "mau": "chu_nhat",
+          "phong": "P2",
+          "canh": "sau",
+          "rong_m": 1.2,
+          "cao_m": 1.4
+         },
+         {
+          "id": "W2",
+          "loai": "cua_so",
+          "mau": "chu_nhat",
+          "phong": "P1",
+          "canh": "trai",
+          "rong_m": 1.2,
+          "cao_m": 1.4
+         }
+        ],
+        "mai": [
+         {
+          "id": "M1",
+          "hcn": {
+           "x": 2,
+           "y": 2,
+           "rong": 8,
+           "sau": 6
+          },
+          "tren_tang": "T1",
+          "doc_deg": 30
+         }
+        ],
+        "gia_dinh": [
+         "Chiều cao tầng: 3,3 m",
+         "Khoảng lùi hai bên: 2 m",
+         "Mái: dốc 30°, lợp ngói đỏ",
+         "Cửa đi chính: gỗ, rộng 1,6 m",
+         "Móng: móng đơn dưới cột"
+        ]
+       }
+      }
+     ]
+    ]
+   },
+   {
+    "ngu": 1.5,
+    "calls": [
+     [
+      "dung_va_kiem_tra",
+      {}
+     ]
+    ]
+   },
+   {
+    "ngu": 1.5,
+    "calls": [
+     [
+      "sua_thiet_ke",
+      {
+       "thao_tac": [
+        {
+         "lam": "them",
+         "muc": "cua",
+         "gia_tri": {
+          "id": "D1",
+          "loai": "cua_di",
+          "mau": "go",
+          "phong": "P1",
+          "canh": "truoc",
+          "rong_m": 1.6,
+          "cao_m": 2.4
+         }
+        }
+       ]
+      }
+     ]
+    ]
+   },
+   {
+    "ngu": 1.5,
+    "calls": [
+     [
+      "dung_va_kiem_tra",
+      {}
+     ]
+    ]
+   },
+   {
+    "ngu": 1.5,
+    "calls": [
+     [
+      "render_va_cham",
+      {}
+     ]
+    ]
+   },
+   {
+    "ngu": 10,
+    "calls": [
+     [
+      "hoan_tat",
+      {
+       "tom_tat": "Nhà một tầng hai phòng, mái dốc."
+      }
+     ]
+    ]
+   }
+  ],
+  "json": [
+   {
+    "tieu_chi": [
+     {
+      "ten": "hình khối",
+      "diem": 7.6,
+      "nhan_xet": "cân đối"
+     }
+    ],
+    "diem_chung": 7.6,
+    "can_sua": []
+   }
+  ]
+ },
+ {
+  "khi": {
+   "loai": "tra_loi"
+  },
+  "chat": [
+   {
+    "ngu": 1,
+    "calls": [
+     [
+      "viet_thiet_ke",
+      {
+       "ban_thiet_ke": {
+        "khuon": "ban-thiet-ke/1",
+        "ten": "nha-thu",
+        "tieu_de": "Nhà mẫu thử giao diện",
+        "khu_dat": {
+         "rong_m": 12,
+         "dai_m": 14
+        },
+        "tang": [
+         {
+          "id": "T1",
+          "ten": "Tầng 1",
+          "cao_m": 3.3
+         }
+        ],
+        "khoi": [
+         {
+          "id": "A",
+          "hcn": {
+           "x": 2,
+           "y": 2,
+           "rong": 8,
+           "sau": 6
+          },
+          "tu_tang": "T1",
+          "den_tang": "T1"
+         }
+        ],
+        "phong": [
+         {
+          "id": "P1",
+          "ten": "Phòng khách",
+          "tang": "T1",
+          "loai": "khach",
+          "hcn": {
+           "x": 2,
+           "y": 2,
+           "rong": 4.5,
+           "sau": 6
+          }
+         },
+         {
+          "id": "P2",
+          "ten": "Phòng ngủ",
+          "tang": "T1",
+          "loai": "ngu",
+          "hcn": {
+           "x": 6.5,
+           "y": 2,
+           "rong": 3.5,
+           "sau": 6
+          }
+         }
+        ],
+        "cua": [
+         {
+          "id": "D1",
+          "loai": "cua_di",
+          "mau": "go",
+          "phong": "P1",
+          "canh": "truoc",
+          "rong_m": 1.6,
+          "cao_m": 2.4
+         },
+         {
+          "id": "D2",
+          "loai": "cua_di",
+          "mau": "go",
+          "phong": "P2",
+          "canh": "trai",
+          "cach_m": 1.0,
+          "rong_m": 0.9,
+          "cao_m": 2.2
+         },
+         {
+          "id": "W1",
+          "loai": "cua_so",
+          "mau": "chu_nhat",
+          "phong": "P2",
+          "canh": "sau",
+          "rong_m": 1.2,
+          "cao_m": 1.4
+         },
+         {
+          "id": "W2",
+          "loai": "cua_so",
+          "mau": "chu_nhat",
+          "phong": "P1",
+          "canh": "trai",
+          "rong_m": 1.2,
+          "cao_m": 1.4
+         }
+        ],
+        "mai": [
+         {
+          "id": "M1",
+          "hcn": {
+           "x": 2,
+           "y": 2,
+           "rong": 8,
+           "sau": 6
+          },
+          "tren_tang": "T1",
+          "doc_deg": 30
+         }
+        ],
+        "gia_dinh": [
+         "Chiều cao tầng: 3,3 m",
+         "Khoảng lùi hai bên: 2 m",
+         "Mái: dốc 30°, lợp ngói đỏ",
+         "Cửa đi chính: gỗ, rộng 1,6 m",
+         "Móng: móng đơn dưới cột"
+        ]
+       }
+      }
+     ]
+    ]
+   },
+   {
+    "ngu": 1,
+    "calls": [
+     [
+      "dung_va_kiem_tra",
+      {}
+     ]
+    ]
+   },
+   {
+    "ngu": 1,
+    "calls": [
+     [
+      "render_va_cham",
+      {}
+     ]
+    ]
+   },
+   {
+    "ngu": 1,
+    "calls": [
+     [
+      "hoan_tat",
+      {
+       "tom_tat": "Nhà phố, 1 chỗ đỗ ô tô."
+      }
+     ]
+    ]
+   }
+  ],
+  "json": [
+   {
+    "tieu_chi": [
+     {
+      "ten": "hình khối",
+      "diem": 7.2,
+      "nhan_xet": "cân đối"
+     }
+    ],
+    "diem_chung": 7.2,
+    "can_sua": []
+   }
+  ]
+ },
+ {
+  "khi": {
+   "loai": "sua_bang_loi"
+  },
+  "chat": [
+   {
+    "ngu": 1,
+    "calls": [
+     [
+      "sua_thiet_ke",
+      {
+       "thao_tac": [
+        {
+         "lam": "sua",
+         "muc": "phong",
+         "id": "P2",
+         "gia_tri": {
+          "ten": "Phòng làm việc"
+         }
+        }
+       ]
+      }
+     ]
+    ]
+   },
+   {
+    "ngu": 1,
+    "calls": [
+     [
+      "dung_va_kiem_tra",
+      {}
+     ]
+    ]
+   },
+   {
+    "ngu": 1,
+    "calls": [
+     [
+      "render_va_cham",
+      {}
+     ]
+    ]
+   },
+   {
+    "ngu": 1,
+    "calls": [
+     [
+      "hoan_tat",
+      {
+       "tom_tat": "Đã đổi phòng ngủ thành phòng làm việc."
+      }
+     ]
+    ]
+   }
+  ],
+  "json": [
+   {
+    "tieu_chi": [
+     {
+      "ten": "hình khối",
+      "diem": 7.4,
+      "nhan_xet": "cân đối"
+     }
+    ],
+    "diem_chung": 7.4,
+    "can_sua": []
+   }
+  ]
+ }
+]

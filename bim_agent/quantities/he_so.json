@@ -1,0 +1,14 @@
+{
+  "_ghi_chu": "Hệ số ước tính khối lượng. Sửa được; mọi số ở đây là kinh nghiệm sơ bộ, kỹ sư thay bằng số tính toán thật.",
+  "ham_luong_thep_kg_m3": {
+    "mong": 90,
+    "giang": 120,
+    "cot": 160,
+    "dam": 150,
+    "san": 100,
+    "thang": 90
+  },
+  "mo_rong_ho_mong_m": 0.2,
+  "lot_mong_day_m": 0.1,
+  "lot_mong_mo_rong_m": 0.1
+}

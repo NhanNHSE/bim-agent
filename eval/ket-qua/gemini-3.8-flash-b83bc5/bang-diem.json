@@ -1,0 +1,174 @@
+{
+ "dot": "gemini-3.8-flash-b83bc5",
+ "model": "gemini-3.8-flash",
+ "render": true,
+ "cap_nhat": "2026-12-11 16:24",
+ "tong": {
+  "du_kien": 6,
+  "xong": 3,
+  "dang_do": 1,
+  "dat": 0,
+  "luot_goi": 80,
+  "thoi_gian_s": 3515.7
+ },
+ "ca": {
+  "02-nha-cap-4-mai-thai": {
+   "ten": "Nhà cấp 4 mái Thái ở quê (mô tả rất ngắn)",
+   "du_kien": 2,
+   "xong": 0,
+   "dat": 0,
+   "agent_dat": 0,
+   "dung_vi": {},
+   "tieu_chi_dat": null,
+   "vong_tb": null,
+   "luot_goi_tb": null,
+   "thoi_gian_tb_s": null,
+   "truot": {},
+   "chua_dung_duoc": []
+  },
+  "03-biet-thu-tan-co-dien": {
+   "ten": "Biệt thự 3 tầng tân cổ điển, mái Thái nhiều lớp",
+   "du_kien": 2,
+   "xong": 1,
+   "dat": 0,
+   "agent_dat": 0,
+   "dung_vi": {
+    "anh_chua_dat": 1
+   },
+   "tieu_chi_dat": 1.0,
+   "vong_tb": 5.0,
+   "luot_goi_tb": 20.0,
+   "thoi_gian_tb_s": 1073.4,
+   "truot": {
+    "kết quả": 1
+   },
+   "chua_dung_duoc": [
+    "Mái Thái giao nhau phức tạp / nhiều lớp mái chồng lớp (thư viện hỗ trợ mái chóp đơn trên từng khối)",
+    "Cột thật sự đỡ ban công / kết cấu sảnh riêng (cột trong thư viện là cột trang trí)"
+   ]
+  },
+  "07-van-phong-7-tang": {
+   "ten": "Tòa văn phòng 7 tầng + 1 hầm, vách kính",
+   "du_kien": 2,
+   "xong": 2,
+   "dat": 0,
+   "agent_dat": 0,
+   "dung_vi": {
+    "anh_chua_dat": 2
+   },
+   "tieu_chi_dat": 0.9,
+   "vong_tb": 6.5,
+   "luot_goi_tb": 23.5,
+   "thoi_gian_tb_s": 791.6,
+   "truot": {
+    "kết quả": 2,
+    "cạnh ngắn": 1
+   },
+   "chua_dung_duoc": [
+    "Chi tiết cụm 3 thang máy chung giếng (thư viện dựng từng giếng thang_may độc lập)",
+    "Hệ thống MEP chi tiết (chiller/VRV, BMS, trạm biến áp, sprinkler)",
+    "Hệ thống điều hòa trung tâm VRV/chiller, hệ thống BMS và PCCC chi tiết trên bản vẽ cơ điện",
+    "Chi tiết chia cabin vệ sinh nam nữ riêng biệt bên trong cụm WC đơn"
+   ]
+  }
+ },
+ "lan_chay": [
+  {
+   "ca": "02-nha-cap-4-mai-thai",
+   "lan": 1,
+   "thu_muc": "02-nha-cap-4-mai-thai/lan-1",
+   "vong": 3,
+   "luot_goi": 13,
+   "token": 318519,
+   "thoi_gian_s": 859.0,
+   "chua_dung_duoc": [],
+   "trang_thai": "dang_do",
+   "tam_dung": "loi_ai"
+  },
+  {
+   "ca": "03-biet-thu-tan-co-dien",
+   "lan": 1,
+   "thu_muc": "03-biet-thu-tan-co-dien/lan-1",
+   "vong": 5,
+   "luot_goi": 20,
+   "token": 799635,
+   "thoi_gian_s": 1073.4,
+   "chua_dung_duoc": [
+    "Mái Thái giao nhau phức tạp / nhiều lớp mái chồng lớp (thư viện hỗ trợ mái chóp đơn trên từng khối)",
+    "Cột thật sự đỡ ban công / kết cấu sảnh riêng (cột trong thư viện là cột trang trí)"
+   ],
+   "trang_thai": "xong",
+   "ly_do": "anh_chua_dat",
+   "phien_ban": 8,
+   "diem_anh": 6.1,
+   "diem_anh_cao_nhat": 6.1,
+   "dat": false,
+   "so_dat": 25,
+   "so_tieu_chi": 26,
+   "truot": [
+    "kết quả"
+   ]
+  },
+  {
+   "ca": "07-van-phong-7-tang",
+   "lan": 1,
+   "thu_muc": "07-van-phong-7-tang/lan-1",
+   "vong": 6,
+   "luot_goi": 24,
+   "token": 440844,
+   "thoi_gian_s": 552.3,
+   "chua_dung_duoc": [
+    "Chi tiết cụm 3 thang máy chung giếng (thư viện dựng từng giếng thang_may độc lập)",
+    "Hệ thống MEP chi tiết (chiller/VRV, BMS, trạm biến áp, sprinkler)"
+   ],
+   "trang_thai": "xong",
+   "ly_do": "anh_chua_dat",
+   "phien_ban": 6,
+   "diem_anh": 6.8,
+   "diem_anh_cao_nhat": 6.8,
+   "dat": false,
+   "so_dat": 19,
+   "so_tieu_chi": 21,
+   "truot": [
+    "kết quả",
+    "cạnh ngắn"
+   ]
+  },
+  {
+   "ca": "02-nha-cap-4-mai-thai",
+   "lan": 2,
+   "thu_muc": "02-nha-cap-4-mai-thai/lan-2",
+   "trang_thai": "chua_chay"
+  },
+  {
+   "ca": "03-biet-thu-tan-co-dien",
+   "lan": 2,
+   "thu_muc": "03-biet-thu-tan-co-dien/lan-2",
+   "trang_thai": "chua_chay"
+  },
+  {
+   "ca": "07-van-phong-7-tang",
+   "lan": 2,
+   "thu_muc": "07-van-phong-7-tang/lan-2",
+   "vong": 7,
+   "luot_goi": 23,
+   "token": 575938,
+   "thoi_gian_s": 1031.0,
+   "chua_dung_duoc": [
+    "Hệ thống điều hòa trung tâm VRV/chiller, hệ thống BMS và PCCC chi tiết trên bản vẽ cơ điện",
+    "Chi tiết chia cabin vệ sinh nam nữ riêng biệt bên trong cụm WC đơn"
+   ],
+   "trang_thai": "xong",
+   "ly_do": "anh_chua_dat",
+   "phien_ban": 6,
+   "diem_anh": 6.38,
+   "diem_anh_cao_nhat": 6.38,
+   "dat": false,
+   "so_dat": 20,
+   "so_tieu_chi": 21,
+   "truot": [
+    "kết quả"
+   ]
+  }
+ ]
+}

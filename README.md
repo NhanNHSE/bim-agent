@@ -1,183 +1,292 @@
-# 🏗️ BIM AI Agent — Trợ lý Quy chuẩn Xây dựng
+# BIM Agent
 
-AI Agent tra cứu QCVN/TCVN xây dựng Việt Nam, sử dụng **GraphRAG** (Knowledge Graph + Vector Search) kết hợp **Gemini AI**, tích hợp động cơ sinh mô hình thiết kế tự động (**IFC4 BIM Generator**).
+**Mô tả công trình bằng lời → nhận mô hình BIM, ảnh phối cảnh, bản vẽ, khối lượng và chi phí.**
 
-[![CI](https://github.com/NhanNHSE/bim-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/NhanNHSE/bim-agent/actions)
+Bạn viết như đang nói chuyện với kiến trúc sư. Một agent AI đọc lời mô tả tiếng Việt, tự thiết kế phần bạn không nói,
+tự kiểm tra công năng, quy chuẩn và kết cấu, tự sửa tới khi đạt, rồi dựng mô hình **IFC4** thật (mở được bằng Revit,
+ArchiCAD). Mọi thứ chạy trên máy của bạn, qua một giao diện web.
 
-## Kiến trúc hệ thống
+*Describe a building in plain Vietnamese. An AI agent designs it, checks and fixes it, then delivers an IFC4 model,
+renders, 2D drawings, quantities and a cost estimate. Runs locally with a web UI.*
 
-```
-┌──────────────────────────────────────────────────────────────────┐
-│                        Ubuntu Server (WSL)                       │
-│  ┌──────────┐   ┌──────────────────┐   ┌────────────────────┐   │
-│  │ Frontend  │──▶│  Backend (FastAPI)│──▶│  GraphRAG Pipeline │   │
-│  │  (Nginx)  │   │  Port 8000       │   │                    │   │
-│  │  Port 80  │   │                  │   │  ┌──────────────┐  │   │
-│  └──────────┘   │  • Agent Router   │   │  │ Qdrant       │  │   │
-│                  │  • Tool Registry  │   │  │ (Vector DB)  │  │   │
-│                  │  • Reflection     │   │  ├──────────────┤  │   │
-│                  │  • IFC Generator  │   │  │ Neo4j        │  │   │
-│                  └──────────────────┘   │  │ (Graph DB)   │  │   │
-│                                         │  ├──────────────┤  │   │
-│  ┌──────────┐   ┌──────────────────┐   │  │ Gemini API   │  │   │
-│  │ Postgres │   │     Redis        │   │  │ (LLM)        │  │   │
-│  │ (Users)  │   │     (Cache)      │   │  └──────────────┘  │   │
-│  └──────────┘   └──────────────────┘   └────────────────────┘   │
-└──────────────────────────────────────────────────────────────────┘
-```
+![Biệt thự 2 tầng tân cổ điển do agent tự thiết kế từ lời mô tả](docs/anh/biet-thu-tu-mo-ta.jpg)
 
-## Tính năng nổi bật
+<sub>Biệt thự trên do agent tự thiết kế từ một đoạn mô tả, qua 7 vòng tự kiểm tra và sửa. Ảnh render bằng Blender từ
+chính file IFC agent dựng ra.</sub>
 
-| Chức năng | Mô tả |
+<details>
+<summary><b>Lời mô tả đã dùng</b> (bấm để xem)</summary>
+
+> Biệt thự 2 tầng tân cổ điển cho gia đình 6 người (ông bà, vợ chồng, 2 con). Lô đất rộng 14 m giáp đường, sâu 22 m.
+> Nhà lùi 5 m so với ranh trước, cách ranh trái 1,5 m, cách ranh sau 5 m. Không cần cổng, tường rào.
+>
+> Hình khối: khối chính 2 tầng rộng 8,5 m, sâu 12 m. Khối phụ 1 tầng sát bên phải, rộng 3,5 m, sâu 6 m, mặt trước
+> thụt 1 m so với khối chính. Giữa mặt tiền có sảnh nhô ra 2,4 m, rộng 3,6 m, 2 cột tròn đường kính 0,3 m đỡ ban công
+> tầng 2 phía trên. Nền cao hơn sân 0,45 m, 3 bậc tam cấp rộng bằng sảnh. Tầng 1 cao 3,6 m, tầng 2 cao 3,3 m.
+>
+> Tầng 1: phòng khách 22 m² ngay sau sảnh, cửa chính gỗ 2 cánh 1,6 × 2,6 m; phòng ăn 14 m² sau phòng khách, thông nhau
+> không tường ngăn; bếp 12 m² góc sau bên trái, có cửa ra sân sau; phòng ngủ ông bà 15 m² phía trước bên phải, có WC
+> riêng 4 m²; cầu thang chữ U giữa nhà sát tường phải, vế rộng 1 m; hành lang rộng 1,2 m nối các phòng và sang khối
+> phụ; WC chung 3,5 m² phía sau. Khối phụ: phòng làm việc 13 m² phía trước, kho 6 m² phía sau.
+>
+> Tầng 2: phòng ngủ master 20 m² phía trước bên trái, WC riêng 5 m², cửa kính ra ban công trên sảnh; phòng thờ 8 m²
+> phía trước bên phải; sinh hoạt chung 12 m² giữa nhà cạnh cầu thang; 2 phòng ngủ con 13 m² ở hai góc sau; WC chung
+> 4 m² giữa hai phòng con; góc giặt 3 m². Ban công trên sảnh có lan can con tiện ba mặt. Phòng ngủ nào cũng có cửa sổ
+> ra ngoài.
+>
+> Cửa sổ tầng 1 vòm bán nguyệt rộng 1,2 m, cao 2 m kể cả vòm. Cửa sổ tầng 2 chữ nhật 1,2 × 1,6 m; riêng phòng thờ cửa
+> sổ vòm.
+>
+> Mái chóp lợp ngói đất nung nâu đỏ, dốc 30°, vươn 0,8 m; khối phụ có mái chóp riêng thấp hơn. Tường ngoài sơn kem,
+> phào chỉ trắng quanh các tầng và cửa sổ, cột và lan can trắng, bậc và nền sảnh đá granite xám.
+
+</details>
+
+## Một lần thiết kế cho ra những gì
+
+| Đầu ra | Nội dung |
 |---|---|
-| 🔍 **GraphRAG** | Kết hợp Vector Search + Knowledge Graph cho suy luận đa chặng chuyên sâu (multi-hop reasoning) về QCVN/TCVN. |
-| 📋 **Tra cứu QCVN/TCVN** | Tra cứu thông minh, trích dẫn chính xác điều khoản quy chuẩn xây dựng Việt Nam. |
-| 🌉 **Thiết kế cầu dầm BTCT** | AI tự động sinh mô hình cầu dầm bê tông cốt thép hoàn chỉnh (mố cầu, trụ cầu, dầm dọc chữ I, bản mặt cầu, hệ gối cầu, lan can thép, và hệ thống móng cọc khoan nhồi) chuẩn IFC4. |
-| 🏢 **Thiết kế tòa nhà** | AI sinh mô hình hình học tòa nhà 3D tự động từ mô tả ngôn ngữ tự nhiên. |
-| 📊 **Xuất dữ liệu PLAXIS 3D** | Tự động xuất thông số kích thước cấu kiện móng cọc mố trụ sang file JSON làm đầu vào phân tích địa kỹ thuật cho PLAXIS 3D. |
-| 🧊 **3D Viewer** | Render mô hình BIM trực tiếp trên trình duyệt sử dụng Three.js, hỗ trợ tương tác chọn cấu kiện hiển thị bảng thuộc tính trực quan. |
-| 💬 **Streaming SSE** | Server-Sent Events cho phản hồi phản ánh thời gian thực của đại lý (Agent). |
-| 🔐 **Auth + RBAC** | JWT authentication, phân quyền dựa trên vai trò (Role-Based Access Control). |
+| **Mô hình BIM** `model.ifc` | IFC4 đầy đủ: tường, sàn, cột, dầm, móng, mái, cửa, cầu thang, lan can, phòng; có vật liệu và bộ khối lượng `Qto_*` |
+| **Mô hình 3D** `model.glb` | Xem xoay trong trình duyệt, bấm vào từng cấu kiện để xem thông số |
+| **Ảnh render** | Phối cảnh, mặt tiền, trong lòng nhà; Blender EEVEE với vân vật liệu thật |
+| **Bản vẽ 2D** PDF + DXF | Mặt bằng từng tầng, 4 mặt đứng, 2 mặt cắt; khổ A3, tỉ lệ 1:100, cắt thẳng từ mô hình |
+| **Khối lượng và chi phí** `.xlsx` | Đo từ IFC: đào đất, bê tông, cốp pha, thép, xây, trát, sơn, lợp mái…; đơn giá TP.HCM 2026, sửa được |
+| **Báo cáo kiểm tra** | Lỗi và cảnh báo theo bộ luật công năng, QCVN/TCVN, kết cấu sơ bộ, kèm nguồn điều khoản |
 
----
+Mọi file đều sinh từ **cùng một mô hình IFC**. Sửa mô hình thì bản vẽ, khối lượng và chi phí đổi theo.
 
-## Yêu cầu hệ thống
+## Giao diện
 
-- **OS**: Ubuntu 22.04+ hoặc Windows 11 với **WSL2** (Ubuntu-22.04+)
-- **Docker**: 24.0+ & Docker Compose v2
-- **RAM**: ≥ 8GB (khuyến nghị 16GB)
-- **Disk**: ≥ 10GB trống
-- **API Key**: Google Gemini API key
+<table>
+  <tr>
+    <td width="50%"><img src="docs/anh/giao-dien-mo-ta.jpg" alt="Màn mô tả công trình"></td>
+    <td width="50%"><img src="docs/anh/giao-dien-ket-qua.jpg" alt="Màn kết quả với mô hình 3D"></td>
+  </tr>
+  <tr>
+    <td><b>Mô tả bằng lời.</b> Ngắn hay dài đều được; phần bạn không nói, agent tự quyết và ghi lại.</td>
+    <td><b>Kết quả.</b> Xem 3D theo từng tầng, bấm chọn cấu kiện, nhờ agent sửa riêng một chỗ, tải IFC, bản vẽ, ảnh.</td>
+  </tr>
+  <tr>
+    <td><img src="docs/anh/giao-dien-ban-ve.jpg" alt="Màn bản vẽ 2D"></td>
+    <td><img src="docs/anh/giao-dien-khoi-luong.jpg" alt="Màn khối lượng và chi phí"></td>
+  </tr>
+  <tr>
+    <td><b>Bản vẽ 2D.</b> 8 tờ A3 cắt từ mô hình; phóng to, tải PDF hoặc DXF từng tờ hay cả bộ.</td>
+    <td><b>Khối lượng và chi phí.</b> Sửa đơn giá ngay trong bảng, tổng tính lại tức thì, tải Excel có công thức.</td>
+  </tr>
+  <tr>
+    <td><img src="docs/anh/giao-dien-hoi-lai.jpg" alt="Agent hỏi lại khi mô tả mâu thuẫn"></td>
+    <td valign="top">
+      <b>Hỏi lại khi mô tả mâu thuẫn.</b> Agent chỉ dừng lại hỏi khi hai yêu cầu không thể cùng đúng, hoặc làm theo sẽ
+      không an toàn. Mỗi chỗ có vài cách xử lý và một cách khuyên dùng.<br><br>
+      Ngoài ra còn có:
+      <ul>
+        <li>sửa bằng lời ("thêm một cửa sổ ở phòng ngủ 2") và hoàn tác;</li>
+        <li><b>chế độ chuyên sâu</b>: sửa từng thông số, bản nháp kiểm tra nhanh, lịch sử và so sánh phiên bản;</li>
+        <li>xem từng vòng agent đã làm gì;</li>
+        <li>dùng được trên điện thoại và bằng bàn phím.</li>
+      </ul>
+    </td>
+  </tr>
+</table>
 
----
+## Dựng được nhiều loại công trình
 
-## Cài đặt & Khởi chạy
+<table>
+  <tr>
+    <td width="33%"><img src="bim_agent/agent/anh_moc/biet-thu-mau.jpg" alt="Biệt thự"></td>
+    <td width="33%"><img src="bim_agent/agent/anh_moc/chung_cu.jpg" alt="Chung cư"></td>
+    <td width="33%"><img src="bim_agent/agent/anh_moc/van_phong.jpg" alt="Văn phòng"></td>
+  </tr>
+  <tr>
+    <td><b>Nhà ở</b>: nhà phố, nhà cấp 4, biệt thự, villa. Mái chóp, mái bằng, cửa vòm, phào chỉ, lan can con tiện.</td>
+    <td><b>Chung cư</b>: tầng điển hình, tầng hầm, dốc xe, thang máy, mặt kính.</td>
+    <td><b>Văn phòng</b>: lưới cột, vách kính treo, lam nhôm, vườn trên mái.</td>
+  </tr>
+  <tr>
+    <td><img src="bim_agent/agent/anh_moc/truong_hoc.jpg" alt="Trường học"></td>
+    <td><img src="bim_agent/agent/anh_moc/chua.jpg" alt="Chùa"></td>
+    <td><img src="bim_agent/agent/anh_moc/nha_xuong.jpg" alt="Nhà xưởng"></td>
+  </tr>
+  <tr>
+    <td><b>Trường học</b>: dãy phòng học, hành lang hở, lan can, mái tôn.</td>
+    <td><b>Chùa</b>: mái cong đầu đao, chồng diêm, khung gỗ kê chân tảng, cửa bức bàn.</td>
+    <td><b>Nhà xưởng</b>: khung thép chữ I tiền chế, mái tôn có cửa trời, xà gồ, cầu trục, cửa cuốn.</td>
+  </tr>
+</table>
 
-### 1. Khởi động Docker trong WSL (Nếu dùng Windows)
-Nếu chạy trên Windows thông qua WSL, bạn cần chắc chắn Docker daemon đã hoạt động. Khởi động dịch vụ trực tiếp với quyền `root` để tránh các lỗi phân quyền:
-```bash
-wsl -u root service docker start
+![Bên trong nhà xưởng: khung thép, xà gồ, cầu trục và cửa cuốn](docs/anh/nha-xuong-ben-trong.jpg)
+
+<sub>Ảnh chụp từ bên trong nhà xưởng mẫu: mọi cấu kiện đều là phần tử IFC thật (`IfcColumn`, `IfcBeam`, `IfcMember`,
+`IfcTransportElement`…), không phải hình vẽ trang trí.</sub>
+
+## Cách hoạt động
+
+```mermaid
+flowchart LR
+    A[Lời mô tả] --> B[Agent AI<br/>ghi yêu cầu, viết bản thiết kế]
+    B --> C{Kiểm tra<br/>công năng, quy chuẩn,<br/>kết cấu}
+    C -- còn lỗi --> B
+    C -- đạt --> D[Dựng IFC4<br/>Blender + Bonsai]
+    D --> E{Render và<br/>tự chấm ảnh}
+    E -- chưa đẹp --> B
+    E -- đạt --> F[Xuất hồ sơ<br/>bản vẽ, khối lượng,<br/>chi phí, báo cáo]
+    B -. mô tả mâu thuẫn .-> G[Hỏi lại người dùng]
 ```
 
-### 2. Clone Dự án & Cấu hình môi trường
-```bash
-git clone https://github.com/NhanNHSE/bim-agent.git
-cd bim-agent
+1. **Agent không vẽ hình.** Nó viết một **bản thiết kế** dạng JSON theo khuôn mẫu chặt: khối nhà, tầng, phòng, cửa,
+   mái, phong cách. Code tất định dựng bản thiết kế đó thành IFC: cùng bản thiết kế thì luôn ra cùng mô hình.
+2. **Kiểm tra bằng code, không bằng cảm giác.** Bộ luật kiểm các lỗi như:
+   - phòng chồng nhau, phòng nằm ngoài khối nhà, cửa không có tường;
+   - diện tích so với yêu cầu, chiều cao thông thủy, ánh sáng tự nhiên;
+   - cầu thang, lan can, hành lang;
+   - mật độ xây dựng, vượt ranh đất;
+   - kết cấu sơ bộ: nhịp dầm, cột không có gì đỡ, cửa cắt qua dầm.
 
-cp .env.example .env
-# Chỉnh sửa file .env điền GEMINI_API_KEY, POSTGRES_PASSWORD, NEO4J_PASSWORD, JWT_SECRET_KEY
-```
+   Lỗi trả về cho agent kèm vị trí để nó tự sửa.
+3. **Tự chấm ảnh.** Agent render ảnh phối cảnh, so với ảnh mốc đã duyệt của cùng loại công trình, rồi tự sửa phần
+   trông chưa đạt.
+4. **Có giới hạn.** Mỗi lần chạy có số vòng và số lượt gọi AI tối đa. Hết lượt thì dừng, lưu lại, và chạy tiếp được.
 
-### 3. Build & Khởi chạy Container
-```bash
-# Chạy ở môi trường Production (cổng 3001)
-docker compose up -d --build
+Chi tiết: [kiến trúc](ARCHITECTURE.md) · [thiết kế sản phẩm và các quyết định](docs/thiet-ke.md).
 
-# Bật chế độ phát triển (bật hot-reload và mở cổng DB ra máy host)
-docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build
-```
+## Kết quả đo bằng bộ chấm
 
-### 4. Nạp cơ sở dữ liệu quy chuẩn (Qdrant & Neo4j)
-```bash
-# Nạp dữ liệu văn bản mẫu
-docker exec bim-backend python scripts/ingest_qcvn.py
+[`eval/cases.toml`](eval/cases.toml) có 12 đoạn mô tả đúng như người dùng sẽ gõ. Máy chấm đọc file IFC agent sinh ra và
+so với các tiêu chí của từng ca: số tầng, kích thước, loại cấu kiện, các phòng, vật liệu… Kết quả tốt nhất với
+`gemini-3.8-flash`:
 
-# Xây dựng đồ thị tri thức GraphRAG
-docker exec bim-backend python scripts/build_graph.py
-```
-
-### 5. Cấp quyền quản trị
-Người dùng chỉ tự đăng ký được vai trò `engineer`, `architect` hoặc `viewer`. Vai trò `admin` / `project_manager` do người vận hành cấp cho tài khoản đã đăng ký:
-```bash
-docker exec bim-backend python scripts/set_role.py --email user@example.com --role admin
-```
-
----
-
-## Truy cập Dịch vụ
-
-| Thành phần | Đường dẫn | Ghi chú |
+| Ca | Tiêu chí đạt | Ghi chú |
 |---|---|---|
-| **Frontend UI** | [http://localhost:3001](http://localhost:3001) | Giao diện Chat + Visualizer 3D |
-| **API Docs (Swagger)** | [http://localhost:8001/docs](http://localhost:8001/docs) | Tài liệu API FastAPI |
-| **Qdrant Dashboard** | [http://localhost:6335/dashboard](http://localhost:6335/dashboard) | Quản lý Vector DB *(Chỉ Dev)* |
-| **Neo4j Browser** | [http://localhost:7475](http://localhost:7475) | Truy vấn đồ thị tri thức *(Chỉ Dev)* |
+| 01 · Nhà phố 3 tầng + tum | 19 / 23 | |
+| 02 · Nhà cấp 4 mái Thái ở quê | 17 / 18 | |
+| 03 · Biệt thự 3 tầng tân cổ điển | 25 / 26 | |
+| 04 · Villa nghỉ dưỡng ven biển | 18 / 20 | |
+| 05 · Chung cư 9 tầng | 19 / 22 | |
+| 07 · Văn phòng 7 tầng | 20 / 21 | |
+| 08 · Trường tiểu học | 20 / 21 | |
+| 11 · Chánh điện chùa | 11 / 14 | chấm trước khi có mái cong; chấm lại ở đợt sau |
+| 12 · Mô tả mâu thuẫn | 2 / 2 ✅ | agent dừng lại hỏi đúng chỗ |
+| 06 · Nhà xưởng khung thép | chưa chấm lại | vừa có khung thép, cầu trục |
+| 09, 10 · Cầu, đường | chưa làm | cần IFC 4.3, để sau |
 
----
+Tiêu chí còn trượt nhiều nhất là **điểm ảnh tự chấm**: hiện được 6–6,7/10, còn ngưỡng đạt là 7. Bảng điểm từng đợt
+chấm nằm ở [`eval/ket-qua/`](eval/ket-qua/).
 
-## 🧪 Hệ thống Kiểm thử (Testing Suite)
+## Cài đặt và chạy
 
-Dự án tích hợp đầy đủ hệ thống kiểm thử tự động từ Unit/Integration Tests cho tới kiểm thử giao diện người dùng E2E.
+Cần **Windows x64**, Python 3.11, Node ≥ 24 (chỉ để build giao diện) và một key Gemini miễn phí. Mọi thứ cài vào
+trong thư mục dự án, phiên bản ghim, không cài gì vào máy. Chạy lại các lệnh cài nhiều lần đều an toàn.
 
-Mọi push/PR đều chạy CI (`.github/workflows/ci.yml`): lint, quét secret, unit test + coverage, pip-audit, build Docker, và integration test trên stack Docker thật. Cấu hình pytest/coverage/ruff nằm trong `backend/pyproject.toml`; chi tiết cách chạy ở [backend/tests/README.md](backend/tests/README.md).
-
-Chạy toàn bộ unit test trên máy (không cần Docker):
 ```bash
-cd backend
-pip install -r requirements.txt
-pip install -e . --no-deps          # để import được package `src`
-python -m pytest tests/unit
+git clone https://github.com/NhanNHSE/bim-agent.git && cd bim-agent
+
+python scripts/setup_env.py              # .venv + thư viện Python ghim trong requirements.lock
+python scripts/setup_tools.py            # Blender 5.2.5 LTS + Bonsai 0.9.0 + ảnh vân vật liệu vào .tools/ (có kiểm SHA-256)
+cd web && npm ci && npm run build && cd ..   # giao diện React → web/dist
+
+cp .env.example .env                     # rồi dán key Gemini vào GEMINI_API_KEY=
+.venv/Scripts/python -m bim_agent ai-thu # thử key (tốn 1 lượt gọi)
+.venv/Scripts/python -m bim_agent web    # mở http://127.0.0.1:8765
 ```
 
-### 1. Chạy Backend Pipeline & Thiết kế Cầu (38 Test Cases)
-Hệ thống kiểm thử này phủ toàn bộ luồng thiết kế cầu dầm BTCT, tính tuân thủ quy chuẩn, sinh hình học IFC4, trích xuất lưới và định tuyến câu lệnh thiết kế:
+Gỡ: xoá `.venv/`, `.tools/`, `web/node_modules/`, `web/dist/`.
+
+### Dùng Gemini miễn phí
+
+- Lấy key ở [Google AI Studio](https://aistudio.google.com/apikey), tạo trong một dự án Google **không gắn thanh toán**
+  thì sẽ dùng gói miễn phí. Model mặc định là `gemini-3.8-flash`; đổi bằng `BIM_MODEL` trong `.env`.
+- Gói miễn phí giới hạn số lượt gọi mỗi phút và mỗi ngày (xem
+  [số thật của key bạn](https://aistudio.google.com/rate-limit)). Một lần thiết kế thường dùng 15–30 lượt gọi.
+  Chương trình tự giãn nhịp. Hết lượt trong ngày thì nó lưu trạng thái, và hôm sau chạy lại đúng lệnh đó là làm tiếp.
+- Ở gói miễn phí, Google được dùng nội dung gửi lên để cải thiện sản phẩm. Chương trình chỉ gửi lời mô tả, bản thiết
+  kế và ảnh xem trước. Key nằm trong `.env` (không lên git) và không bao giờ được in ra log.
+
+### Dòng lệnh
+
 ```bash
-docker exec bim-backend pytest tests/unit/test_ifc_pipeline.py -v --tb=short
+# agent thiết kế từ lời mô tả, tự kiểm tra và sửa, rồi xuất trọn bộ
+.venv/Scripts/python -m bim_agent thiet-ke "Nhà cấp 4 mái Thái, 3 phòng ngủ, hiên rộng"
+
+# bản thiết kế có sẵn → IFC, kiểm tra, bản vẽ, khối lượng, chi phí, ảnh, báo cáo
+.venv/Scripts/python -m bim_agent xuat designs/biet-thu-mau.json
+
+# chỉ kiểm tra theo bộ luật / chỉ dựng IFC / render một góc
+.venv/Scripts/python -m bim_agent kiem designs/chua-mau.json
+.venv/Scripts/python -m bim_agent dung designs/nha-xuong-mau.json
+.venv/Scripts/python -m bim_agent render out/nha-xuong-mau/model.ifc --views ben_trong
+
+# chạy bộ chấm trên vài ca
+.venv/Scripts/python -m bim_agent cham-ca --ca 02,03 --lan 1
 ```
 
-* **`TestBridgeSpec`**: Kiểm tra giá trị mặc định, tự động tính số trụ cầu (`num_piers = num_spans - 1`), kiểm tra ràng buộc kích thước (`ValueError` cho giá trị $\le 0$).
-* **`TestBridgeCompliance`**: Kiểm tra tính tuân thủ quy chuẩn đường bộ/đường sắt TCVN ( clearance, deck thickness, L/h ratio...).
-* **`TestBridgeIFCGeneration`**: Kiểm tra tính toàn vẹn của mô hình IFC4 được sinh động, đảm bảo mố, trụ, dầm chữ I, gối cầu, lan can, cọc nhồi được tạo đúng dạng hình học.
-* **`TestDesignToolRouting`**: Xác thực cơ chế định tuyến từ khóa tiếng Việt (có dấu, không dấu, false-positive).
+Bản thiết kế mẫu của từng loại công trình nằm ở [`designs/`](designs/). Hướng dẫn chi tiết (biến môi trường, kiểm thử
+giao diện, bộ chấm, chạy model AI trên máy): [docs/phat-trien.md](docs/phat-trien.md).
 
-### 2. Kiểm thử Giao diện người dùng E2E (Playwright Visual Verification)
-Để kiểm thử toàn bộ luồng trực quan hóa trên màn hình (đăng nhập, chuyển chế độ Thiết kế, gửi prompt thiết kế, click nút **Xem 3D**, tương tác mô hình Three.js, hiển thị thuộc tính cấu kiện):
+## Kiểm thử
 
-#### Bước A: Cài đặt Playwright trên máy host Windows
-```powershell
-pip install playwright
-playwright install chromium
+```bash
+.venv/Scripts/python -m pytest -m "not blender"   # 467 test, không cần Blender
+.venv/Scripts/python -m pytest -m blender         # render thật bằng Blender
+.venv/Scripts/python -m ruff check .
+(cd web && npx vitest run && npx tsc --noEmit)    # 38 test logic giao diện, kiểm kiểu
+(cd web && npm run e2e)                           # Playwright đi trọn luồng trên trang thật
 ```
 
-#### Bước B: Chạy chẩn đoán giao diện nhanh (Diagnostic Check)
-```powershell
-python scratch/check_visibility.py
+Test và e2e dùng **model giả theo kịch bản**, nên không tốn lượt gọi Gemini. Mọi bước có đầu ra hình ảnh còn được
+nghiệm thu bằng mắt, so với ảnh mốc đã duyệt.
+
+## Công nghệ
+
+| Phần | Công nghệ |
+|---|---|
+| Lõi | Python 3.11, pydantic (khuôn mẫu bản thiết kế, cũng là JSON Schema cho AI) |
+| BIM | IfcOpenShell 0.9 (IFC4), Blender 5.2 LTS + Bonsai (render EEVEE, glTF) |
+| Bản vẽ, khối lượng | ifcopenshell.draw, shapely, matplotlib (PDF), ezdxf (DXF), openpyxl (Excel) |
+| AI | Gemini qua `google-genai`; có lớp thử nghiệm cho model chạy trên máy qua llama.cpp |
+| Web | FastAPI + uvicorn (chỉ nghe ở 127.0.0.1), React 19, TypeScript, Vite, three.js |
+| Kiểm thử | pytest, ruff, vitest, Playwright |
+
+## Cấu trúc
+
+```
+bim_agent/
+  agent/       vòng lặp agent, bộ công cụ, lời dặn, tự chấm ảnh, ảnh mốc theo loại công trình
+  ai/          nguồn AI: Gemini, model chạy trên máy, model giả cho test
+  design/      khuôn mẫu bản thiết kế, kiểm tra tính nhất quán, tầng điển hình
+  geometry/    hình học: ghép phòng, suy ra tường, mái chóp, mái cong
+  library/     thư viện cấu kiện, gói phong cách, bảng vật liệu
+  structure/   khung BTCT sơ bộ tự sinh
+  build/       bản thiết kế → IFC4 (kể cả khung thép, mái tôn, cầu trục)
+  rules/       bộ luật: công năng, quy chuẩn, kết cấu, mô hình
+  quantities/  đo khối lượng từ IFC        cost/      chi phí theo bảng đơn giá
+  drawings/    bản vẽ PDF/DXF              render/    điều khiển Blender
+  eval/        bộ chấm                     web/       máy chủ web
+web/           giao diện React
+designs/       bản thiết kế mẫu            eval/      12 ca kiểm thử và bảng điểm
+tests/         pytest                      docs/      thiết kế, hướng dẫn, ảnh
 ```
 
-#### Bước C: Chạy kịch bản E2E mở trực tiếp Trình duyệt (Headed Mode)
-Script sẽ tự động khởi chạy Chromium trên desktop của bạn để bạn có thể xem trực quan từng bước tương tác tự động và lưu 10 ảnh chụp tuần tự:
-```powershell
-python scratch/test_bridge_web.py
-```
+## Giới hạn
 
----
+- Kiểm tra quy chuẩn và kết cấu **chỉ ở mức sơ bộ**. Kết quả để tham khảo ý tưởng; cần kiến trúc sư và kỹ sư có chứng
+  chỉ kiểm tra trước khi xin phép hay thi công.
+- Chi phí là ước tính theo bảng đơn giá mẫu, không thay dự toán.
+- Chưa làm: cầu, đường (IFC 4.3); chia phòng bên trong căn hộ chung cư; nội thất.
+- Đã thử thay Gemini bằng **Qwen3.5-9B chạy trên máy** (llama.cpp). Phần chạy thì ổn, nhưng model chưa đủ sức xếp
+  phòng (0/2 ca đạt), nên Gemini vẫn là mặc định. Chi tiết ở [docs/phat-trien.md](docs/phat-trien.md).
 
-## Cấu trúc thư mục
+## Lịch sử
 
-```
-bim-agent/
-├── backend/
-│   ├── src/
-│   │   ├── api/              # API router điều hướng FastAPI
-│   │   ├── core/             # Cấu hình chung, kết nối LLM Gemini
-│   │   ├── database/         # Cơ sở dữ liệu người dùng (Postgres)
-│   │   ├── data_pipeline/    # Động cơ sinh mô hình IFC cầu dầm & tòa nhà
-│   │   ├── embeddings/       # Khởi tạo embedding nhanh (FastEmbed)
-│   │   ├── knowledge_graph/  # Kết nối Neo4j, sinh truy vấn Cypher
-│   │   └── rag/              # Trình phối hợp tác tử (Agent orchestrator)
-│   │       └── tools/        # Công cụ RAG, IFC, Đồ thị, Thiết kế cầu
-│   ├── alembic/              # Lịch sử cấu trúc DB (Migration)
-│   ├── tests/                # Bộ kiểm thử Pytest
-│   └── scripts/              # Tập lệnh nạp dữ liệu QCVN/TCVN
-├── frontend/
-│   ├── index.html            # Giao diện chính người dùng (Chat + 3D)
-│   ├── css/ & js/            # CSS và Logic tương tác (Three.js Viewer)
-│   └── nginx.conf            # Cấu hình máy chủ web tĩnh Nginx
-└── docker-compose.yml        # Tệp cấu hình các container
-```
+Dự án được **xây lại từ đầu** từ ngày 3/12/2026. Hệ thống cũ (chatbot tra cứu QCVN và bộ sinh nhà phố) giữ ở tag
+[`legacy-v1`](https://github.com/NhanNHSE/bim-agent/tree/legacy-v1). Những gì học được từ bản cũ:
+[docs/legacy-v1.md](docs/legacy-v1.md).
 
----
-
-## License
-
-Private — All rights reserved. © 2026.
+| Đợt | Nội dung |
+|---|---|
+| 1 | Bản thiết kế → IFC4 → render có vân vật liệu |
+| 2 | Bộ luật kiểm tra, khung BTCT, khối lượng, chi phí, bản vẽ 2D, lệnh xuất trọn bộ |
+| 3 | Agent Gemini tự thiết kế, kiểm tra, sửa; tự chấm ảnh; bộ chấm 12 ca |
+| 4 | Giao diện web: mô tả, theo dõi agent, hỏi lại, kết quả 3D, bản vẽ, chi phí, sửa bằng lời, chế độ chuyên sâu |
+| 5 | Công trình ngoài nhà ở: trường học, chung cư, văn phòng, chùa, nhà xưởng |
+| 6 *(tiếp theo)* | Chấm gộp đủ 12 ca, nâng điểm ảnh, nhà ở đạt trọn tiêu chí |

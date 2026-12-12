@@ -1,0 +1,125 @@
+{
+  "khuon": "ban-thiet-ke/1",
+  "ten": "biet-thu-mau",
+  "tieu_de": "Biệt thự 3 tầng tân cổ điển, mái Thái nhiều lớp",
+  "mo_ta": "Biệt thự 3 tầng phong cách tân cổ điển trên đất 15 x 20 m, nhà lùi vào 4 m so với cổng để có sân trước. Mái Thái nhiều lớp lợp ngói màu nâu đỏ, mái vươn ra khoảng 0,8 m. Sảnh chính có 4 cột tròn đỡ ban công tầng 2, lan can con tiện màu trắng. Tầng 1: phòng khách, phòng ăn, bếp, một phòng ngủ cho ông bà. Tầng 2: 3 phòng ngủ và phòng sinh hoạt chung. Tầng 3: phòng thờ, phòng giặt và sân thượng. Tường sơn màu kem, phào chỉ trắng ở các tầng và quanh cửa sổ. Cửa sổ vòm.",
+  "khu_dat": {"rong_m": 15.0, "dai_m": 20.0, "cot_san_m": -0.45},
+  "phong_cach": {"goi": "tan_co_dien"},
+  "tang": [
+    {"id": "T1", "ten": "Tầng 1", "cao_m": 3.9},
+    {"id": "T2", "ten": "Tầng 2", "cao_m": 3.6},
+    {"id": "T3", "ten": "Tầng 3", "cao_m": 3.3}
+  ],
+  "khoi": [
+    {"id": "K-giua", "hcn": {"x": 4.8, "y": 5.8, "rong": 5.4, "sau": 10.2}, "tu_tang": "T1", "den_tang": "T3"},
+    {"id": "K-trai", "hcn": {"x": 1.6, "y": 7.2, "rong": 3.2, "sau": 8.8}, "tu_tang": "T1", "den_tang": "T2"},
+    {"id": "K-phai", "hcn": {"x": 10.2, "y": 6.6, "rong": 3.2, "sau": 9.4}, "tu_tang": "T1", "den_tang": "T2"}
+  ],
+  "phong": [
+    {"id": "P1-khach", "ten": "Phòng khách", "tang": "T1", "loai": "khach", "hcn": {"x": 4.8, "y": 5.8, "rong": 5.4, "sau": 5.2}, "mo_thong": ["P1-an", "P1-thang"]},
+    {"id": "P1-thang", "ten": "Sảnh cầu thang", "tang": "T1", "loai": "thang", "hcn": {"x": 4.8, "y": 11.0, "rong": 2.6, "sau": 5.0}},
+    {"id": "P1-an", "ten": "Phòng ăn", "tang": "T1", "loai": "an", "hcn": {"x": 7.4, "y": 11.0, "rong": 2.8, "sau": 5.0}},
+    {"id": "P1-ngu", "ten": "Phòng ngủ ông bà", "tang": "T1", "loai": "ngu", "hcn": {"x": 1.6, "y": 7.2, "rong": 3.2, "sau": 4.4}},
+    {"id": "P1-wc", "ten": "WC ông bà", "tang": "T1", "loai": "wc", "hcn": {"x": 1.6, "y": 11.6, "rong": 3.2, "sau": 1.8}},
+    {"id": "P1-kho", "ten": "Kho", "tang": "T1", "loai": "kho", "hcn": {"x": 1.6, "y": 13.4, "rong": 3.2, "sau": 2.6}},
+    {"id": "P1-lamviec", "ten": "Phòng làm việc", "tang": "T1", "loai": "lam_viec", "hcn": {"x": 10.2, "y": 6.6, "rong": 3.2, "sau": 4.4}},
+    {"id": "P1-bep", "ten": "Bếp", "tang": "T1", "loai": "bep", "hcn": {"x": 10.2, "y": 11.0, "rong": 3.2, "sau": 5.0}},
+
+    {"id": "P2-sinhhoat", "ten": "Phòng sinh hoạt chung", "tang": "T2", "loai": "sinh_hoat", "hcn": {"x": 4.8, "y": 5.8, "rong": 5.4, "sau": 5.2}, "mo_thong": ["P2-thang", "P2-hanhlang"]},
+    {"id": "P2-thang", "ten": "Sảnh cầu thang", "tang": "T2", "loai": "thang", "hcn": {"x": 4.8, "y": 11.0, "rong": 2.6, "sau": 5.0}},
+    {"id": "P2-hanhlang", "ten": "Hành lang", "tang": "T2", "loai": "hanh_lang", "hcn": {"x": 7.4, "y": 11.0, "rong": 2.8, "sau": 3.0}},
+    {"id": "P2-kho", "ten": "Kho", "tang": "T2", "loai": "kho", "hcn": {"x": 7.4, "y": 14.0, "rong": 2.8, "sau": 2.0}},
+    {"id": "P2-ngu1", "ten": "Phòng ngủ 1", "tang": "T2", "loai": "ngu", "hcn": {"x": 1.6, "y": 7.2, "rong": 3.2, "sau": 4.6}},
+    {"id": "P2-tudo", "ten": "Phòng thay đồ", "tang": "T2", "loai": "kho", "hcn": {"x": 1.6, "y": 11.8, "rong": 3.2, "sau": 1.8}},
+    {"id": "P2-wc1", "ten": "WC phòng ngủ 1", "tang": "T2", "loai": "wc", "hcn": {"x": 1.6, "y": 13.6, "rong": 3.2, "sau": 2.4}},
+    {"id": "P2-ngu2", "ten": "Phòng ngủ 2", "tang": "T2", "loai": "ngu", "hcn": {"x": 10.2, "y": 6.6, "rong": 3.2, "sau": 4.4}},
+    {"id": "P2-wc", "ten": "WC chung", "tang": "T2", "loai": "wc", "hcn": {"x": 10.2, "y": 11.0, "rong": 3.2, "sau": 1.6}},
+    {"id": "P2-ngu3", "ten": "Phòng ngủ 3", "tang": "T2", "loai": "ngu", "hcn": {"x": 10.2, "y": 12.6, "rong": 3.2, "sau": 3.4}},
+
+    {"id": "P3-tho", "ten": "Phòng thờ", "tang": "T3", "loai": "tho", "hcn": {"x": 4.8, "y": 5.8, "rong": 5.4, "sau": 5.2}},
+    {"id": "P3-thang", "ten": "Sảnh cầu thang", "tang": "T3", "loai": "thang", "hcn": {"x": 4.8, "y": 11.0, "rong": 2.6, "sau": 5.0}, "mo_thong": ["P3-hanhlang"]},
+    {"id": "P3-hanhlang", "ten": "Hành lang", "tang": "T3", "loai": "hanh_lang", "hcn": {"x": 7.4, "y": 11.0, "rong": 2.8, "sau": 1.6}},
+    {"id": "P3-giat", "ten": "Phòng giặt", "tang": "T3", "loai": "giat", "hcn": {"x": 7.4, "y": 12.6, "rong": 2.8, "sau": 3.4}}
+  ],
+  "cua": [
+    {"id": "D1-chinh", "loai": "cua_di", "mau": "vom_go", "phong": "P1-khach", "canh": "truoc", "rong_m": 1.8, "cao_m": 3.0},
+    {"id": "W1-khach-1", "loai": "cua_so", "mau": "vom", "phong": "P1-khach", "canh": "truoc", "cach_m": 0.75, "rong_m": 0.9, "cao_m": 2.2, "be_cua_m": 0.8},
+    {"id": "W1-khach-2", "loai": "cua_so", "mau": "vom", "phong": "P1-khach", "canh": "truoc", "cach_m": 4.65, "rong_m": 0.9, "cao_m": 2.2, "be_cua_m": 0.8},
+    {"id": "W1-khach-3", "loai": "cua_so", "mau": "vom", "phong": "P1-khach", "canh": "trai", "cach_m": 0.7, "rong_m": 0.8, "cao_m": 2.2, "be_cua_m": 0.8},
+    {"id": "W1-ngu-1", "loai": "cua_so", "mau": "vom", "phong": "P1-ngu", "canh": "truoc", "rong_m": 1.2, "cao_m": 2.2, "be_cua_m": 0.8},
+    {"id": "W1-ngu-2", "loai": "cua_so", "mau": "vom", "phong": "P1-ngu", "canh": "trai", "rong_m": 1.2, "cao_m": 2.2, "be_cua_m": 0.8},
+    {"id": "D1-ngu", "loai": "cua_di", "mau": "go", "phong": "P1-ngu", "canh": "phai", "cach_m": 1.0, "rong_m": 0.9, "cao_m": 2.2},
+    {"id": "W1-wc", "loai": "cua_so", "mau": "chu_nhat", "phong": "P1-wc", "canh": "trai", "rong_m": 0.6, "cao_m": 0.9, "be_cua_m": 1.5},
+    {"id": "D1-wc", "loai": "cua_di", "mau": "go", "phong": "P1-ngu", "canh": "sau", "cach_m": 0.8, "rong_m": 0.7, "cao_m": 2.1},
+    {"id": "D1-kho", "loai": "cua_di", "mau": "go", "phong": "P1-kho", "canh": "sau", "cach_m": 1.6, "rong_m": 0.9, "cao_m": 2.2},
+    {"id": "W1-thang", "loai": "cua_so", "mau": "vom", "phong": "P1-thang", "canh": "sau", "rong_m": 0.9, "cao_m": 1.3, "be_cua_m": 2.15},
+    {"id": "W1-an", "loai": "cua_so", "mau": "vom", "phong": "P1-an", "canh": "sau", "rong_m": 1.2, "cao_m": 2.2, "be_cua_m": 0.8},
+    {"id": "D1-an-bep", "loai": "cua_di", "mau": "go", "phong": "P1-an", "canh": "phai", "cach_m": 2.5, "rong_m": 0.9, "cao_m": 2.2},
+    {"id": "W1-bep-1", "loai": "cua_so", "mau": "chu_nhat", "phong": "P1-bep", "canh": "sau", "rong_m": 1.4, "cao_m": 1.2, "be_cua_m": 1.1},
+    {"id": "W1-bep-2", "loai": "cua_so", "mau": "vom", "phong": "P1-bep", "canh": "phai", "cach_m": 2.5, "rong_m": 1.0, "cao_m": 2.0, "be_cua_m": 0.9},
+    {"id": "W1-lamviec-1", "loai": "cua_so", "mau": "vom", "phong": "P1-lamviec", "canh": "truoc", "rong_m": 1.2, "cao_m": 2.2, "be_cua_m": 0.8},
+    {"id": "W1-lamviec-2", "loai": "cua_so", "mau": "vom", "phong": "P1-lamviec", "canh": "phai", "cach_m": 2.2, "rong_m": 1.2, "cao_m": 2.2, "be_cua_m": 0.8},
+    {"id": "D1-lamviec", "loai": "cua_di", "mau": "go", "phong": "P1-lamviec", "canh": "trai", "cach_m": 3.0, "rong_m": 0.9, "cao_m": 2.2},
+
+    {"id": "D2-bancong", "loai": "cua_di", "mau": "vom_kinh", "phong": "P2-sinhhoat", "canh": "truoc", "rong_m": 1.6, "cao_m": 2.8},
+    {"id": "W2-sh-1", "loai": "cua_so", "mau": "vom", "phong": "P2-sinhhoat", "canh": "truoc", "cach_m": 0.75, "rong_m": 0.9, "cao_m": 2.0, "be_cua_m": 0.8},
+    {"id": "W2-sh-2", "loai": "cua_so", "mau": "vom", "phong": "P2-sinhhoat", "canh": "truoc", "cach_m": 4.65, "rong_m": 0.9, "cao_m": 2.0, "be_cua_m": 0.8},
+    {"id": "W2-sh-3", "loai": "cua_so", "mau": "vom", "phong": "P2-sinhhoat", "canh": "trai", "cach_m": 0.7, "rong_m": 0.8, "cao_m": 2.0, "be_cua_m": 0.8},
+    {"id": "D2-ngu1-bc", "loai": "cua_di", "mau": "vom_kinh", "phong": "P2-ngu1", "canh": "truoc", "rong_m": 1.2, "cao_m": 2.6},
+    {"id": "W2-ngu1", "loai": "cua_so", "mau": "vom", "phong": "P2-ngu1", "canh": "trai", "rong_m": 1.2, "cao_m": 2.0, "be_cua_m": 0.8},
+    {"id": "D2-ngu1", "loai": "cua_di", "mau": "go", "phong": "P2-ngu1", "canh": "phai", "cach_m": 1.0, "rong_m": 0.9, "cao_m": 2.2},
+    {"id": "D2-tudo", "loai": "cua_di", "mau": "go", "phong": "P2-ngu1", "canh": "sau", "cach_m": 2.4, "rong_m": 0.8, "cao_m": 2.1},
+    {"id": "D2-wc1", "loai": "cua_di", "mau": "go", "phong": "P2-tudo", "canh": "sau", "cach_m": 2.4, "rong_m": 0.7, "cao_m": 2.1},
+    {"id": "W2-wc1", "loai": "cua_so", "mau": "chu_nhat", "phong": "P2-wc1", "canh": "trai", "rong_m": 0.6, "cao_m": 0.9, "be_cua_m": 1.5},
+    {"id": "W2-thang", "loai": "cua_so", "mau": "vom", "phong": "P2-thang", "canh": "sau", "rong_m": 0.9, "cao_m": 1.15, "be_cua_m": 2.0},
+    {"id": "D2-kho", "loai": "cua_di", "mau": "go", "phong": "P2-kho", "canh": "truoc", "rong_m": 0.8, "cao_m": 2.1},
+    {"id": "D2-ngu2-bc", "loai": "cua_di", "mau": "vom_kinh", "phong": "P2-ngu2", "canh": "truoc", "rong_m": 1.2, "cao_m": 2.6},
+    {"id": "W2-ngu2", "loai": "cua_so", "mau": "vom", "phong": "P2-ngu2", "canh": "phai", "cach_m": 2.2, "rong_m": 1.2, "cao_m": 2.0, "be_cua_m": 0.8},
+    {"id": "D2-ngu2", "loai": "cua_di", "mau": "go", "phong": "P2-ngu2", "canh": "trai", "cach_m": 3.2, "rong_m": 0.9, "cao_m": 2.2},
+    {"id": "D2-wc", "loai": "cua_di", "mau": "go", "phong": "P2-wc", "canh": "trai", "cach_m": 0.8, "rong_m": 0.7, "cao_m": 2.1},
+    {"id": "W2-wc", "loai": "cua_so", "mau": "chu_nhat", "phong": "P2-wc", "canh": "phai", "rong_m": 0.6, "cao_m": 0.9, "be_cua_m": 1.5},
+    {"id": "D2-ngu3", "loai": "cua_di", "mau": "go", "phong": "P2-ngu3", "canh": "trai", "cach_m": 0.8, "rong_m": 0.9, "cao_m": 2.2},
+    {"id": "W2-ngu3-1", "loai": "cua_so", "mau": "vom", "phong": "P2-ngu3", "canh": "phai", "rong_m": 1.2, "cao_m": 2.0, "be_cua_m": 0.8},
+    {"id": "W2-ngu3-2", "loai": "cua_so", "mau": "vom", "phong": "P2-ngu3", "canh": "sau", "rong_m": 1.2, "cao_m": 2.0, "be_cua_m": 0.8},
+
+    {"id": "W3-tho-1", "loai": "cua_so", "mau": "vom", "phong": "P3-tho", "canh": "truoc", "cach_m": 1.2, "rong_m": 0.9, "cao_m": 2.0, "be_cua_m": 0.8},
+    {"id": "W3-tho-2", "loai": "cua_so", "mau": "vom", "phong": "P3-tho", "canh": "truoc", "cach_m": 2.7, "rong_m": 0.9, "cao_m": 2.0, "be_cua_m": 0.8},
+    {"id": "W3-tho-3", "loai": "cua_so", "mau": "vom", "phong": "P3-tho", "canh": "truoc", "cach_m": 4.2, "rong_m": 0.9, "cao_m": 2.0, "be_cua_m": 0.8},
+    {"id": "W3-tho-4", "loai": "cua_so", "mau": "vom", "phong": "P3-tho", "canh": "trai", "cach_m": 2.6, "rong_m": 0.9, "cao_m": 1.8, "be_cua_m": 0.9},
+    {"id": "D3-tho", "loai": "cua_di", "mau": "go", "phong": "P3-tho", "canh": "sau", "cach_m": 4.0, "rong_m": 0.9, "cao_m": 2.2},
+    {"id": "D3-santhuong", "loai": "cua_di", "mau": "kinh", "phong": "P3-hanhlang", "canh": "phai", "rong_m": 0.9, "cao_m": 2.3},
+    {"id": "D3-giat", "loai": "cua_di", "mau": "go", "phong": "P3-giat", "canh": "truoc", "rong_m": 0.8, "cao_m": 2.1},
+    {"id": "W3-giat-1", "loai": "cua_so", "mau": "chu_nhat", "phong": "P3-giat", "canh": "phai", "rong_m": 1.0, "cao_m": 1.2, "be_cua_m": 1.0},
+    {"id": "W3-giat-2", "loai": "cua_so", "mau": "vom", "phong": "P3-giat", "canh": "sau", "rong_m": 0.9, "cao_m": 1.8, "be_cua_m": 0.9},
+    {"id": "W3-thang", "loai": "cua_so", "mau": "vom", "phong": "P3-thang", "canh": "sau", "rong_m": 0.9, "cao_m": 1.6, "be_cua_m": 1.0}
+  ],
+  "cot": [
+    {"id": "C1", "x": 5.75, "y": 4.3, "tang": "T1"},
+    {"id": "C2", "x": 6.35, "y": 4.3, "tang": "T1"},
+    {"id": "C3", "x": 8.65, "y": 4.3, "tang": "T1"},
+    {"id": "C4", "x": 9.25, "y": 4.3, "tang": "T1"}
+  ],
+  "ban_cong": [
+    {"id": "SANH", "ten": "Sảnh", "tang": "T1", "hcn": {"x": 5.4, "y": 4.0, "rong": 4.2, "sau": 1.8}, "lan_can": "khong"},
+    {"id": "BC-giua", "ten": "Ban công", "tang": "T2", "hcn": {"x": 5.4, "y": 4.0, "rong": 4.2, "sau": 1.8}},
+    {"id": "BC-ngu1", "ten": "Ban công phòng ngủ 1", "tang": "T2", "hcn": {"x": 2.2, "y": 6.4, "rong": 2.0, "sau": 0.8}},
+    {"id": "BC-ngu2", "ten": "Ban công phòng ngủ 2", "tang": "T2", "hcn": {"x": 10.8, "y": 5.8, "rong": 2.0, "sau": 0.8}},
+    {"id": "SAN-THUONG", "ten": "Sân thượng", "tang": "T3", "hcn": {"x": 10.2, "y": 6.6, "rong": 3.2, "sau": 9.4}, "co_san": false}
+  ],
+  "mai": [
+    {"id": "MAI-giua", "hcn": {"x": 4.8, "y": 5.8, "rong": 5.4, "sau": 10.2}, "tren_tang": "T3", "doc_deg": 35, "vuon_m": 0.8},
+    {"id": "MAI-trai", "hcn": {"x": 1.6, "y": 7.2, "rong": 3.2, "sau": 8.8}, "tren_tang": "T2", "doc_deg": 35, "vuon_m": 0.8}
+  ],
+  "bac": [
+    {"id": "BAC-truoc", "hcn": {"x": 6.3, "y": 3.1, "rong": 2.4, "sau": 0.9}, "huong_xuong": "truoc"},
+    {"id": "BAC-sau", "hcn": {"x": 2.65, "y": 16.0, "rong": 1.1, "sau": 0.9}, "huong_xuong": "sau"}
+  ],
+  "gia_dinh": [
+    "Khoảng lùi hai bên 1,6 m; sân sau rộng 4,0 m.",
+    "Chiều cao tầng 3,9 / 3,6 / 3,3 m; nền cao hơn sân 0,45 m.",
+    "Cầu thang chữ U ở giữa nhà, sau phòng khách; phòng khách thông với phòng ăn.",
+    "Bốn cột đứng thành hai cặp hai bên cửa chính.",
+    "Sân thượng tầng 3 nằm trên mái bằng của cánh phải; cánh trái và khối giữa lợp mái chóp dốc 35°.",
+    "Mỗi phòng ngủ tầng 2 phía trước có ban công nhỏ."
+  ]
+}

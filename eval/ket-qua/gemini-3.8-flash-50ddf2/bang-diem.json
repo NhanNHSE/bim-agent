@@ -1,0 +1,93 @@
+{
+ "dot": "gemini-3.8-flash-50ddf2",
+ "model": "gemini-3.8-flash",
+ "render": true,
+ "cap_nhat": "2026-12-11 13:12",
+ "tong": {
+  "du_kien": 2,
+  "xong": 2,
+  "dang_do": 0,
+  "dat": 0,
+  "luot_goi": 50,
+  "thoi_gian_s": 1632.2
+ },
+ "ca": {
+  "05-chung-cu-9-tang": {
+   "ten": "Chung cư 9 tầng + 1 hầm, hành lang giữa",
+   "du_kien": 2,
+   "xong": 2,
+   "dat": 0,
+   "agent_dat": 0,
+   "dung_vi": {
+    "anh_chua_dat": 2
+   },
+   "tieu_chi_dat": 0.9,
+   "vong_tb": 6.5,
+   "luot_goi_tb": 25.0,
+   "thoi_gian_tb_s": 816.1,
+   "truot": {
+    "kết quả": 2,
+    "số tầng": 1,
+    "chiều cao": 1,
+    "cạnh ngắn": 1,
+    "IfcWall": 1
+   },
+   "chua_dung_duoc": [
+    "Chia chi tiết các phòng (2 phòng ngủ, bếp, wc) bên trong từng căn hộ (thư viện dựng mỗi căn hộ thành một không gian loai can_ho)",
+    "Chia chi tiết các phòng chức năng (2 phòng ngủ, bếp, wc riêng) bên trong từng căn hộ (thư viện hiện tại quy định loại phòng can_ho dựng thành một không gian mở đại diện cho một căn hộ)"
+   ]
+  }
+ },
+ "lan_chay": [
+  {
+   "ca": "05-chung-cu-9-tang",
+   "lan": 1,
+   "thu_muc": "05-chung-cu-9-tang/lan-1",
+   "vong": 6,
+   "luot_goi": 24,
+   "token": 697426,
+   "thoi_gian_s": 905.7,
+   "chua_dung_duoc": [
+    "Chia chi tiết các phòng (2 phòng ngủ, bếp, wc) bên trong từng căn hộ (thư viện dựng mỗi căn hộ thành một không gian loai can_ho)"
+   ],
+   "trang_thai": "xong",
+   "ly_do": "anh_chua_dat",
+   "phien_ban": 8,
+   "diem_anh": 6.16,
+   "diem_anh_cao_nhat": 6.16,
+   "dat": false,
+   "so_dat": 19,
+   "so_tieu_chi": 22,
+   "truot": [
+    "kết quả",
+    "số tầng",
+    "chiều cao"
+   ]
+  },
+  {
+   "ca": "05-chung-cu-9-tang",
+   "lan": 2,
+   "thu_muc": "05-chung-cu-9-tang/lan-2",
+   "vong": 7,
+   "luot_goi": 26,
+   "token": 602779,
+   "thoi_gian_s": 726.5,
+   "chua_dung_duoc": [
+    "Chia chi tiết các phòng chức năng (2 phòng ngủ, bếp, wc riêng) bên trong từng căn hộ (thư viện hiện tại quy định loại phòng can_ho dựng thành một không gian mở đại diện cho một căn hộ)"
+   ],
+   "trang_thai": "xong",
+   "ly_do": "anh_chua_dat",
+   "phien_ban": 6,
+   "diem_anh": 6.84,
+   "diem_anh_cao_nhat": 6.84,
+   "dat": false,
+   "so_dat": 19,
+   "so_tieu_chi": 22,
+   "truot": [
+    "kết quả",
+    "cạnh ngắn",
+    "IfcWall"
+   ]
+  }
+ ]
+}

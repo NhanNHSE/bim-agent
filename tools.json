@@ -1,0 +1,76 @@
+{
+  "_comment": "Công cụ nhị phân ghim phiên bản, cài vào .tools/ bằng: python scripts/setup_tools.py",
+  "blender": {
+    "version": "5.2.5",
+    "note": "Blender 5.2 LTS",
+    "url": "https://download.blender.org/release/Blender5.2/blender-5.2.5-windows-x64.zip",
+    "sha256": "1fad54a676c3bb08fdcb5a2ae1eaaf02f8c492af02bd5ca292bcdbb28b6bb29a",
+    "dir": "blender-5.2.5-windows-x64"
+  },
+  "bonsai": {
+    "version": "0.9.0-post1",
+    "note": "Bonsai cho Blender >= 5.1, gói kèm ifcopenshell",
+    "url": "https://extensions.blender.org/download/sha256:9467fdfbea8f3506f788135ba33bb62bfd2d465858360390321f54698ec04d6c/add-on-bonsai-v0.9.0-post1-windows-x64.zip",
+    "sha256": "9467fdfbea8f3506f788135ba33bb62bfd2d465858360390321f54698ec04d6c"
+  },
+  "llama_cpp": {
+    "version": "v1.1.1 (b12977)",
+    "note": "llama-server chạy model local, bản Vulkan (chạy mọi card; bản CUDA 13.5 cần driver mới hơn, bản CUDA 12.4 chưa chắc hỗ trợ RTX 50). Chỉ cài khi chạy: python scripts/setup_tools.py --ai-local",
+    "url": "https://github.com/ggml-org/llama.cpp/releases/download/b12977/llama-b12977-bin-win-vulkan-x64.zip",
+    "sha256": "7eb25d19b6279242eadcd6bca45a1ffb2660b7de7fe074014ae6e2dc739c511f",
+    "dir": "llama-b12977-vulkan"
+  },
+  "models": {
+    "_comment": "Model AI chạy local, tải vào models/<dir>/ (gitignored), ghim theo commit trên Hugging Face, kiểm SHA-256.",
+    "qwen3.5-9b": {
+      "repo": "unsloth/Qwen3.5-9B-GGUF",
+      "revision": "3885219b6810b007914f3a7950a8d1b469d598a5",
+      "license": "apache-2.0",
+      "dir": "qwen3.5-9b",
+      "model": "Qwen3.5-9B-Q4_K_M.gguf",
+      "mmproj": "mmproj-F16.gguf",
+      "files": {
+        "Qwen3.5-9B-Q4_K_M.gguf": "03b74727a860a56338e042c4420bb3f04b2fec5734175f4cb9fa853daf52b7e8",
+        "mmproj-F16.gguf": "f70dc3509053962b0d0d3ee8a7eacebf5d60aa560cad78254ae8698516ae029f"
+      },
+      "_chay": "Lấy mẫu theo mục Best Practices trên trang Qwen/Qwen3.5-9B (chế độ suy nghĩ, việc chung; presence_penalty 1.5 để chống lặp chữ). Suy nghĩ tối đa 4096 token, cả câu trả lời tối đa 12288 token (bản thiết kế ca 03 dài khoảng 4.600 token; trước khi có giới hạn, một câu trả lời chạy 30 phút, dài 18.700 token). Bộ nhớ đệm KV q8_0: với f16 ở ngữ cảnh 65k, card 8 GB bị tràn bộ nhớ, chỉ viết được 2,7 token/giây; với q8_0 viết được 22 token/giây (đo 2026-12-12).",
+      "sampling": {"temperature": 1.0, "top_p": 0.95, "top_k": 20, "min_p": 0.0, "presence_penalty": 1.5},
+      "max_tokens": 12288,
+      "reasoning_budget": 4096,
+      "kv_cache": "q8_0"
+    }
+  },
+  "textures": {
+    "_comment": "Ảnh vân PBR, giấy phép CC0 (ambientCG). Giải nén vào .tools/textures/<khoá>/: chỉ giữ Color, Roughness, Displacement.",
+    "ngoi": {
+      "asset": "RoofingTiles014A",
+      "url": "https://ambientcg.com/get?file=RoofingTiles014A_1K-JPG.zip",
+      "sha256": "b928f75b476df36417e01b6ab60057cb94f65abd035d7a1eaf7ea884ee0f1521"
+    },
+    "tuong_vua": {
+      "asset": "Plaster002",
+      "url": "https://ambientcg.com/get?file=Plaster002_1K-JPG.zip",
+      "sha256": "99d88bd74b8b764eb376f5bb52b5c4a432ff13b989e72882be517c9b2fa13a03"
+    },
+    "da": {
+      "asset": "Granite002A",
+      "url": "https://ambientcg.com/get?file=Granite002A_1K-JPG.zip",
+      "sha256": "551e8b2a0fac2b41eaa83e111d8f9d462c2e4d1271280746beb175fbc1981b9a"
+    },
+    "gach_lat": {
+      "asset": "PavingStones128",
+      "url": "https://ambientcg.com/get?file=PavingStones128_1K-JPG.zip",
+      "sha256": "0a507f47fa86318ded7c128c1b7548ac5d6a50ae233905c2015dc2f704ac0d35"
+    },
+    "co": {
+      "asset": "Grass004",
+      "url": "https://ambientcg.com/get?file=Grass004_1K-JPG.zip",
+      "sha256": "4b63495f459db8481f4d5144e4e9069345c81cf898cc71f2216f5dd3bb344469"
+    },
+    "go": {
+      "asset": "Wood066",
+      "url": "https://ambientcg.com/get?file=Wood066_1K-JPG.zip",
+      "sha256": "df2226dfec75777b4e4ad9db0694cfaf9a04588dcb8a4f9b4687d79fd3355c51"
+    }
+  }
+}

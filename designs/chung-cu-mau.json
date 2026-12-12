@@ -1,0 +1,1268 @@
+{
+  "khuon": "ban-thiet-ke/1",
+  "ten": "chung-cu-mau",
+  "tieu_de": "Chung cư 7 tầng mái bằng, hành lang giữa, ban công từng căn",
+  "loai_cong_trinh": "chung_cu",
+  "mo_ta": "Chung cư 7 tầng mái bằng, hành lang giữa. Tầng 1 cao 4,2 m có sảnh và hai cửa hàng mặt kính, tường sơn xám đậm; tầng 2 đến tầng 7 mỗi tầng 6 căn hộ, căn nào cũng có ban công lan can kính, hai căn phía sau ở hai đầu hồi có thêm ban công đầu hồi. Lõi thang bộ và thang máy ở giữa, tum thang nhô lên khỏi mái bằng có tường chắn mái. Tường sơn trắng, gờ phân tầng xám, cửa khung nhôm xám.",
+  "khu_dat": {
+    "rong_m": 46.0,
+    "dai_m": 40.0,
+    "cot_san_m": -0.45
+  },
+  "phong_cach": {
+    "goi": "hien_dai"
+  },
+  "tang": [
+    {
+      "id": "T1",
+      "ten": "Tầng 1",
+      "cao_m": 4.2,
+      "vat_lieu_tuong": "son_xam_dam"
+    },
+    {
+      "id": "T2",
+      "ten": "Tầng 2",
+      "cao_m": 3.0
+    },
+    {
+      "id": "T3",
+      "ten": "Tầng 3",
+      "cao_m": 3.0,
+      "giong_tang": "T2"
+    },
+    {
+      "id": "T4",
+      "ten": "Tầng 4",
+      "cao_m": 3.0,
+      "giong_tang": "T2"
+    },
+    {
+      "id": "T5",
+      "ten": "Tầng 5",
+      "cao_m": 3.0,
+      "giong_tang": "T2"
+    },
+    {
+      "id": "T6",
+      "ten": "Tầng 6",
+      "cao_m": 3.0,
+      "giong_tang": "T2"
+    },
+    {
+      "id": "T7",
+      "ten": "Tầng 7",
+      "cao_m": 3.0,
+      "giong_tang": "T2"
+    },
+    {
+      "id": "TUM",
+      "ten": "Tum thang",
+      "cao_m": 3.0
+    }
+  ],
+  "khoi": [
+    {
+      "id": "K-TRUOC",
+      "hcn": {
+        "x": 8.0,
+        "y": 12.0,
+        "rong": 30.0,
+        "sau": 6.0
+      },
+      "tu_tang": "T1",
+      "den_tang": "T7"
+    },
+    {
+      "id": "K-SAU",
+      "hcn": {
+        "x": 8.0,
+        "y": 18.0,
+        "rong": 30.0,
+        "sau": 7.8
+      },
+      "tu_tang": "T1",
+      "den_tang": "T7"
+    },
+    {
+      "id": "K-TUM",
+      "hcn": {
+        "x": 19.25,
+        "y": 18.0,
+        "rong": 7.5,
+        "sau": 7.8
+      },
+      "tu_tang": "TUM",
+      "den_tang": "TUM"
+    }
+  ],
+  "phong": [
+    {
+      "id": "CH1",
+      "ten": "Cửa hàng 1",
+      "tang": "T1",
+      "loai": "thuong_mai",
+      "hcn": {
+        "x": 8.0,
+        "y": 12.0,
+        "rong": 11.25,
+        "sau": 6.0
+      }
+    },
+    {
+      "id": "SANH",
+      "ten": "Sảnh",
+      "tang": "T1",
+      "loai": "sanh",
+      "hcn": {
+        "x": 19.25,
+        "y": 12.0,
+        "rong": 7.5,
+        "sau": 6.0
+      }
+    },
+    {
+      "id": "CH2",
+      "ten": "Cửa hàng 2",
+      "tang": "T1",
+      "loai": "thuong_mai",
+      "hcn": {
+        "x": 26.75,
+        "y": 12.0,
+        "rong": 11.25,
+        "sau": 6.0
+      }
+    },
+    {
+      "id": "HL-T1",
+      "ten": "Hành lang",
+      "tang": "T1",
+      "loai": "hanh_lang",
+      "hcn": {
+        "x": 8.0,
+        "y": 18.0,
+        "rong": 30.0,
+        "sau": 1.8
+      }
+    },
+    {
+      "id": "SH",
+      "ten": "Phòng sinh hoạt chung",
+      "tang": "T1",
+      "loai": "sinh_hoat",
+      "hcn": {
+        "x": 8.0,
+        "y": 19.8,
+        "rong": 11.25,
+        "sau": 6.0
+      }
+    },
+    {
+      "id": "S-T1",
+      "ten": "Cầu thang",
+      "tang": "T1",
+      "loai": "thang",
+      "hcn": {
+        "x": 19.25,
+        "y": 19.8,
+        "rong": 3.75,
+        "sau": 6.0
+      }
+    },
+    {
+      "id": "TMAY-T1",
+      "ten": "Thang máy",
+      "tang": "T1",
+      "loai": "thang_may",
+      "hcn": {
+        "x": 23.0,
+        "y": 19.8,
+        "rong": 2.2,
+        "sau": 2.5
+      }
+    },
+    {
+      "id": "RAC-T1",
+      "ten": "Phòng rác",
+      "tang": "T1",
+      "loai": "kho",
+      "hcn": {
+        "x": 25.2,
+        "y": 19.8,
+        "rong": 1.55,
+        "sau": 2.5
+      }
+    },
+    {
+      "id": "KT-T1",
+      "ten": "Phòng kỹ thuật",
+      "tang": "T1",
+      "loai": "kho",
+      "hcn": {
+        "x": 23.0,
+        "y": 22.3,
+        "rong": 3.75,
+        "sau": 3.5
+      }
+    },
+    {
+      "id": "QL",
+      "ten": "Phòng quản lý",
+      "tang": "T1",
+      "loai": "lam_viec",
+      "hcn": {
+        "x": 26.75,
+        "y": 19.8,
+        "rong": 11.25,
+        "sau": 6.0
+      }
+    },
+    {
+      "id": "HL-T2",
+      "ten": "Hành lang",
+      "tang": "T2",
+      "loai": "hanh_lang",
+      "hcn": {
+        "x": 8.0,
+        "y": 18.0,
+        "rong": 30.0,
+        "sau": 1.8
+      }
+    },
+    {
+      "id": "S-T2",
+      "ten": "Cầu thang",
+      "tang": "T2",
+      "loai": "thang",
+      "hcn": {
+        "x": 19.25,
+        "y": 19.8,
+        "rong": 3.75,
+        "sau": 6.0
+      }
+    },
+    {
+      "id": "TMAY-T2",
+      "ten": "Thang máy",
+      "tang": "T2",
+      "loai": "thang_may",
+      "hcn": {
+        "x": 23.0,
+        "y": 19.8,
+        "rong": 2.2,
+        "sau": 2.5
+      }
+    },
+    {
+      "id": "RAC-T2",
+      "ten": "Phòng rác",
+      "tang": "T2",
+      "loai": "kho",
+      "hcn": {
+        "x": 25.2,
+        "y": 19.8,
+        "rong": 1.55,
+        "sau": 2.5
+      }
+    },
+    {
+      "id": "KT-T2",
+      "ten": "Phòng kỹ thuật",
+      "tang": "T2",
+      "loai": "kho",
+      "hcn": {
+        "x": 23.0,
+        "y": 22.3,
+        "rong": 3.75,
+        "sau": 3.5
+      }
+    },
+    {
+      "id": "C1",
+      "ten": "Căn hộ 1",
+      "tang": "T2",
+      "loai": "can_ho",
+      "hcn": {
+        "x": 8.0,
+        "y": 12.0,
+        "rong": 7.5,
+        "sau": 6.0
+      }
+    },
+    {
+      "id": "C2",
+      "ten": "Căn hộ 2",
+      "tang": "T2",
+      "loai": "can_ho",
+      "hcn": {
+        "x": 15.5,
+        "y": 12.0,
+        "rong": 7.5,
+        "sau": 6.0
+      }
+    },
+    {
+      "id": "C3",
+      "ten": "Căn hộ 3",
+      "tang": "T2",
+      "loai": "can_ho",
+      "hcn": {
+        "x": 23.0,
+        "y": 12.0,
+        "rong": 7.5,
+        "sau": 6.0
+      }
+    },
+    {
+      "id": "C4",
+      "ten": "Căn hộ 4",
+      "tang": "T2",
+      "loai": "can_ho",
+      "hcn": {
+        "x": 30.5,
+        "y": 12.0,
+        "rong": 7.5,
+        "sau": 6.0
+      }
+    },
+    {
+      "id": "C5",
+      "ten": "Căn hộ 5",
+      "tang": "T2",
+      "loai": "can_ho",
+      "hcn": {
+        "x": 8.0,
+        "y": 19.8,
+        "rong": 11.25,
+        "sau": 6.0
+      }
+    },
+    {
+      "id": "C6",
+      "ten": "Căn hộ 6",
+      "tang": "T2",
+      "loai": "can_ho",
+      "hcn": {
+        "x": 26.75,
+        "y": 19.8,
+        "rong": 11.25,
+        "sau": 6.0
+      }
+    },
+    {
+      "id": "HL-TUM",
+      "ten": "Sảnh mái",
+      "tang": "TUM",
+      "loai": "hanh_lang",
+      "hcn": {
+        "x": 19.25,
+        "y": 18.0,
+        "rong": 7.5,
+        "sau": 1.8
+      }
+    },
+    {
+      "id": "S-TUM",
+      "ten": "Cầu thang",
+      "tang": "TUM",
+      "loai": "thang",
+      "hcn": {
+        "x": 19.25,
+        "y": 19.8,
+        "rong": 3.75,
+        "sau": 6.0
+      }
+    },
+    {
+      "id": "TMAY-TUM",
+      "ten": "Thang máy",
+      "tang": "TUM",
+      "loai": "thang_may",
+      "hcn": {
+        "x": 23.0,
+        "y": 19.8,
+        "rong": 2.2,
+        "sau": 2.5
+      }
+    },
+    {
+      "id": "RAC-TUM",
+      "ten": "Phòng máy",
+      "tang": "TUM",
+      "loai": "kho",
+      "hcn": {
+        "x": 25.2,
+        "y": 19.8,
+        "rong": 1.55,
+        "sau": 2.5
+      }
+    },
+    {
+      "id": "KT-TUM",
+      "ten": "Phòng kỹ thuật",
+      "tang": "TUM",
+      "loai": "kho",
+      "hcn": {
+        "x": 23.0,
+        "y": 22.3,
+        "rong": 3.75,
+        "sau": 3.5
+      }
+    }
+  ],
+  "cua": [
+    {
+      "id": "D-S-T1",
+      "loai": "cua_di",
+      "mau": "go",
+      "phong": "S-T1",
+      "canh": "truoc",
+      "cach_m": 1.875,
+      "rong_m": 1.0,
+      "cao_m": 2.2
+    },
+    {
+      "id": "W-S-T1",
+      "loai": "cua_so",
+      "mau": "chu_nhat",
+      "phong": "S-T1",
+      "canh": "sau",
+      "cach_m": 1.875,
+      "rong_m": 1.2,
+      "cao_m": 1.0,
+      "be_cua_m": 1.4
+    },
+    {
+      "id": "D-TMAY-T1",
+      "loai": "cua_di",
+      "mau": "thang_may",
+      "phong": "TMAY-T1",
+      "canh": "truoc",
+      "cach_m": 1.1,
+      "rong_m": 0.9,
+      "cao_m": 2.1
+    },
+    {
+      "id": "D-RAC-T1",
+      "loai": "cua_di",
+      "mau": "go",
+      "phong": "RAC-T1",
+      "canh": "truoc",
+      "cach_m": 0.775,
+      "rong_m": 0.8,
+      "cao_m": 2.1
+    },
+    {
+      "id": "D-KT-T1",
+      "loai": "cua_di",
+      "mau": "go",
+      "phong": "KT-T1",
+      "canh": "trai",
+      "cach_m": 1.75,
+      "rong_m": 0.9,
+      "cao_m": 2.1
+    },
+    {
+      "id": "W-KT-T1",
+      "loai": "cua_so",
+      "mau": "chu_nhat",
+      "phong": "KT-T1",
+      "canh": "sau",
+      "cach_m": 1.875,
+      "rong_m": 0.8,
+      "cao_m": 0.8,
+      "be_cua_m": 1.6
+    },
+    {
+      "id": "W-CH1-1",
+      "loai": "cua_so",
+      "mau": "mat_kinh",
+      "phong": "CH1",
+      "canh": "truoc",
+      "cach_m": 1.875,
+      "rong_m": 3.0,
+      "cao_m": 3.2
+    },
+    {
+      "id": "D-CH1",
+      "loai": "cua_di",
+      "mau": "kinh",
+      "phong": "CH1",
+      "canh": "truoc",
+      "cach_m": 5.625,
+      "rong_m": 2.0,
+      "cao_m": 2.8
+    },
+    {
+      "id": "W-CH1-3",
+      "loai": "cua_so",
+      "mau": "mat_kinh",
+      "phong": "CH1",
+      "canh": "truoc",
+      "cach_m": 9.375,
+      "rong_m": 3.0,
+      "cao_m": 3.2
+    },
+    {
+      "id": "W-CH2-1",
+      "loai": "cua_so",
+      "mau": "mat_kinh",
+      "phong": "CH2",
+      "canh": "truoc",
+      "cach_m": 1.875,
+      "rong_m": 3.0,
+      "cao_m": 3.2
+    },
+    {
+      "id": "D-CH2",
+      "loai": "cua_di",
+      "mau": "kinh",
+      "phong": "CH2",
+      "canh": "truoc",
+      "cach_m": 5.625,
+      "rong_m": 2.0,
+      "cao_m": 2.8
+    },
+    {
+      "id": "W-CH2-3",
+      "loai": "cua_so",
+      "mau": "mat_kinh",
+      "phong": "CH2",
+      "canh": "truoc",
+      "cach_m": 9.375,
+      "rong_m": 3.0,
+      "cao_m": 3.2
+    },
+    {
+      "id": "W-CH1-H",
+      "loai": "cua_so",
+      "mau": "mat_kinh",
+      "phong": "CH1",
+      "canh": "trai",
+      "cach_m": 3.0,
+      "rong_m": 3.0,
+      "cao_m": 3.2
+    },
+    {
+      "id": "W-CH2-H",
+      "loai": "cua_so",
+      "mau": "mat_kinh",
+      "phong": "CH2",
+      "canh": "phai",
+      "cach_m": 3.0,
+      "rong_m": 3.0,
+      "cao_m": 3.2
+    },
+    {
+      "id": "D-SANH",
+      "loai": "cua_di",
+      "mau": "kinh",
+      "phong": "SANH",
+      "canh": "truoc",
+      "cach_m": 1.875,
+      "rong_m": 2.4,
+      "cao_m": 2.8
+    },
+    {
+      "id": "W-SANH",
+      "loai": "cua_so",
+      "mau": "mat_kinh",
+      "phong": "SANH",
+      "canh": "truoc",
+      "cach_m": 5.625,
+      "rong_m": 3.0,
+      "cao_m": 3.2
+    },
+    {
+      "id": "D-SANH-HL",
+      "loai": "cua_di",
+      "mau": "kinh",
+      "phong": "SANH",
+      "canh": "sau",
+      "cach_m": 1.875,
+      "rong_m": 2.0,
+      "cao_m": 2.4
+    },
+    {
+      "id": "D-SH",
+      "loai": "cua_di",
+      "mau": "go",
+      "phong": "SH",
+      "canh": "truoc",
+      "cach_m": 5.625,
+      "rong_m": 1.2,
+      "cao_m": 2.4
+    },
+    {
+      "id": "D-QL",
+      "loai": "cua_di",
+      "mau": "go",
+      "phong": "QL",
+      "canh": "truoc",
+      "cach_m": 1.875,
+      "rong_m": 1.0,
+      "cao_m": 2.4
+    },
+    {
+      "id": "W-SH-1",
+      "loai": "cua_so",
+      "mau": "chu_nhat",
+      "phong": "SH",
+      "canh": "sau",
+      "cach_m": 1.875,
+      "rong_m": 1.6,
+      "cao_m": 2.0
+    },
+    {
+      "id": "W-SH-2",
+      "loai": "cua_so",
+      "mau": "chu_nhat",
+      "phong": "SH",
+      "canh": "sau",
+      "cach_m": 5.625,
+      "rong_m": 1.6,
+      "cao_m": 2.0
+    },
+    {
+      "id": "W-SH-3",
+      "loai": "cua_so",
+      "mau": "chu_nhat",
+      "phong": "SH",
+      "canh": "sau",
+      "cach_m": 9.375,
+      "rong_m": 1.6,
+      "cao_m": 2.0
+    },
+    {
+      "id": "W-QL-1",
+      "loai": "cua_so",
+      "mau": "chu_nhat",
+      "phong": "QL",
+      "canh": "sau",
+      "cach_m": 1.875,
+      "rong_m": 1.6,
+      "cao_m": 2.0
+    },
+    {
+      "id": "W-QL-2",
+      "loai": "cua_so",
+      "mau": "chu_nhat",
+      "phong": "QL",
+      "canh": "sau",
+      "cach_m": 5.625,
+      "rong_m": 1.6,
+      "cao_m": 2.0
+    },
+    {
+      "id": "W-QL-3",
+      "loai": "cua_so",
+      "mau": "chu_nhat",
+      "phong": "QL",
+      "canh": "sau",
+      "cach_m": 9.375,
+      "rong_m": 1.6,
+      "cao_m": 2.0
+    },
+    {
+      "id": "W-SH-H",
+      "loai": "cua_so",
+      "mau": "chu_nhat",
+      "phong": "SH",
+      "canh": "trai",
+      "cach_m": 3.0,
+      "rong_m": 1.6,
+      "cao_m": 2.0
+    },
+    {
+      "id": "W-QL-H",
+      "loai": "cua_so",
+      "mau": "chu_nhat",
+      "phong": "QL",
+      "canh": "phai",
+      "cach_m": 3.0,
+      "rong_m": 1.6,
+      "cao_m": 2.0
+    },
+    {
+      "id": "W-HL-T1-T",
+      "loai": "cua_so",
+      "mau": "chu_nhat",
+      "phong": "HL-T1",
+      "canh": "trai",
+      "cach_m": 0.9,
+      "rong_m": 1.0,
+      "cao_m": 1.4,
+      "be_cua_m": 1.0
+    },
+    {
+      "id": "W-HL-T1-P",
+      "loai": "cua_so",
+      "mau": "chu_nhat",
+      "phong": "HL-T1",
+      "canh": "phai",
+      "cach_m": 0.9,
+      "rong_m": 1.0,
+      "cao_m": 1.4,
+      "be_cua_m": 1.0
+    },
+    {
+      "id": "W-HL-T2-T",
+      "loai": "cua_so",
+      "mau": "chu_nhat",
+      "phong": "HL-T2",
+      "canh": "trai",
+      "cach_m": 0.9,
+      "rong_m": 1.0,
+      "cao_m": 1.4,
+      "be_cua_m": 1.0
+    },
+    {
+      "id": "W-HL-T2-P",
+      "loai": "cua_so",
+      "mau": "chu_nhat",
+      "phong": "HL-T2",
+      "canh": "phai",
+      "cach_m": 0.9,
+      "rong_m": 1.0,
+      "cao_m": 1.4,
+      "be_cua_m": 1.0
+    },
+    {
+      "id": "D-S-T2",
+      "loai": "cua_di",
+      "mau": "go",
+      "phong": "S-T2",
+      "canh": "truoc",
+      "cach_m": 1.875,
+      "rong_m": 1.0,
+      "cao_m": 2.2
+    },
+    {
+      "id": "W-S-T2",
+      "loai": "cua_so",
+      "mau": "chu_nhat",
+      "phong": "S-T2",
+      "canh": "sau",
+      "cach_m": 1.875,
+      "rong_m": 1.2,
+      "cao_m": 1.0,
+      "be_cua_m": 1.4
+    },
+    {
+      "id": "D-TMAY-T2",
+      "loai": "cua_di",
+      "mau": "thang_may",
+      "phong": "TMAY-T2",
+      "canh": "truoc",
+      "cach_m": 1.1,
+      "rong_m": 0.9,
+      "cao_m": 2.1
+    },
+    {
+      "id": "D-RAC-T2",
+      "loai": "cua_di",
+      "mau": "go",
+      "phong": "RAC-T2",
+      "canh": "truoc",
+      "cach_m": 0.775,
+      "rong_m": 0.8,
+      "cao_m": 2.1
+    },
+    {
+      "id": "D-KT-T2",
+      "loai": "cua_di",
+      "mau": "go",
+      "phong": "KT-T2",
+      "canh": "trai",
+      "cach_m": 1.75,
+      "rong_m": 0.9,
+      "cao_m": 2.1
+    },
+    {
+      "id": "W-KT-T2",
+      "loai": "cua_so",
+      "mau": "chu_nhat",
+      "phong": "KT-T2",
+      "canh": "sau",
+      "cach_m": 1.875,
+      "rong_m": 0.8,
+      "cao_m": 0.8,
+      "be_cua_m": 1.6
+    },
+    {
+      "id": "D-C1",
+      "loai": "cua_di",
+      "mau": "go",
+      "phong": "C1",
+      "canh": "sau",
+      "cach_m": 5.625,
+      "rong_m": 0.9,
+      "cao_m": 2.2
+    },
+    {
+      "id": "D-C1-BC",
+      "loai": "cua_di",
+      "mau": "kinh",
+      "phong": "C1",
+      "canh": "truoc",
+      "cach_m": 5.625,
+      "rong_m": 1.6,
+      "cao_m": 2.2
+    },
+    {
+      "id": "W-C1",
+      "loai": "cua_so",
+      "mau": "chu_nhat",
+      "phong": "C1",
+      "canh": "truoc",
+      "cach_m": 1.875,
+      "rong_m": 1.4,
+      "cao_m": 1.5
+    },
+    {
+      "id": "D-C2",
+      "loai": "cua_di",
+      "mau": "go",
+      "phong": "C2",
+      "canh": "sau",
+      "cach_m": 5.625,
+      "rong_m": 0.9,
+      "cao_m": 2.2
+    },
+    {
+      "id": "D-C2-BC",
+      "loai": "cua_di",
+      "mau": "kinh",
+      "phong": "C2",
+      "canh": "truoc",
+      "cach_m": 1.875,
+      "rong_m": 1.6,
+      "cao_m": 2.2
+    },
+    {
+      "id": "W-C2",
+      "loai": "cua_so",
+      "mau": "chu_nhat",
+      "phong": "C2",
+      "canh": "truoc",
+      "cach_m": 5.625,
+      "rong_m": 1.4,
+      "cao_m": 1.5
+    },
+    {
+      "id": "D-C3",
+      "loai": "cua_di",
+      "mau": "go",
+      "phong": "C3",
+      "canh": "sau",
+      "cach_m": 1.875,
+      "rong_m": 0.9,
+      "cao_m": 2.2
+    },
+    {
+      "id": "D-C3-BC",
+      "loai": "cua_di",
+      "mau": "kinh",
+      "phong": "C3",
+      "canh": "truoc",
+      "cach_m": 5.625,
+      "rong_m": 1.6,
+      "cao_m": 2.2
+    },
+    {
+      "id": "W-C3",
+      "loai": "cua_so",
+      "mau": "chu_nhat",
+      "phong": "C3",
+      "canh": "truoc",
+      "cach_m": 1.875,
+      "rong_m": 1.4,
+      "cao_m": 1.5
+    },
+    {
+      "id": "D-C4",
+      "loai": "cua_di",
+      "mau": "go",
+      "phong": "C4",
+      "canh": "sau",
+      "cach_m": 1.875,
+      "rong_m": 0.9,
+      "cao_m": 2.2
+    },
+    {
+      "id": "D-C4-BC",
+      "loai": "cua_di",
+      "mau": "kinh",
+      "phong": "C4",
+      "canh": "truoc",
+      "cach_m": 1.875,
+      "rong_m": 1.6,
+      "cao_m": 2.2
+    },
+    {
+      "id": "W-C4",
+      "loai": "cua_so",
+      "mau": "chu_nhat",
+      "phong": "C4",
+      "canh": "truoc",
+      "cach_m": 5.625,
+      "rong_m": 1.4,
+      "cao_m": 1.5
+    },
+    {
+      "id": "W-C1-H",
+      "loai": "cua_so",
+      "mau": "chu_nhat",
+      "phong": "C1",
+      "canh": "trai",
+      "cach_m": 3.0,
+      "rong_m": 1.4,
+      "cao_m": 1.5
+    },
+    {
+      "id": "W-C4-H",
+      "loai": "cua_so",
+      "mau": "chu_nhat",
+      "phong": "C4",
+      "canh": "phai",
+      "cach_m": 3.0,
+      "rong_m": 1.4,
+      "cao_m": 1.5
+    },
+    {
+      "id": "D-C5",
+      "loai": "cua_di",
+      "mau": "go",
+      "phong": "C5",
+      "canh": "truoc",
+      "cach_m": 5.625,
+      "rong_m": 0.9,
+      "cao_m": 2.2
+    },
+    {
+      "id": "W-C5-1",
+      "loai": "cua_so",
+      "mau": "chu_nhat",
+      "phong": "C5",
+      "canh": "sau",
+      "cach_m": 1.875,
+      "rong_m": 1.4,
+      "cao_m": 1.5
+    },
+    {
+      "id": "D-C5-BC",
+      "loai": "cua_di",
+      "mau": "kinh",
+      "phong": "C5",
+      "canh": "sau",
+      "cach_m": 5.625,
+      "rong_m": 1.6,
+      "cao_m": 2.2
+    },
+    {
+      "id": "W-C5-3",
+      "loai": "cua_so",
+      "mau": "chu_nhat",
+      "phong": "C5",
+      "canh": "sau",
+      "cach_m": 9.375,
+      "rong_m": 1.4,
+      "cao_m": 1.5
+    },
+    {
+      "id": "D-C5-BH",
+      "loai": "cua_di",
+      "mau": "kinh",
+      "phong": "C5",
+      "canh": "trai",
+      "cach_m": 3.0,
+      "rong_m": 1.6,
+      "cao_m": 2.2
+    },
+    {
+      "id": "D-C6",
+      "loai": "cua_di",
+      "mau": "go",
+      "phong": "C6",
+      "canh": "truoc",
+      "cach_m": 5.625,
+      "rong_m": 0.9,
+      "cao_m": 2.2
+    },
+    {
+      "id": "W-C6-1",
+      "loai": "cua_so",
+      "mau": "chu_nhat",
+      "phong": "C6",
+      "canh": "sau",
+      "cach_m": 1.875,
+      "rong_m": 1.4,
+      "cao_m": 1.5
+    },
+    {
+      "id": "D-C6-BC",
+      "loai": "cua_di",
+      "mau": "kinh",
+      "phong": "C6",
+      "canh": "sau",
+      "cach_m": 5.625,
+      "rong_m": 1.6,
+      "cao_m": 2.2
+    },
+    {
+      "id": "W-C6-3",
+      "loai": "cua_so",
+      "mau": "chu_nhat",
+      "phong": "C6",
+      "canh": "sau",
+      "cach_m": 9.375,
+      "rong_m": 1.4,
+      "cao_m": 1.5
+    },
+    {
+      "id": "D-C6-BH",
+      "loai": "cua_di",
+      "mau": "kinh",
+      "phong": "C6",
+      "canh": "phai",
+      "cach_m": 3.0,
+      "rong_m": 1.6,
+      "cao_m": 2.2
+    },
+    {
+      "id": "D-S-TUM",
+      "loai": "cua_di",
+      "mau": "go",
+      "phong": "S-TUM",
+      "canh": "truoc",
+      "cach_m": 1.875,
+      "rong_m": 1.0,
+      "cao_m": 2.2
+    },
+    {
+      "id": "W-S-TUM",
+      "loai": "cua_so",
+      "mau": "chu_nhat",
+      "phong": "S-TUM",
+      "canh": "sau",
+      "cach_m": 1.875,
+      "rong_m": 1.2,
+      "cao_m": 1.0,
+      "be_cua_m": 1.4
+    },
+    {
+      "id": "D-RAC-TUM",
+      "loai": "cua_di",
+      "mau": "go",
+      "phong": "RAC-TUM",
+      "canh": "truoc",
+      "cach_m": 0.775,
+      "rong_m": 0.8,
+      "cao_m": 2.1
+    },
+    {
+      "id": "D-KT-TUM",
+      "loai": "cua_di",
+      "mau": "go",
+      "phong": "KT-TUM",
+      "canh": "trai",
+      "cach_m": 1.75,
+      "rong_m": 0.9,
+      "cao_m": 2.1
+    },
+    {
+      "id": "W-KT-TUM",
+      "loai": "cua_so",
+      "mau": "chu_nhat",
+      "phong": "KT-TUM",
+      "canh": "sau",
+      "cach_m": 1.875,
+      "rong_m": 0.8,
+      "cao_m": 0.8,
+      "be_cua_m": 1.6
+    },
+    {
+      "id": "D-RA-MAI",
+      "loai": "cua_di",
+      "mau": "kinh",
+      "phong": "HL-TUM",
+      "canh": "truoc",
+      "cach_m": 5.625,
+      "rong_m": 1.2,
+      "cao_m": 2.2
+    }
+  ],
+  "ban_cong": [
+    {
+      "id": "BC-C1",
+      "ten": "Ban công căn 1",
+      "tang": "T2",
+      "hcn": {
+        "x": 11.925,
+        "y": 10.5,
+        "rong": 3.4,
+        "sau": 1.5
+      },
+      "lan_can": "kinh"
+    },
+    {
+      "id": "BC-C2",
+      "ten": "Ban công căn 2",
+      "tang": "T2",
+      "hcn": {
+        "x": 15.675,
+        "y": 10.5,
+        "rong": 3.4,
+        "sau": 1.5
+      },
+      "lan_can": "kinh"
+    },
+    {
+      "id": "BC-C3",
+      "ten": "Ban công căn 3",
+      "tang": "T2",
+      "hcn": {
+        "x": 26.925,
+        "y": 10.5,
+        "rong": 3.4,
+        "sau": 1.5
+      },
+      "lan_can": "kinh"
+    },
+    {
+      "id": "BC-C4",
+      "ten": "Ban công căn 4",
+      "tang": "T2",
+      "hcn": {
+        "x": 30.675,
+        "y": 10.5,
+        "rong": 3.4,
+        "sau": 1.5
+      },
+      "lan_can": "kinh"
+    },
+    {
+      "id": "BC-C5",
+      "ten": "Ban công căn 5",
+      "tang": "T2",
+      "hcn": {
+        "x": 11.925,
+        "y": 25.8,
+        "rong": 3.4,
+        "sau": 1.5
+      },
+      "lan_can": "kinh"
+    },
+    {
+      "id": "BH-C5",
+      "ten": "Ban công đầu hồi căn 5",
+      "tang": "T2",
+      "hcn": {
+        "x": 6.5,
+        "y": 21.1,
+        "rong": 1.5,
+        "sau": 3.4
+      },
+      "lan_can": "kinh"
+    },
+    {
+      "id": "BC-C6",
+      "ten": "Ban công căn 6",
+      "tang": "T2",
+      "hcn": {
+        "x": 30.675,
+        "y": 25.8,
+        "rong": 3.4,
+        "sau": 1.5
+      },
+      "lan_can": "kinh"
+    },
+    {
+      "id": "BH-C6",
+      "ten": "Ban công đầu hồi căn 6",
+      "tang": "T2",
+      "hcn": {
+        "x": 38.0,
+        "y": 21.1,
+        "rong": 1.5,
+        "sau": 3.4
+      },
+      "lan_can": "kinh"
+    },
+    {
+      "id": "SAN-MAI",
+      "ten": "Lối ra mái",
+      "tang": "TUM",
+      "hcn": {
+        "x": 23.2,
+        "y": 16.5,
+        "rong": 3.35,
+        "sau": 1.5
+      },
+      "lan_can": "khong",
+      "co_san": false
+    }
+  ],
+  "mai": [
+    {
+      "id": "MAI",
+      "kieu": "bang",
+      "hcn": {
+        "x": 8.0,
+        "y": 12.0,
+        "rong": 30.0,
+        "sau": 13.8
+      },
+      "tren_tang": "T7",
+      "tuong_chan_m": 1.1
+    },
+    {
+      "id": "MAI-TUM",
+      "kieu": "bang",
+      "hcn": {
+        "x": 19.25,
+        "y": 18.0,
+        "rong": 7.5,
+        "sau": 7.8
+      },
+      "tren_tang": "TUM",
+      "tuong_chan_m": 0.4
+    }
+  ],
+  "bac": [
+    {
+      "id": "BAC-SANH",
+      "hcn": {
+        "x": 19.525,
+        "y": 10.8,
+        "rong": 3.2,
+        "sau": 1.2
+      },
+      "huong_xuong": "truoc"
+    },
+    {
+      "id": "BAC-CH1",
+      "hcn": {
+        "x": 12.325,
+        "y": 10.8,
+        "rong": 2.6,
+        "sau": 1.2
+      },
+      "huong_xuong": "truoc"
+    },
+    {
+      "id": "BAC-CH2",
+      "hcn": {
+        "x": 31.075,
+        "y": 10.8,
+        "rong": 2.6,
+        "sau": 1.2
+      },
+      "huong_xuong": "truoc"
+    }
+  ],
+  "gia_dinh": [
+    "Lô đất 46 × 40 m, đường ở phía trước; nhà lùi 12 m để có sân trước.",
+    "Khối nhà 30 × 13,8 m chia hai dải song song: dải căn hộ trước sâu 6 m; dải sau gồm hành lang 1,8 m và căn hộ sâu 6 m. Lưới cột 3,75 m dọc nhà.",
+    "Không có tầng hầm; xe đỗ ở sân."
+  ]
+}

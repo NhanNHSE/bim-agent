@@ -1,0 +1,42 @@
+[project]
+name = "bim-agent"
+version = "0.1.0"
+description = "Mô tả công trình bằng lời → mô hình BIM, ảnh render, bản vẽ, khối lượng"
+requires-python = ">=3.11,<3.12"
+# Phiên bản ghim. Danh sách đầy đủ (kể cả thư viện kéo theo) ở requirements.lock.
+dependencies = [
+    "ifcopenshell==0.9.0.post1",  # đúng bản Bonsai 0.9.0-post1 đang dùng
+    "pydantic==2.14.4",
+    "ezdxf==1.4.5",       # bản vẽ DXF
+    "matplotlib==3.11.2", # bản vẽ PDF
+    "openpyxl==3.1.5",    # bảng khối lượng và chi phí Excel
+    "numpy==2.4.6",       # đo hình học khối lượng (đã có sẵn, kéo theo ifcopenshell)
+    "shapely==2.2.0",     # giao mặt bằng tường với cột, dầm (đã có sẵn, kéo theo ifcopenshell)
+    "google-genai==3.7.0",  # gọi Gemini cho agent (đợt 3)
+    "fastapi==0.166.0",   # giao diện web chạy trên máy (đợt 4)
+    "uvicorn==0.56.0",    # máy chủ web, chỉ nghe ở 127.0.0.1
+]
+
+[dependency-groups]
+dev = [
+    "pytest==9.2.0",
+    "ruff==0.17.6",
+    "httpx==0.29.0",  # TestClient của FastAPI cần
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q"
+markers = [
+    "blender: cần Blender + Bonsai trong .tools/ (chậm, mỗi test chạy một tiến trình Blender)",
+    "gemini: gọi Gemini thật, cần GEMINI_API_KEY (tốn lượt gói miễn phí; mặc định bỏ qua)",
+]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+extend-exclude = [".tools", ".agent", "out", "spike"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]

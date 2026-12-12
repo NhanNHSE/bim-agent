@@ -1,0 +1,84 @@
+{
+  "tcvn13967_1.3": {
+    "van_ban": "TCVN 13967:2024 Nhà ở riêng lẻ - Yêu cầu chung về thiết kế",
+    "dieu": "1.3",
+    "trich": "Điều 9 (an toàn cháy) áp dụng khi nhà dưới 7 tầng (hoặc chiều cao PCCC dưới 25 m), khối tích dưới 5 000 m³ và không quá một tầng hầm hoặc bán hầm.",
+    "url": "https://atld.vn/law/3232/content",
+    "xac_nhan": true
+  },
+  "tcvn13967_5.8": {
+    "van_ban": "TCVN 13967:2024 Nhà ở riêng lẻ - Yêu cầu chung về thiết kế",
+    "dieu": "5.8",
+    "trich": "Phòng ở, bếp và phòng ăn cần được thông gió, chiếu sáng tự nhiên tối đa.",
+    "url": "https://atld.vn/law/3232/content",
+    "xac_nhan": true,
+    "ghi_chu": "Văn bản không cho tỉ lệ diện tích cửa; luật chỉ kiểm phòng có cửa sổ hoặc cửa đi trên tường ngoài."
+  },
+  "tcvn13967_5.9": {
+    "van_ban": "TCVN 13967:2024 Nhà ở riêng lẻ - Yêu cầu chung về thiết kế",
+    "dieu": "5.9",
+    "trich": "Chiều cao thông thủy: phòng/không gian ở, phòng ăn không nhỏ hơn 2,6 m; bếp, khu vệ sinh, phòng giặt là, kho không nhỏ hơn 2,3 m.",
+    "url": "https://atld.vn/law/3232/content",
+    "xac_nhan": true
+  },
+  "tcvn13967_5.10": {
+    "van_ban": "TCVN 13967:2024 Nhà ở riêng lẻ - Yêu cầu chung về thiết kế",
+    "dieu": "5.10, Bảng 1",
+    "trich": "Diện tích sử dụng tối thiểu: phòng ngủ giường đơn 9 m², giường đôi 12 m²; sinh hoạt chung 13 m²; tiếp khách 13 m²; bếp, ăn 12 m²; phòng vệ sinh 3 m²; không gian chứa đồ (nếu có) 3 m².",
+    "url": "https://atld.vn/law/3232/content",
+    "xac_nhan": true
+  },
+  "tcvn13967_5.11": {
+    "van_ban": "TCVN 13967:2024 Nhà ở riêng lẻ - Yêu cầu chung về thiết kế",
+    "dieu": "5.11",
+    "trich": "Bản thang rộng không nhỏ hơn 700 mm; chiếu nghỉ không hẹp hơn vế thang; mặt bậc không nhỏ hơn 250 mm; chiều cao bậc 50–220 mm, khuyến khích không quá 190 mm; 2 × cao bậc + rộng bậc từ 550 đến 700 mm; lan can cao không nhỏ hơn 900 mm, khe hở không lớn hơn 100 mm.",
+    "url": "https://atld.vn/law/3232/content",
+    "xac_nhan": true,
+    "ghi_chu": "Điều này viết cho cầu thang; luật áp dụng cùng mức lan can cho ban công vì phần đọc được của văn bản không nêu riêng."
+  },
+  "tcvn13967_5.14": {
+    "van_ban": "TCVN 13967:2024 Nhà ở riêng lẻ - Yêu cầu chung về thiết kế",
+    "dieu": "5.14",
+    "trich": "Chiều cao thông thủy từ sàn tới bộ phận nhô ra quá 0,1 m vào không gian đi lại không nhỏ hơn 2 m.",
+    "url": "https://atld.vn/law/3232/content",
+    "xac_nhan": true
+  },
+  "qcvn01_2021_2.8": {
+    "van_ban": "QCVN 01:2021/BXD Quy chuẩn kỹ thuật quốc gia về Quy hoạch xây dựng",
+    "dieu": "Bảng 2.8",
+    "trich": "Mật độ xây dựng thuần tối đa của lô đất nhà ở riêng lẻ: ≤ 90 m²: 100 %; 100 m²: 90 %; 200 m²: 70 %; 300 m²: 60 %; 500 m²: 50 %; ≥ 1 000 m²: 40 %; nội suy giữa các mốc.",
+    "url": "",
+    "xac_nhan": false,
+    "ghi_chu": "Chưa đọc được văn bản gốc, chỉ đối chiếu đoạn trích. Quy hoạch chi tiết được duyệt của khu đất được ưu tiên (TCVN 13967:2024 mục 5.4). QCVN 01:2026 được cho là thay thế từ 01/01/2027."
+  },
+  "so_bo_ket_cau": {
+    "van_ban": "Quy tắc chọn sơ bộ kết cấu nhà ở thấp tầng (kinh nghiệm thiết kế)",
+    "dieu": "",
+    "trich": "Dầm BTCT nhà ở thường có nhịp không quá 6 m; ô sàn có cạnh ngắn không quá 5 m; ban công đua không quá 1,2 m; cột phải đi liên tục xuống móng.",
+    "url": "",
+    "xac_nhan": false,
+    "ghi_chu": "Không phải điều khoản quy chuẩn. Kỹ sư kết cấu có chứng chỉ phải tính toán và quyết định."
+  },
+  "nguyen_tac": {
+    "van_ban": "Nguyên tắc chung",
+    "dieu": "",
+    "trich": "Công trình phải nằm trong ranh đất; nhà phải có lối vào và đi tới được mọi phòng; cửa đi phải dẫn tới nơi đứng được.",
+    "url": "",
+    "xac_nhan": true
+  },
+  "yeu_cau_nguoi_dung": {
+    "van_ban": "Lời mô tả của người dùng",
+    "dieu": "",
+    "trich": "Bản thiết kế theo đúng những con số người dùng nêu; chỗ không theo được phải nói rõ lý do.",
+    "url": "",
+    "xac_nhan": true,
+    "ghi_chu": "Diện tích người dùng nêu được hiểu là diện tích lọt lòng (như ghi trên bản vẽ); lệch quá 15 % thì báo."
+  },
+  "ifc4": {
+    "van_ban": "IFC4 ADD2 TC1 (ISO 16739-1:2018), buildingSMART",
+    "dieu": "",
+    "trich": "File phải đúng lược đồ IFC4; mỗi cấu kiện phải có hình học đọc được.",
+    "url": "https://standards.buildingsmart.org/IFC/RELEASE/IFC4/ADD2_TC1/HTML/",
+    "xac_nhan": true
+  }
+}

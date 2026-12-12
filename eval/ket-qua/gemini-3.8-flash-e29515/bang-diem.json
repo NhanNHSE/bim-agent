@@ -1,0 +1,110 @@
+{
+ "dot": "gemini-3.8-flash-e29515",
+ "model": "gemini-3.8-flash",
+ "render": true,
+ "cap_nhat": "2026-12-11 06:27",
+ "tong": {
+  "du_kien": 2,
+  "xong": 2,
+  "dang_do": 0,
+  "dat": 0,
+  "luot_goi": 32,
+  "thoi_gian_s": 989.1
+ },
+ "ca": {
+  "02-nha-cap-4-mai-thai": {
+   "ten": "Nhà cấp 4 mái Thái ở quê (mô tả rất ngắn)",
+   "du_kien": 1,
+   "xong": 1,
+   "dat": 0,
+   "agent_dat": 0,
+   "dung_vi": {
+    "anh_chua_dat": 1
+   },
+   "tieu_chi_dat": 0.9,
+   "vong_tb": 5.0,
+   "luot_goi_tb": 17.0,
+   "thoi_gian_tb_s": 455.8,
+   "truot": {
+    "kết quả": 1
+   },
+   "chua_dung_duoc": [
+    "Mái Thái đầu hồi chữ A giật cấp (thư viện hiện chỉ hỗ trợ mái chóp 'chop')",
+    "Bàn ghế uống trà ngoài hiên (chưa có thư viện nội thất rời ngoài trời)"
+   ]
+  },
+  "03-biet-thu-tan-co-dien": {
+   "ten": "Biệt thự 3 tầng tân cổ điển, mái Thái nhiều lớp",
+   "du_kien": 1,
+   "xong": 1,
+   "dat": 0,
+   "agent_dat": 0,
+   "dung_vi": {
+    "anh_chua_dat": 1
+   },
+   "tieu_chi_dat": 0.9,
+   "vong_tb": 4.0,
+   "luot_goi_tb": 15.0,
+   "thoi_gian_tb_s": 533.3,
+   "truot": {
+    "kết quả": 1,
+    "IfcRailing": 1
+   },
+   "chua_dung_duoc": [
+    "Cột tròn thực sự đỡ mái/đỡ ban công (trong thư viện cột chỉ mang tính trang trí, sàn ban công tự vươn)",
+    "Mái Thái giật nhiều lớp phức tạp (thư viện hỗ trợ mái chóp chop gán theo khối)"
+   ]
+  }
+ },
+ "lan_chay": [
+  {
+   "ca": "02-nha-cap-4-mai-thai",
+   "lan": 1,
+   "thu_muc": "02-nha-cap-4-mai-thai/lan-1",
+   "vong": 5,
+   "luot_goi": 17,
+   "token": 276279,
+   "thoi_gian_s": 455.8,
+   "chua_dung_duoc": [
+    "Mái Thái đầu hồi chữ A giật cấp (thư viện hiện chỉ hỗ trợ mái chóp 'chop')",
+    "Bàn ghế uống trà ngoài hiên (chưa có thư viện nội thất rời ngoài trời)"
+   ],
+   "trang_thai": "xong",
+   "ly_do": "anh_chua_dat",
+   "phien_ban": 5,
+   "diem_anh": 5.98,
+   "diem_anh_cao_nhat": 5.98,
+   "dat": false,
+   "so_dat": 17,
+   "so_tieu_chi": 18,
+   "truot": [
+    "kết quả"
+   ]
+  },
+  {
+   "ca": "03-biet-thu-tan-co-dien",
+   "lan": 1,
+   "thu_muc": "03-biet-thu-tan-co-dien/lan-1",
+   "vong": 4,
+   "luot_goi": 15,
+   "token": 325031,
+   "thoi_gian_s": 533.3,
+   "chua_dung_duoc": [
+    "Cột tròn thực sự đỡ mái/đỡ ban công (trong thư viện cột chỉ mang tính trang trí, sàn ban công tự vươn)",
+    "Mái Thái giật nhiều lớp phức tạp (thư viện hỗ trợ mái chóp chop gán theo khối)"
+   ],
+   "trang_thai": "xong",
+   "ly_do": "anh_chua_dat",
+   "phien_ban": 2,
+   "diem_anh": 6.06,
+   "diem_anh_cao_nhat": 6.06,
+   "dat": false,
+   "so_dat": 24,
+   "so_tieu_chi": 26,
+   "truot": [
+    "kết quả",
+    "IfcRailing"
+   ]
+  }
+ ]
+}

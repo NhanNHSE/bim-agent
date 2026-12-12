@@ -1,0 +1,280 @@
+"""Luật công năng: diện tích, chiều cao, lối đi tới các phòng, ánh sáng tự nhiên, cột lộ trong phòng."""
+
+from __future__ import annotations
+
+from collections import deque
+
+from bim_agent.design.check import ramp_low_edge, rect
+from bim_agent.design.schema import Cua, Phong
+from bim_agent.geometry.plan import Pt, rects_overlap
+from bim_agent.rules.base import Context, canh_bao, goi_y, loi, rule, seg_distance
+
+# TCVN 13967:2024 Bảng 1 (diện tích sử dụng tối thiểu, m²). Phòng ngủ lấy mức giường đơn; dưới mức giường đôi
+# thì chỉ gợi ý vì bản thiết kế không ghi loại giường.
+MIN_AREA = {"ngu": 9.0, "khach": 13.0, "sinh_hoat": 13.0, "wc": 3.0, "kho": 3.0}
+BED_DOUBLE = 12.0
+KITCHEN_DINING = 12.0
+LIVING = ("khach", "sinh_hoat")
+REQUEST_TOLERANCE = 0.15  # lệch quá 15 % so với diện tích người dùng nêu thì báo
+
+# TCVN 13967:2024 mục 5.9 (chiều cao thông thủy tối thiểu, m)
+CLEAR_HEIGHT = {
+    **dict.fromkeys(("ngu", "khach", "sinh_hoat", "an", "lam_viec", "tho"), 2.6),
+    **dict.fromkeys(("bep", "wc", "giat", "kho"), 2.3),
+}
+
+# TCVN 13967:2024 mục 5.8: phòng ở, bếp, phòng ăn cần ánh sáng tự nhiên
+NEED_DAYLIGHT = ("ngu", "khach", "sinh_hoat", "lam_viec", "an", "bep")
+
+TEN_LOAI = {
+    "ngu": "phòng ngủ", "khach": "phòng khách", "sinh_hoat": "phòng sinh hoạt chung", "wc": "phòng vệ sinh",
+    "kho": "kho", "bep": "bếp", "an": "phòng ăn", "lam_viec": "phòng làm việc", "tho": "phòng thờ",
+    "giat": "phòng giặt",
+}
+PROBE = 0.4  # điểm thử phía bên kia cửa: xa hơn bề dày tường
+NORMAL = {"truoc": (0.0, -1.0), "sau": (0.0, 1.0), "trai": (-1.0, 0.0), "phai": (1.0, 0.0)}
+
+
+def _m2(v: float) -> str:
+    return f"{v:.1f}".replace(".", ",") + " m²"
+
+
+def _m(v: float) -> str:
+    return f"{v:.2f}".replace(".", ",") + " m"
+
+
+@rule("dien_tich_phong", "cong_nang", "Diện tích sử dụng tối thiểu của phòng", "tcvn13967_5.10", chi_nha_o=True)
+def room_area(ctx: Context):
+    rooms = {p.id: p for p in ctx.bt.phong}
+    for p in ctx.bt.phong:
+        need = MIN_AREA.get(p.loai)
+        if need is None:
+            continue
+        area = ctx.clear_area(p)
+        if p.loai in LIVING:  # không gian mở: tính cả các phòng thông với nó (trừ thang, hành lang)
+            area += sum(ctx.clear_area(rooms[o]) for o in p.mo_thong
+                        if o in rooms and rooms[o].loai not in ("thang", "hanh_lang"))
+        if area < need - 1e-6:
+            yield loi(f"{p.ten} ({p.id}) có diện tích sử dụng {_m2(area)}, nhỏ hơn mức tối thiểu {_m2(need)} "
+                      f"cho {TEN_LOAI[p.loai]}", p.id)
+        elif p.loai == "ngu" and area < BED_DOUBLE - 1e-6:
+            yield goi_y(f"{p.ten} ({p.id}) rộng {_m2(area)}: đủ cho giường đơn; giường đôi cần ít nhất "
+                        f"{_m2(BED_DOUBLE)}", p.id)
+    for t in ctx.bt.tang:
+        group = [p for p in ctx.bt.phong if p.tang == t.id and p.loai in ("bep", "an")]
+        if not any(p.loai == "bep" for p in group):
+            continue
+        area = sum(ctx.clear_area(p) for p in group)
+        if area < KITCHEN_DINING - 1e-6:
+            yield loi(f"bếp và chỗ ăn ở {t.ten.lower()} cộng lại {_m2(area)}, nhỏ hơn mức tối thiểu "
+                      f"{_m2(KITCHEN_DINING)}", *(p.id for p in group))
+
+
+@rule("dien_tich_yeu_cau", "cong_nang", "Diện tích phòng theo yêu cầu của người dùng", "yeu_cau_nguoi_dung")
+def requested_area(ctx: Context):
+    """So diện tích lọt lòng của từng phòng (riêng phòng đó) với số người dùng nêu.
+
+    Thiếu quá mức thì cảnh báo; thừa quá mức thì gợi ý (chỗ thừa có thể nhường cho phòng đang thiếu)."""
+    for p in ctx.bt.phong:
+        if p.dt_yeu_cau_m2 is None:
+            continue
+        area, want = ctx.clear_area(p), p.dt_yeu_cau_m2
+        off = (area - want) / want
+        head = f"{p.ten} ({p.id}) rộng {_m2(area)} lọt lòng, người dùng yêu cầu {_m2(want)}"
+        if off < -REQUEST_TOLERANCE - 1e-9:
+            yield canh_bao(f"{head} (thiếu {round(-off * 100)} %)", p.id)
+        elif off > REQUEST_TOLERANCE + 1e-9:
+            yield goi_y(f"{head} (thừa {round(off * 100)} %); có thể nhường chỗ cho phòng đang thiếu", p.id)
+
+
+@rule("cao_thong_thuy", "cong_nang", "Chiều cao thông thủy tối thiểu", "tcvn13967_5.9", chi_nha_o=True)
+def clear_height(ctx: Context):
+    for p in ctx.bt.phong:
+        need = CLEAR_HEIGHT.get(p.loai)
+        if need is None:
+            continue
+        h = ctx.clear_height(p.tang)
+        if h < need - 1e-6:
+            yield loi(f"{p.ten} ({p.id}) cao thông thủy {_m(h)}, thấp hơn mức tối thiểu {_m(need)} "
+                      f"cho {TEN_LOAI[p.loai]}", p.id)
+
+
+def door_target(ctx: Context, c: Cua) -> str | None:
+    """Phía bên kia cửa đi: id phòng, 'bc:<id>' nếu là ban công, 'mai:<id>' nếu ra sân thượng trên mái bằng của tầng
+    dưới (có lan can đủ cao), 'ngoai' nếu ra sân, None nếu ra khoảng không."""
+    p = next(r for r in ctx.bt.phong if r.id == c.phong)
+    h = p.hcn
+    horizontal = c.canh in ("truoc", "sau")
+    edge_len = h.rong if horizontal else h.sau
+    along = (h.x if horizontal else h.y) + (c.cach_m if c.cach_m is not None else edge_len / 2)
+    line = {"truoc": h.y, "sau": h.y2, "trai": h.x, "phai": h.x2}[c.canh]
+    centre: Pt = (along, line) if horizontal else (line, along)
+    n = NORMAL[c.canh]
+    probe: Pt = (centre[0] + n[0] * PROBE, centre[1] + n[1] * PROBE)
+    other = ctx.room_at(p.tang, probe)
+    if other is not None:
+        return other.id
+    ground = p.tang == ctx.bt.tang_1
+    for b in ctx.bt.ban_cong:
+        x0, y0, x1, y1 = rect(b.hcn)
+        if b.tang == p.tang and x0 - 1e-6 <= probe[0] <= x1 + 1e-6 and y0 - 1e-6 <= probe[1] <= y1 + 1e-6:
+            return "ngoai" if ground else f"bc:{b.id}"
+    inside = any(x0 < probe[0] < x1 and y0 < probe[1] < y1 for x0, y0, x1, y1 in ctx.footprint(p.tang))
+    if inside:
+        return None  # trong nhà mà không thuộc phòng nào: không xảy ra khi phòng lát kín tầng
+    if ground:
+        return "ngoai"
+    r = terrace_at(ctx, p.tang, probe)
+    return f"mai:{r.id}" if r is not None else None
+
+
+def terrace_at(ctx: Context, tang: str, p: Pt):
+    """Mái bằng của tầng ngay dưới `tang` chứa điểm p và có tường chắn hay lan can kính đủ cao: đi ra được."""
+    i = ctx.bt.storey_index(tang)
+    if i == 0:
+        return None
+    below = ctx.bt.tang[i - 1].id
+    for r in ctx.bt.mai:
+        if r.kieu != "bang" or r.tren_tang != below or r.tuong_chan_m <= 0:
+            continue
+        x0, y0, x1, y1 = rect(r.hcn)
+        high = ctx.asm.railing_h if r.lan_can == "kinh" else r.tuong_chan_m
+        if x0 < p[0] < x1 and y0 < p[1] < y1 and high >= ctx.asm.railing_h - 1e-6:
+            return r
+    return None
+
+
+def access_graph(ctx: Context) -> tuple[dict[str, set[str]], list[Cua]]:
+    """Đồ thị đi lại giữa phòng, ban công và 'ngoai'; kèm danh sách cửa đi dẫn ra khoảng không."""
+    g: dict[str, set[str]] = {p.id: set() for p in ctx.bt.phong}
+    g["ngoai"] = set()
+    for b in ctx.bt.ban_cong:
+        g[f"bc:{b.id}"] = set()
+    for r in ctx.bt.mai:
+        g[f"mai:{r.id}"] = set()
+
+    def link(a: str, b: str) -> None:
+        g[a].add(b)
+        g[b].add(a)
+
+    void: list[Cua] = []
+    for c in ctx.bt.cua:
+        if c.loai != "cua_di" or c.id not in ctx.elements:
+            continue
+        target = door_target(ctx, c)
+        if target is None:
+            void.append(c)
+        else:
+            link(c.phong, target)
+    for p in ctx.bt.phong:
+        for o in p.mo_thong:
+            if o in g:
+                link(p.id, o)
+    for e in ctx.asm.open_edges.get(ctx.bt.tang_1, []):  # phòng hở ở tầng 1 (hiên, hành lang hở) thông ra sân
+        link(e.room, "ngoai")
+    for d in ctx.bt.doc_xe:  # dốc xe: phòng hầm ở chân dốc thông ra sân
+        (ax, ay), (bx, by) = ramp_low_edge(d)
+        n = NORMAL[d.huong_xuong]
+        room = ctx.room_at(d.tang, ((ax + bx) / 2 + n[0] * PROBE, (ay + by) / 2 + n[1] * PROBE))
+        if room is not None:
+            link(room.id, "ngoai")
+    tang = [t.id for t in ctx.bt.tang]
+    for i in range(len(tang) - 1):  # thang bộ, thang máy chồng nhau nối hai tầng liền kề
+        for p in ctx.bt.phong:
+            if p.tang != tang[i] or p.loai not in ("thang", "thang_may"):
+                continue
+            for q in ctx.bt.phong:
+                if q.tang == tang[i + 1] and q.loai == p.loai and rects_overlap(rect(p.hcn), rect(q.hcn)):
+                    link(p.id, q.id)
+    return g, void
+
+
+@rule("loi_di", "cong_nang", "Nhà có lối vào và đi tới được mọi phòng", "nguyen_tac")
+def reachability(ctx: Context):
+    g, void = access_graph(ctx)
+    for c in void:
+        yield loi(f"cửa đi {c.id} của {_room_name(ctx, c.phong)} mở ra khoảng không (không có phòng, ban công hay "
+                  "mái bằng có lan can phía bên kia)", c.id)
+    if not g["ngoai"]:
+        yield loi("nhà không có cửa đi nào ra ngoài ở tầng 1")
+        return
+    seen = {"ngoai"}
+    todo = deque(["ngoai"])
+    while todo:
+        for nxt in g[todo.popleft()]:
+            if nxt not in seen:
+                seen.add(nxt)
+                todo.append(nxt)
+    for p in ctx.bt.phong:
+        if p.id not in seen:
+            yield loi(f"{p.ten} ({p.id}) không đi tới được từ cửa chính: thiếu cửa đi, mở thông hoặc cầu thang nối",
+                      p.id)
+    for b in ctx.bt.ban_cong:
+        if ctx.bt.storey_index(b.tang) > ctx.bt.ground_index and f"bc:{b.id}" not in seen:
+            yield canh_bao(f"{b.ten} ({b.id}) không có cửa đi nào ra", b.id)
+
+
+@rule("anh_sang_tu_nhien", "cong_nang", "Phòng ở, bếp, phòng ăn có cửa trên tường ngoài", "tcvn13967_5.8",
+      chi_nha_o=True)
+def daylight(ctx: Context):
+    rooms = {p.id: p for p in ctx.bt.phong}
+    lit = {c.phong for c in ctx.bt.cua
+           if c.id in ctx.elements and ctx.elements[c.id].props.get("tuong_bao") == 1}
+    # phòng mở thông với phòng có cửa ngoài cũng được tính là có ánh sáng
+    changed = True
+    while changed:
+        changed = False
+        for p in ctx.bt.phong:
+            if p.id not in lit and any(o in lit for o in p.mo_thong if o in rooms):
+                lit.add(p.id)
+                changed = True
+    for p in ctx.bt.phong:
+        if p.loai in NEED_DAYLIGHT and p.id not in lit:
+            yield canh_bao(f"{p.ten} ({p.id}) không có cửa sổ hay cửa đi nào trên tường ngoài, thiếu ánh sáng và "
+                           "thông gió tự nhiên", p.id)
+
+
+@rule("cot_trong_phong", "cong_nang", "Cột khung nằm trong tường, không lộ giữa phòng", "so_bo_ket_cau", chi_nha_o=True)
+def column_in_room(ctx: Context):
+    st = ctx.style
+    for c in ctx.frame.columns:
+        if c.round:
+            continue
+        for s in c.storeys:
+            if ctx.asm.on_open_edge(s, c.src, st.t_int / 2):
+                continue  # cột ở mép phòng hở (hiên, hành lang hở) lộ ra là có chủ ý
+            if not _in_wall(ctx, (c.x, c.y), s, st.t_ext):
+                room = ctx.room_at(s, (c.x, c.y))
+                where = f"giữa {room.ten.lower()} ({room.id})" if room else "ngoài tường"
+                yield canh_bao(f"cột {c.id} ở tầng {s} lộ ra {where}, không nằm trong tường nào", c.id)
+
+
+@rule("cot_trong_loi", "cong_nang", "Cột khung không đứng giữa cầu thang, giếng thang máy", "so_bo_ket_cau")
+def column_in_core(ctx: Context):
+    """Mọi loại công trình: lưới cột có cột giữa sàn; cột rơi vào cầu thang hay giếng thang máy là đụng nhau."""
+    st = ctx.style
+    for c in ctx.frame.columns:
+        if c.round:
+            continue
+        for s in c.storeys:
+            room = ctx.room_at(s, (c.x, c.y))
+            if room is None or room.loai not in ("thang", "thang_may") or _in_wall(ctx, (c.x, c.y), s, st.t_ext):
+                continue
+            yield loi(f"cột {c.id} ở tầng {s} đứng giữa {room.ten.lower()} ({room.id}): dời lõi thang cho tường lõi "
+                      "trùng đường lưới cột, hoặc đổi luoi_cot_m", c.id, room.id)
+            break
+
+
+def _in_wall(ctx: Context, p: Pt, s: str, t_ext: float) -> bool:
+    for w in ctx.asm.walls.get(s, []):
+        dist, along = seg_distance(p, w.a, w.b)
+        length = ((w.b[0] - w.a[0]) ** 2 + (w.b[1] - w.a[1]) ** 2) ** 0.5
+        limit = t_ext + 0.01 if w.kind == "ngoai" else t_ext / 2 + 0.01
+        if dist <= limit and -0.3 <= along <= length + 0.3:
+            return True
+    return False
+
+
+def _room_name(ctx: Context, pid: str) -> str:
+    p: Phong | None = next((r for r in ctx.bt.phong if r.id == pid), None)
+    return f"{p.ten.lower()} ({p.id})" if p else pid
