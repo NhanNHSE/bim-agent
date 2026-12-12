@@ -191,9 +191,9 @@ def cmd_ai_check() -> int:
         r = m.ask_json("Trả lời ngắn gọn bằng tiếng Việt.",
                        "Ngôi nhà ba tầng có mấy tầng? Kèm một câu chào ngắn.", schema)
     except LoiAI as e:
-        print(f"Chưa gọi được Gemini: {e}")
+        print(f"Chưa gọi được {s.model}: {e}")
         return 1
-    print(f"Gemini trả lời: {r.get('loi_chao', '')} (số tầng: {r.get('so_tang')})")
+    print(f"{s.model} trả lời: {r.get('loi_chao', '')} (số tầng: {r.get('so_tang')})")
     print(f"Đã dùng {m.usage.calls} lượt, {m.usage.tokens_in} token vào, {m.usage.tokens_out} token ra.")
     return 0 if r.get("so_tang") == 3 else 1
 

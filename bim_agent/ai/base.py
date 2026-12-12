@@ -138,7 +138,7 @@ class Failure:
     message: str
 
 
-QUA_GIO = ("Gemini trả lời quá {phut} phút {lan} lần liền (bản thiết kế lớn viết lâu). Trạng thái đã lưu; bấm "
+QUA_GIO = ("{who} trả lời quá {phut} phút {lan} lần liền (bản thiết kế lớn viết lâu). Trạng thái đã lưu; bấm "
            "Chạy tiếp để thử lại, hoặc rút gọn mô tả.")
 HET_LUOT = ("Hết lượt gọi Gemini trong ngày (gói miễn phí). Trạng thái đã lưu; chạy tiếp được sau khi lượt được "
             "cấp lại lúc nửa đêm giờ Thái Bình Dương (khoảng 14–15 giờ chiều giờ Việt Nam).")
@@ -146,7 +146,8 @@ HET_LUOT = ("Hết lượt gọi Gemini trong ngày (gói miễn phí). Trạng 
 
 def call_with_retry(fn: Callable[[], T], classify: Callable[[Exception], Failure | None],
                     sleep: Callable[[float], None], attempts: int = 5, base: float = 2.0,
-                    max_delay: float = 120.0, deadline_attempts: int = 2, deadline_min: int = 10) -> T:
+                    max_delay: float = 120.0, deadline_attempts: int = 2, deadline_min: int = 10,
+                    who: str = "Gemini") -> T:
     """Gọi `fn`; lỗi tạm thời thì chờ tăng dần (2, 4, 8… giây, hoặc đúng thời gian máy chủ yêu cầu) rồi thử lại.
 
     Quá thời hạn thì chỉ gọi tới `deadline_attempts` lần: gửi lại y nguyên một câu trả lời quá dài thường lại
@@ -166,8 +167,8 @@ def call_with_retry(fn: Callable[[], T], classify: Callable[[Exception], Failure
             if f.kind == "qua_gio":
                 timeouts += 1
                 if timeouts >= deadline_attempts:
-                    raise LoiAI(QUA_GIO.format(phut=deadline_min, lan=timeouts)) from e
+                    raise LoiAI(QUA_GIO.format(who=who, phut=deadline_min, lan=timeouts)) from e
             if i == attempts - 1:
-                raise LoiAI(f"Gemini lỗi tạm thời {attempts} lần liền: {f.message}") from e
+                raise LoiAI(f"{who} lỗi tạm thời {attempts} lần liền: {f.message}") from e
             sleep(min(max_delay, f.delay if f.delay is not None else base * 2**i))
     raise AssertionError("không tới được đây")

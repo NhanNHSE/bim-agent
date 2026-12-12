@@ -3,10 +3,12 @@
 Chạy lại bao nhiêu lần cũng được: bước nào đã xong thì bỏ qua. Mọi file tải về đều được kiểm SHA-256.
 Chỉ dùng thư viện chuẩn của Python. Hiện chỉ hỗ trợ Windows x64.
 
-    python scripts/setup_tools.py          # cài hoặc kiểm tra
-    python scripts/setup_tools.py --check  # chỉ kiểm tra, không tải
+    python scripts/setup_tools.py                      # cài hoặc kiểm tra
+    python scripts/setup_tools.py --check              # chỉ kiểm tra, không tải
+    python scripts/setup_tools.py --ai-local           # chỉ cài AI chạy local: llama.cpp vào .tools/, model vào models/
+    python scripts/setup_tools.py --ai-local --check
 
-Gỡ: xoá thư mục .tools/.
+Gỡ: xoá thư mục .tools/ (và models/ nếu đã cài AI local).
 """
 
 from __future__ import annotations
@@ -23,6 +25,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 TOOLS = ROOT / ".tools"
+MODELS = ROOT / "models"
 DOWNLOADS = TOOLS / "downloads"
 LOG = TOOLS / "setup.log"
 
@@ -96,10 +99,13 @@ def main() -> int:
         stream.reconfigure(encoding="utf-8", errors="replace")
     ap = argparse.ArgumentParser()
     ap.add_argument("--check", action="store_true", help="chỉ kiểm tra, không tải hay cài")
+    ap.add_argument("--ai-local", action="store_true", help="chỉ cài AI chạy local (llama.cpp và model, ~7 GB)")
     a = ap.parse_args()
     if sys.platform != "win32":
         raise SystemExit("hiện chỉ hỗ trợ Windows x64")
     cfg = json.loads((ROOT / "tools.json").read_text(encoding="utf-8"))
+    if a.ai_local:
+        return 0 if local_ai(cfg, a.check) else 1
     exe = blender_exe(cfg)
 
     if not exe.exists():
@@ -125,6 +131,65 @@ def main() -> int:
     log(f"kiểm tra: {line or 'không có kết quả'}")
     tex_ok = textures(cfg.get("textures", {}), a.check)
     return 0 if line.startswith("TOOLS_OK") and tex_ok else 1
+
+
+def download(url: str, dest: Path, expected: str) -> None:
+    """Tải file lớn vào `dest`, tải tiếp phần còn thiếu nếu lần trước bị ngắt (`.part`), kiểm SHA-256 rồi ghi dấu
+    `<file>.sha256` để lần sau khỏi băm lại vài GB."""
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    tmp = dest.with_name(dest.name + ".part")
+    have = tmp.stat().st_size if tmp.exists() else 0
+    headers = {"User-Agent": "setup-tools/1.0", **({"Range": f"bytes={have}-"} if have else {})}
+    log(f"tải {url}" + (f" (tiếp từ {have / 1e9:.2f} GB)" if have else ""))
+    with urllib.request.urlopen(urllib.request.Request(url, headers=headers)) as r:
+        mode = "ab" if have and r.status == 206 else "wb"
+        with tmp.open(mode) as f:
+            while chunk := r.read(1 << 22):
+                f.write(chunk)
+    got = sha256(tmp)
+    if got != expected:
+        tmp.unlink()
+        raise SystemExit(f"SHA-256 sai cho {dest.name}: {got} != {expected}")
+    tmp.replace(dest)
+    dest.with_name(dest.name + ".sha256").write_text(expected)
+    log(f"tải xong {dest.name}, hash khớp")
+
+
+def verified(path: Path, expected: str) -> bool:
+    mark = path.with_name(path.name + ".sha256")
+    return path.exists() and mark.exists() and mark.read_text().strip() == expected
+
+
+def local_ai(cfg: dict, check: bool) -> bool:
+    """llama.cpp (llama-server) vào .tools/<dir>/, model GGUF vào models/<dir>/ theo tools.json."""
+    ok = True
+    lc = cfg["llama_cpp"]
+    home = TOOLS / lc["dir"]
+    if not (home / "llama-server.exe").exists():
+        if check:
+            log("chưa cài llama.cpp")
+            ok = False
+        else:
+            z = fetch(lc["url"], lc["sha256"], offline=False)
+            log(f"giải nén {z.name}")
+            with zipfile.ZipFile(z) as zf:
+                zf.extractall(home)
+            if not (home / "llama-server.exe").exists():
+                raise SystemExit(f"không thấy llama-server.exe trong {z.name}")
+    for key, m in cfg.get("models", {}).items():
+        if key.startswith("_"):
+            continue
+        for name, digest in m["files"].items():
+            dest = MODELS / m["dir"] / name
+            if verified(dest, digest):
+                continue
+            if check:
+                log(f"thiếu model {key}: {name}")
+                ok = False
+                continue
+            download(f"https://huggingface.co/{m['repo']}/resolve/{m['revision']}/{name}", dest, digest)
+    log("AI local: đủ" if ok else "AI local: còn thiếu")
+    return ok
 
 
 TEX_MAPS = ("Color", "Roughness", "Displacement")

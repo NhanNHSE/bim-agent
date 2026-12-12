@@ -13,6 +13,33 @@
     "url": "https://extensions.blender.org/download/sha256:9467fdfbea8f3506f788135ba33bb62bfd2d465858360390321f54698ec04d6c/add-on-bonsai-v0.9.0-post1-windows-x64.zip",
     "sha256": "9467fdfbea8f3506f788135ba33bb62bfd2d465858360390321f54698ec04d6c"
   },
+  "llama_cpp": {
+    "version": "v1.1.1 (b12977)",
+    "note": "llama-server chạy model local, bản Vulkan (chạy mọi card; bản CUDA 13.5 cần driver mới hơn, bản CUDA 12.4 chưa chắc hỗ trợ RTX 50). Chỉ cài khi chạy: python scripts/setup_tools.py --ai-local",
+    "url": "https://github.com/ggml-org/llama.cpp/releases/download/b12977/llama-b12977-bin-win-vulkan-x64.zip",
+    "sha256": "7eb25d19b6279242eadcd6bca45a1ffb2660b7de7fe074014ae6e2dc739c511f",
+    "dir": "llama-b12977-vulkan"
+  },
+  "models": {
+    "_comment": "Model AI chạy local, tải vào models/<dir>/ (gitignored), ghim theo commit trên Hugging Face, kiểm SHA-256.",
+    "qwen3.5-9b": {
+      "repo": "unsloth/Qwen3.5-9B-GGUF",
+      "revision": "3885219b6810b007914f3a7950a8d1b469d598a5",
+      "license": "apache-2.0",
+      "dir": "qwen3.5-9b",
+      "model": "Qwen3.5-9B-Q4_K_M.gguf",
+      "mmproj": "mmproj-F16.gguf",
+      "files": {
+        "Qwen3.5-9B-Q4_K_M.gguf": "03b74727a860a56338e042c4420bb3f04b2fec5734175f4cb9fa853daf52b7e8",
+        "mmproj-F16.gguf": "f70dc3509053962b0d0d3ee8a7eacebf5d60aa560cad78254ae8698516ae029f"
+      },
+      "_chay": "Lấy mẫu theo mục Best Practices trên trang Qwen/Qwen3.5-9B (chế độ suy nghĩ, việc chung; presence_penalty 1.5 để chống lặp chữ). Suy nghĩ tối đa 4096 token, cả câu trả lời tối đa 12288 token (bản thiết kế ca 03 dài khoảng 4.600 token; trước khi có giới hạn, một câu trả lời chạy 30 phút, dài 18.700 token). Bộ nhớ đệm KV q8_0: với f16 ở ngữ cảnh 65k, card 8 GB bị tràn bộ nhớ, chỉ viết được 2,7 token/giây; với q8_0 viết được 22 token/giây (đo 2026-12-12).",
+      "sampling": {"temperature": 1.0, "top_p": 0.95, "top_k": 20, "min_p": 0.0, "presence_penalty": 1.5},
+      "max_tokens": 12288,
+      "reasoning_budget": 4096,
+      "kv_cache": "q8_0"
+    }
+  },
   "textures": {
     "_comment": "Ảnh vân PBR, giấy phép CC0 (ambientCG). Giải nén vào .tools/textures/<khoá>/: chỉ giữ Color, Roughness, Displacement.",
     "ngoi": {
