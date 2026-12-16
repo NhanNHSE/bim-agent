@@ -217,3 +217,26 @@ def test_server_command_loads_model_and_vision_file(tmp_path):
                       root=tmp_path).command()
     assert cmd[cmd.index("-ctk") + 1] == cmd[cmd.index("-ctv") + 1] == "q8_0"
     assert cmd[cmd.index("--reasoning-budget") + 1] == "4096"
+
+
+def test_server_command_appends_extra_args_from_tools_json(tmp_path):
+    """Tham số riêng của từng model (vd MoE để chuyên gia ở RAM: --no-op-offload cho CPU tự tính khi đọc lời nhắc)."""
+    (tmp_path / "tools.json").write_text(json.dumps({"llama_cpp": {"dir": "llama"}}), encoding="utf-8")
+    for p in (".tools/llama/llama-server.exe", "models/qwen-thu/m.gguf", "models/qwen-thu/mm.gguf"):
+        (tmp_path / p).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / p).write_bytes(b"")
+    cmd = LlamaServer("qwen-thu", {**SPEC, "extra_args": ["--no-op-offload"]}, 8099, 4096, root=tmp_path).command()
+    assert cmd[-1] == "--no-op-offload"
+    assert "--no-op-offload" not in LlamaServer("qwen-thu", SPEC, 8099, 4096, root=tmp_path).command()
+
+
+def test_tools_json_local_models_have_needed_keys():
+    """Mọi model local trong tools.json khai đủ khoá mà LlamaServer, LocalModel đọc; file model nằm trong `files`."""
+    cfg = json.loads((Path(__file__).resolve().parents[1] / "tools.json").read_text(encoding="utf-8"))
+    models = {k: v for k, v in cfg["models"].items() if not k.startswith("_")}
+    assert "qwen4-35b-a3b" in models
+    for key, m in models.items():
+        assert {"repo", "revision", "dir", "model", "mmproj", "files", "sampling"} <= set(m), key
+        assert m["model"] in m["files"] and m["mmproj"] in m["files"], key
+        assert all(len(h) == 64 for h in m["files"].values()), key
+        assert isinstance(m.get("extra_args", []), list), key

@@ -99,7 +99,8 @@ def main() -> int:
         stream.reconfigure(encoding="utf-8", errors="replace")
     ap = argparse.ArgumentParser()
     ap.add_argument("--check", action="store_true", help="chỉ kiểm tra, không tải hay cài")
-    ap.add_argument("--ai-local", action="store_true", help="chỉ cài AI chạy local (llama.cpp và model, ~7 GB)")
+    ap.add_argument("--ai-local", action="store_true",
+                    help="chỉ cài AI chạy local (llama.cpp và các model trong tools.json, ~43 GB)")
     a = ap.parse_args()
     if sys.platform != "win32":
         raise SystemExit("hiện chỉ hỗ trợ Windows x64")

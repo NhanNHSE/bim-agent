@@ -100,6 +100,15 @@ BIM_MODEL=qwen3.5-9b .venv/Scripts/python -m bim_agent cham-ca --ca 02,03 --lan 
 - Kết quả đo (2026-12-12, đợt `qwen3.5-9b-nang-cap`): Qwen3.5-9B chưa đạt ca nào. Ca 02 đạt 0/18 tiêu chí, ca 03 đạt
   0/26, so với Gemini 17/18 và 24/26: model không xếp nổi phòng vào khối nhà. Phần chạy thì ổn: không lượt nào rỗng
   hay bị cắt, viết 20–27 token/giây trên RTX 5060 8 GB. Vì vậy vẫn giữ Gemini làm mặc định (quyết định 68, 69).
+- Qwen4-35B-A3B (2026-12-17, đợt `qwen4-35b-a3b-365755`; UD-Q4_K_M 35 GB, phần lớn chuyên gia nằm trong RAM, card dùng
+  5–7 GB): khá hơn hẳn Qwen3.5-9B nhưng vẫn chưa đạt ca nào. Ca 02 đạt 17/18 tiêu chí (bằng Gemini) nhưng mất 20 phút
+  so với 7,6 phút. Ca 03 đạt 0/26: 8 vòng, 49 lượt gọi, 107 phút; 7 lần xuống còn 1 lỗi quy chuẩn rồi lại viết lại cả
+  bản và lỗi tăng lên, hết vòng mà không có bản nào sạch lỗi để dựng. Ca 03 cần `BIM_LOCAL_CTX=131072` (ở 65536
+  cuộc trò chuyện tràn ngữ cảnh sau 19 lượt gọi). Vẫn giữ Gemini làm mặc định.
+
+  ```bash
+  BIM_MODEL=qwen4-35b-a3b BIM_LOCAL_CTX=131072 .venv/Scripts/python -m bim_agent cham-ca --ca 02,03 --lan 1
+  ```
 - Gỡ: xoá `models/` và `.tools/llama-*`.
 
 ## Dựng và render căn biệt thự mẫu (đợt 1)

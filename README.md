@@ -273,8 +273,9 @@ tests/         pytest                      docs/      thiết kế, hướng d�
   chỉ kiểm tra trước khi xin phép hay thi công.
 - Chi phí là ước tính theo bảng đơn giá mẫu, không thay dự toán.
 - Chưa làm: cầu, đường (IFC 4.3); chia phòng bên trong căn hộ chung cư; nội thất.
-- Đã thử thay Gemini bằng **Qwen3.5-9B chạy trên máy** (llama.cpp). Phần chạy thì ổn, nhưng model chưa đủ sức xếp
-  phòng (0/2 ca đạt), nên Gemini vẫn là mặc định. Chi tiết ở [docs/phat-trien.md](docs/phat-trien.md).
+- Đã thử thay Gemini bằng model **chạy trên máy** (llama.cpp): Qwen3.5-9B chưa đủ sức xếp phòng (0/2 ca đạt);
+  Qwen4-35B-A3B làm nhà cấp 4 gần bằng Gemini (17/18 tiêu chí) nhưng chậm gấp 2,6 lần và chưa dựng được biệt thự 3
+  tầng. Gemini vẫn là mặc định. Chi tiết ở [docs/phat-trien.md](docs/phat-trien.md).
 
 ## Lịch sử
 

@@ -7,7 +7,8 @@
 - Lịch sử chung (Message) đổi sang tin nhắn OpenAI: lời gọi công cụ thành `tool_calls`, kết quả thành tin "tool";
   ảnh đi kèm kết quả công cụ gửi trong một tin "user" ngay sau (tin "tool" không mang ảnh được).
 - Thông số chạy của từng model cũng ở tools.json: `sampling` (gửi kèm mỗi yêu cầu), `max_tokens` (độ dài tối đa một
-  câu trả lời, gồm cả phần suy nghĩ), `reasoning_budget` (độ dài tối đa phần suy nghĩ), `kv_cache` (kiểu bộ nhớ đệm KV).
+  câu trả lời, gồm cả phần suy nghĩ), `reasoning_budget` (độ dài tối đa phần suy nghĩ), `kv_cache` (kiểu bộ nhớ đệm KV),
+  `extra_args` (tham số llama-server riêng của model, thêm vào cuối lệnh).
 - Câu trả lời rỗng hoặc bị cắt vì quá dài thì gọi lại, kèm một câu nhắc chỉ gửi đi, không ghi vào lịch sử.
 - Chỉ dùng thư viện chuẩn (urllib), không thêm gói mới.
 """
@@ -161,7 +162,7 @@ class LlamaServer:
             cmd += ["-ctk", self.spec["kv_cache"], "-ctv", self.spec["kv_cache"]]
         if self.spec.get("reasoning_budget") is not None:
             cmd += ["--reasoning-budget", str(self.spec["reasoning_budget"])]
-        return cmd
+        return cmd + [str(a) for a in self.spec.get("extra_args", [])]
 
     def ensure(self) -> None:
         if self.healthy():

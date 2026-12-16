@@ -38,6 +38,24 @@
       "max_tokens": 12288,
       "reasoning_budget": 4096,
       "kv_cache": "q8_0"
+    },
+    "qwen4-35b-a3b": {
+      "repo": "unsloth/Qwen4-35B-A3B-GGUF",
+      "revision": "3260a77d6f04ad2a5b227b1915b6a1d148140fad",
+      "license": "apache-2.0",
+      "dir": "qwen4-35b-a3b",
+      "model": "UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf",
+      "mmproj": "mmproj-F16.gguf",
+      "files": {
+        "UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf": "d37d19099ff3c2eebc58c0bea9e0919fb4a1a4697d61e6081660762489b5f433",
+        "UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00002-of-00002.gguf": "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4",
+        "mmproj-F16.gguf": "3805de49141d2695d7d399ec67766b9f9d9b5f7b00050c1f3e78b3793be77ac6"
+      },
+      "_chay": "MoE 35B tổng, ~3B dùng mỗi token, thêm bảng n-gram PLE 20B (file 00002, 11,5 GB, chỉ tra 16 dòng mỗi token). File 00001 23,7 GB: chuyên gia 20,7 GB để llama.cpp --fit chia ra RAM, phần còn lại lên card. llama.cpp tự nạp file 00002 nằm cùng thư mục. Lấy mẫu theo trang Qwen/Qwen4-35B-A3B, chế độ suy nghĩ (presence_penalty 0). KV f16: chỉ 10/40 lớp có attention, 2 KV head, ngữ cảnh 64k khoảng 1,3 GB. --no-op-offload: khi đọc lời nhắc để CPU tự tính chuyên gia thay vì chép 19 GB chuyên gia qua PCIe 4.0 x8 mỗi mẻ (đo 2026-12-17, lời dặn agent 10.358 token: mặc định đọc 120 token/s, viết 24; --no-op-offload đọc 293, viết 27; -ub 2048 tràn card, viết 1,9). Nạp 11–23 s, card dùng ~5–6 GB.",
+      "sampling": {"temperature": 1.0, "top_p": 0.95, "top_k": 20, "min_p": 0.0, "presence_penalty": 0.0},
+      "max_tokens": 12288,
+      "reasoning_budget": 4096,
+      "extra_args": ["--no-op-offload"]
     }
   },
   "textures": {
