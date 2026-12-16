@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from bim_agent.design.check import rect
 from bim_agent.geometry.plan import Rect
-from bim_agent.rules.base import Context, canh_bao, loi, rule, seg_distance
+from bim_agent.rules.base import NHA_O, Context, canh_bao, loi, rule, seg_distance
 
 BEAM_SPAN_WARN, BEAM_SPAN_ERR = 6.0, 8.0
 PANEL_WARN, PANEL_ERR = 5.0, 6.0
@@ -16,7 +16,7 @@ def _m(v: float) -> str:
     return f"{v:.2f}".replace(".", ",") + " m"
 
 
-@rule("nhip_dam", "ket_cau", "Nhịp dầm", "so_bo_ket_cau", chi_nha_o=True)
+@rule("nhip_dam", "ket_cau", "Nhịp dầm", "so_bo_ket_cau", loai=NHA_O)
 def beam_spans(ctx: Context):
     for b in ctx.frame.beams:
         if b.level == "mong":
@@ -31,7 +31,7 @@ def beam_spans(ctx: Context):
                            "tính kỹ", b.id)
 
 
-@rule("o_san", "ket_cau", "Kích thước ô sàn", "so_bo_ket_cau", chi_nha_o=True)
+@rule("o_san", "ket_cau", "Kích thước ô sàn", "so_bo_ket_cau", loai=NHA_O)
 def slab_panels(ctx: Context):
     for p in ctx.frame.panels:
         short, long = p.spans
@@ -41,7 +41,7 @@ def slab_panels(ctx: Context):
             yield canh_bao(f"ô sàn {p.id} {_m(short)} × {_m(long)}: cạnh ngắn lớn, sàn sẽ dày hơn mức thường", p.id)
 
 
-@rule("cot_khong_do", "ket_cau", "Cột đi liên tục xuống móng", "so_bo_ket_cau", chi_nha_o=True)
+@rule("cot_khong_do", "ket_cau", "Cột đi liên tục xuống móng", "so_bo_ket_cau", loai=NHA_O)
 def unsupported_columns(ctx: Context):
     for c in ctx.frame.columns:
         if c.unsupported:
@@ -64,7 +64,7 @@ def _cantilever(b_rect: Rect, rects: list[Rect]) -> float | None:
     return min(depths) if depths else None
 
 
-@rule("ban_cong_dua", "ket_cau", "Độ đua ban công", "so_bo_ket_cau", chi_nha_o=True)
+@rule("ban_cong_dua", "ket_cau", "Độ đua ban công", "so_bo_ket_cau", loai=NHA_O)
 def balconies(ctx: Context):
     for b in ctx.bt.ban_cong:
         i = ctx.bt.storey_index(b.tang)
@@ -86,7 +86,7 @@ def balconies(ctx: Context):
                            b.id)
 
 
-@rule("cua_cat_dam", "ket_cau", "Cửa không cắt qua dầm", "so_bo_ket_cau", chi_nha_o=True)
+@rule("cua_cat_dam", "ket_cau", "Cửa không cắt qua dầm", "so_bo_ket_cau", loai=NHA_O)
 def openings_under_beams(ctx: Context):
     t = ctx.style.t_ext
     for c in ctx.bt.cua:
@@ -121,7 +121,7 @@ def openings_under_beams(ctx: Context):
                 break
 
 
-@rule("dam_thap", "ket_cau", "Khoảng trống dưới dầm", "tcvn13967_5.14", chi_nha_o=True)
+@rule("dam_thap", "ket_cau", "Khoảng trống dưới dầm", "tcvn13967_5.14", loai=NHA_O)
 def beam_headroom(ctx: Context):
     for b in ctx.frame.beams:
         if b.level == "mong":

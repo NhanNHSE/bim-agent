@@ -343,4 +343,4 @@ def test_sample_pagoda_builds_clean(tmp_path):
     assert not [f for f in found if f.muc in ("loi", "canh_bao")], [str(f) for f in found if f.muc != "goi_y"]
     roofs = {e.id: e for e in a.model.by_class("IfcRoof")}
     assert roofs["MAI-TIEN"].props["so_dau_dao"] == 4 and roofs["MAI-GAC"].props["so_dau_dao"] == 8
-    assert sum(e.name == "Cửa bức bàn" for e in a.model.by_class("IfcDoor")) == 9
+    assert sum(e.name == "Cửa bức bàn" for e in a.model.by_class("IfcDoor")) == 10  # 7 trước, 1 sau, 2 gác

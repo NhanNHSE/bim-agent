@@ -80,5 +80,81 @@
     "trich": "File phải đúng lược đồ IFC4; mỗi cấu kiện phải có hình học đọc được.",
     "url": "https://standards.buildingsmart.org/IFC/RELEASE/IFC4/ADD2_TC1/HTML/",
     "xac_nhan": true
+  },
+  "qcvn06_3.2.1": {
+    "van_ban": "QCVN 06:2022/BXD Quy chuẩn kỹ thuật quốc gia về an toàn cháy cho nhà và công trình (văn bản hợp nhất số 572-VBHN, Công báo 26/10/2026, gồm Sửa đổi 1:2023)",
+    "dieu": "3.2.1 a)",
+    "trich": "Các lối ra được coi là lối ra thoát nạn nếu chúng: a) Dẫn từ các gian phòng ở tầng 1 ra ngoài theo một trong những cách sau: ra ngoài trực tiếp; qua hành lang; qua tiền sảnh (hay phòng chờ); qua buồng thang bộ; qua hành lang và tiền sảnh (hay phòng chờ); qua hành lang và buồng thang bộ. b) Dẫn từ các gian phòng của tầng bất kỳ, trừ tầng 1, vào một trong các nơi sau: trực tiếp vào buồng thang bộ hay tới cầu thang bộ loại 3; vào hành lang dẫn trực tiếp vào buồng thang bộ hay tới cầu thang bộ loại 3; …",
+    "url": "https://cdn.thuvienphapluat.vn/uploads/DanLuat-BanAn/2026/10/qcvn-06-2022.pdf",
+    "xac_nhan": true,
+    "ghi_chu": "Luật chỉ kiểm thang bộ ở tầng 1: buồng thang phải ra ngoài trực tiếp hoặc qua hành lang, sảnh; không được đi xuyên một phòng chức năng."
+  },
+  "qcvn06_3.2.5": {
+    "van_ban": "QCVN 06:2022/BXD Quy chuẩn kỹ thuật quốc gia về an toàn cháy cho nhà và công trình (văn bản hợp nhất số 572-VBHN, Công báo 26/10/2026, gồm Sửa đổi 1:2023)",
+    "dieu": "3.2.5",
+    "trich": "Các gian phòng sau phải có không ít hơn hai lối ra thoát nạn: a) nhóm F1.1 có mặt đồng thời hơn 15 người; b) trong tầng hầm và tầng nửa hầm có mặt đồng thời hơn 15 người; c) có mặt đồng thời từ 50 người trở lên; d) (trừ nhóm F5) có mặt đồng thời dưới 50 người với khoảng cách dọc theo lối đi từ chỗ xa nhất có người đến lối ra thoát nạn vượt quá 25 m; e) tổng số người trong đó và trong các gian liền kề có lối thoát nạn chỉ đi vào gian đang xét từ 50 người trở lên; … f) nhóm F5 hạng C khi số người làm việc trong ca đông nhất lớn hơn 25 người hoặc diện tích lớn hơn 1 000 m².",
+    "url": "https://cdn.thuvienphapluat.vn/uploads/DanLuat-BanAn/2026/10/qcvn-06-2022.pdf",
+    "xac_nhan": true,
+    "ghi_chu": "Số người lấy theo Bảng G.9. Nhà xưởng giả định hạng C (người dùng chốt 2026-12-17)."
+  },
+  "qcvn06_3.2.6": {
+    "van_ban": "QCVN 06:2022/BXD Quy chuẩn kỹ thuật quốc gia về an toàn cháy cho nhà và công trình (văn bản hợp nhất số 572-VBHN, Công báo 26/10/2026, gồm Sửa đổi 1:2023)",
+    "dieu": "3.2.6, 3.2.7",
+    "trich": "3.2.6.1 Các tầng nhà sau đây phải có không ít hơn hai lối ra thoát nạn: a) Các tầng của nhà thuộc các nhóm F1.1; F1.2; F2.1; F2.2; F3; F4; b) Các tầng nhà với số lượng người từ 50 trở lên; c) Các tầng của nhà nhóm F1.3 khi tổng diện tích các căn hộ trên một tầng lớn hơn 500 m² … khi chỉ có một lối ra thoát nạn từ một tầng, thì từ mỗi căn hộ ở độ cao lớn hơn 15 m, ngoài lối ra thoát nạn, phải có một lối ra khẩn cấp theo quy định tại 3.2.13; d) Các tầng của nhà nhóm F5, hạng A hoặc B khi số người làm việc trong ca đông nhất lớn hơn 5 người, hạng C khi số người làm việc trong ca đông nhất lớn hơn 25 người; e) Các tầng hầm và nửa hầm có diện tích lớn hơn 300 m² hoặc dùng cho hơn 15 người có mặt đồng thời. 3.2.6.2 cho phép một lối ra thoát nạn trong các trường hợp nêu tại đó (theo chiều cao PCCC, diện tích tầng, số người). 3.2.7 Số lối ra thoát nạn từ một tầng không được ít hơn hai nếu tầng này có ít nhất một gian phòng có yêu cầu số lối ra thoát nạn không ít hơn hai.",
+    "url": "https://cdn.thuvienphapluat.vn/uploads/DanLuat-BanAn/2026/10/qcvn-06-2022.pdf",
+    "xac_nhan": true
+  },
+  "qcvn06_3.2.8": {
+    "van_ban": "QCVN 06:2022/BXD Quy chuẩn kỹ thuật quốc gia về an toàn cháy cho nhà và công trình (văn bản hợp nhất số 572-VBHN, Công báo 26/10/2026, gồm Sửa đổi 1:2023)",
+    "dieu": "3.2.8",
+    "trich": "Khi một gian phòng, một phần nhà hoặc một tầng của nhà yêu cầu phải có từ 2 lối ra thoát nạn trở lên thì ít nhất hai trong số những lối ra thoát nạn đó phải được bố trí phân tán, đặt cách nhau một khoảng bằng hoặc lớn hơn một nửa chiều dài của đường chéo lớn nhất của mặt bằng gian phòng, phần nhà hoặc tầng nhà đó. Khoảng cách giữa hai lối ra thoát nạn được đo theo đường thẳng nối giữa hai cạnh xa nhất của chúng và phải lớn hơn hoặc bằng 7 m. … Nhà có sprinkler tự động: một phần ba đường chéo.",
+    "url": "https://cdn.thuvienphapluat.vn/uploads/DanLuat-BanAn/2026/10/qcvn-06-2022.pdf",
+    "xac_nhan": true
+  },
+  "qcvn06_3.2.9": {
+    "van_ban": "QCVN 06:2022/BXD Quy chuẩn kỹ thuật quốc gia về an toàn cháy cho nhà và công trình (văn bản hợp nhất số 572-VBHN, Công báo 26/10/2026, gồm Sửa đổi 1:2023)",
+    "dieu": "3.2.9",
+    "trich": "Chiều cao thông thuỷ của lối ra thoát nạn phải không nhỏ hơn 1,9 m, chiều rộng thông thủy không nhỏ hơn: 1,2 m – từ các gian phòng nhóm F1.1 khi số người thoát nạn lớn hơn 15 người, từ các gian phòng và nhà thuộc nhóm nguy hiểm cháy theo công năng khác có số người thoát nạn lớn hơn 50 người, ngoại trừ nhóm F1.3; 0,8 m – trong tất cả các trường hợp còn lại. Chiều rộng của các cửa đi ra bên ngoài của buồng thang bộ cũng như của các cửa đi từ buồng thang bộ vào sảnh không được nhỏ hơn giá trị tính toán hoặc chiều rộng của bản thang được quy định tại 3.4.1.",
+    "url": "https://cdn.thuvienphapluat.vn/uploads/DanLuat-BanAn/2026/10/qcvn-06-2022.pdf",
+    "xac_nhan": true
+  },
+  "qcvn06_3.3.6": {
+    "van_ban": "QCVN 06:2022/BXD Quy chuẩn kỹ thuật quốc gia về an toàn cháy cho nhà và công trình (văn bản hợp nhất số 572-VBHN, Công báo 26/10/2026, gồm Sửa đổi 1:2023)",
+    "dieu": "3.3.5, 3.3.6",
+    "trich": "3.3.6 Chiều cao thông thủy các đoạn nằm ngang của đường thoát nạn không được nhỏ hơn 2 m, chiều rộng thông thủy các đoạn nằm ngang của đường thoát nạn và các đoạn dốc không được nhỏ hơn: 1,2 m – đối với hành lang chung dùng để thoát nạn cho hơn 15 người từ các gian phòng nhóm F1, hơn 50 người – từ các gian phòng thuộc nhóm nguy hiểm cháy theo công năng khác; 0,7 m – đối với các lối đi đến các chỗ làm việc đơn lẻ; 1,0 m – trong tất cả các trường hợp còn lại. 3.3.5: Các hành lang dài hơn 60 m phải được phân chia bằng các vách ngăn cháy loại 2 (hoặc bằng các vách ngăn khói, màn ngăn khói, có mép dưới cách sàn hành lang tối đa 2,5 m) thành các đoạn … không được vượt quá 60 m.",
+    "url": "https://cdn.thuvienphapluat.vn/uploads/DanLuat-BanAn/2026/10/qcvn-06-2022.pdf",
+    "xac_nhan": true,
+    "ghi_chu": "Chiều dài trên 60 m chỉ cảnh báo vì luật không biết hành lang có vách ngăn cháy hay màn ngăn khói."
+  },
+  "qcvn06_3.4.1": {
+    "van_ban": "QCVN 06:2022/BXD Quy chuẩn kỹ thuật quốc gia về an toàn cháy cho nhà và công trình (văn bản hợp nhất số 572-VBHN, Công báo 26/10/2026, gồm Sửa đổi 1:2023)",
+    "dieu": "3.4.1–3.4.3",
+    "trich": "3.4.1 Chiều rộng của bản thang bộ dùng để thoát người, trong đó kể cả bản thang đặt trong buồng thang bộ, không được nhỏ hơn chiều rộng tính toán hoặc chiều rộng của bất kỳ lối ra thoát nạn (cửa đi) nào trên nó, đồng thời không được nhỏ hơn: … 1,2 m – đối với nhà có số người trên tầng bất kỳ, trừ tầng một, lớn hơn 200 người; 0,7 m – đối với nhà có chiều cao PCCC không quá 15 m và tổng số người thoát nạn qua thang này từ mỗi tầng không quá 15 người; 0,9 m – đối với tất cả các trường hợp còn lại. 3.4.2 Độ dốc (góc nghiêng) của các thang bộ trên các đường thoát nạn không được lớn hơn 1:1 (45°); chiều rộng mặt bậc không được nhỏ hơn 25 cm trừ các cầu thang ngoài nhà, còn chiều cao bậc không được lớn hơn 22 cm và không nhỏ hơn 5 cm. 3.4.3 Chiều rộng của chiếu thang bộ phải không nhỏ hơn chiều rộng của bản thang. … Các chiếu nghỉ trung gian trong bản thang bộ thẳng phải có chiều dài không nhỏ hơn 1 m.",
+    "url": "https://cdn.thuvienphapluat.vn/uploads/DanLuat-BanAn/2026/10/qcvn-06-2022.pdf",
+    "xac_nhan": true
+  },
+  "qcvn06_g": {
+    "van_ban": "QCVN 06:2022/BXD Quy chuẩn kỹ thuật quốc gia về an toàn cháy cho nhà và công trình (văn bản hợp nhất số 572-VBHN, Công báo 26/10/2026, gồm Sửa đổi 1:2023)",
+    "dieu": "G.1–G.4, G.9",
+    "trich": "Khoảng cách giới hạn cho phép từ cửa ra vào xa nhất của gian phòng đến lối ra thoát nạn gần nhất, đo dọc tim đường thoát nạn (3.3.2). Bảng G.1 (F1.3, bậc I–II, S0): 40 m giữa hai lối ra, 25 m ở hành lang cụt. Bảng G.2a (bậc I–III), theo mật độ ≤ 2 / >2–3 / >3–4 / >4–5 / >5 người/m²: giữa hai lối ra 60/50/40/35/20 m, hành lang cụt 30/25/20/15/10 m. Bảng G.3 (hạng C, S0): theo khối tích gian phòng và mật độ, nội suy, gian cao trên 6 m được tăng. Bảng G.4 (gian ≤ 1 000 m², hạng C, S0): 120/95/80/65 m giữa hai lối ra, 30/25/20/15 m hành lang cụt. Bảng G.9: diện tích sàn cho một người theo công năng.",
+    "url": "https://cdn.thuvienphapluat.vn/uploads/DanLuat-BanAn/2026/10/qcvn-06-2022.pdf",
+    "xac_nhan": true,
+    "ghi_chu": "Nhà trường dùng cột (3) Bảng G.2a: 50 m giữa hai lối ra, 25 m hành lang cụt. Chùa chưa có nhóm nguy hiểm cháy nên không kiểm."
+  },
+  "qcvn06_h": {
+    "van_ban": "QCVN 06:2022/BXD Quy chuẩn kỹ thuật quốc gia về an toàn cháy cho nhà và công trình (văn bản hợp nhất số 572-VBHN, Công báo 26/10/2026, gồm Sửa đổi 1:2023)",
+    "dieu": "H.1, H.2, H.6",
+    "trich": "Chiều cao PCCC và diện tích sàn tầng lớn nhất trong một khoang cháy: Bảng H.1 (F1.3) bậc I, S0: 75 m, 2 500 m²; bậc II, S0: 50 m, 2 500 m². Bảng H.2 (nhà công cộng) bậc I, S0: 50 m; 6 000 m² (1 tầng), 5 000 m² (2–9 tầng), 2 500 m² (10–16 tầng). Bảng H.6 (trường học, bậc I, S0): 19 m (5 tầng); trường THCS, THPT được tới 25 m (7 tầng) khi có không ít hơn hai thang thoát nạn.",
+    "url": "https://cdn.thuvienphapluat.vn/uploads/DanLuat-BanAn/2026/10/qcvn-06-2022.pdf",
+    "xac_nhan": true,
+    "ghi_chu": "Luật giả định bậc chịu lửa I, cấp S0 (mức khắt khe ít nhất). Nhà xưởng (H.3) chưa kiểm."
+  },
+  "qcvn06_3.4.13": {
+    "van_ban": "QCVN 06:2022/BXD Quy chuẩn kỹ thuật quốc gia về an toàn cháy cho nhà và công trình (văn bản hợp nhất số 572-VBHN, Công báo 26/10/2026, gồm Sửa đổi 1:2023)",
+    "dieu": "3.4.13",
+    "trich": "Trong các nhà có chiều cao PCCC lớn hơn 28 m (trừ các nhà nhóm F5 hạng C, E không có người làm việc thường xuyên), cũng như trong các nhà nhóm F5 hạng A hoặc B phải bố trí buồng thang bộ không nhiễm khói, trong đó phải bố trí buồng thang loại N1.",
+    "url": "https://cdn.thuvienphapluat.vn/uploads/DanLuat-BanAn/2026/10/qcvn-06-2022.pdf",
+    "xac_nhan": true,
+    "ghi_chu": "Chiều cao PCCC theo 1.4.9: tính tới mép dưới cửa sổ cao nhất của tầng trên cùng; mái sử dụng tính tới đỉnh lan can."
   }
 }

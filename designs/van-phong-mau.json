@@ -92,7 +92,15 @@
       },
       "tu_tang": "T8",
       "den_tang": "T8",
-      "luoi_cot_m": 12
+      "nhip_x_m": [
+        8.4,
+        8.4,
+        6.0
+      ],
+      "nhip_y_m": [
+        6.0,
+        8.4
+      ]
     },
     {
       "id": "K-TUM",
@@ -152,7 +160,31 @@
       "hcn": {
         "x": 12.4,
         "y": 12.4,
-        "rong": 16.8,
+        "rong": 11.4,
+        "sau": 8.4
+      }
+    },
+    {
+      "id": "S2-T1",
+      "ten": "Cầu thang 2",
+      "tang": "T1",
+      "loai": "thang",
+      "hcn": {
+        "x": 23.8,
+        "y": 12.4,
+        "rong": 3,
+        "sau": 8.4
+      }
+    },
+    {
+      "id": "LT-T1",
+      "ten": "Lối thoát nạn",
+      "tang": "T1",
+      "loai": "hanh_lang",
+      "hcn": {
+        "x": 26.8,
+        "y": 12.4,
+        "rong": 2.4,
         "sau": 8.4
       }
     },
@@ -228,7 +260,7 @@
         "x": 12.4,
         "y": 4,
         "rong": 16.8,
-        "sau": 16.8
+        "sau": 8.4
       }
     },
     {
@@ -245,6 +277,48 @@
       "mo_thong": [
         "VP"
       ]
+    },
+    {
+      "id": "VP-C",
+      "ten": "Văn phòng",
+      "tang": "T2",
+      "loai": "van_phong",
+      "hcn": {
+        "x": 12.4,
+        "y": 12.4,
+        "rong": 11.4,
+        "sau": 8.4
+      },
+      "mo_thong": [
+        "VP"
+      ]
+    },
+    {
+      "id": "VP-D",
+      "ten": "Văn phòng",
+      "tang": "T2",
+      "loai": "van_phong",
+      "hcn": {
+        "x": 26.8,
+        "y": 12.4,
+        "rong": 2.4,
+        "sau": 8.4
+      },
+      "mo_thong": [
+        "VP"
+      ]
+    },
+    {
+      "id": "S2-T2",
+      "ten": "Cầu thang 2",
+      "tang": "T2",
+      "loai": "thang",
+      "hcn": {
+        "x": 23.8,
+        "y": 12.4,
+        "rong": 3,
+        "sau": 8.4
+      }
     },
     {
       "id": "S-T2",
@@ -303,7 +377,7 @@
         "x": 12.4,
         "y": 6.4,
         "rong": 14.4,
-        "sau": 14.4
+        "sau": 6
       }
     },
     {
@@ -320,6 +394,33 @@
       "mo_thong": [
         "VP8"
       ]
+    },
+    {
+      "id": "VP8-C",
+      "ten": "Văn phòng",
+      "tang": "T8",
+      "loai": "van_phong",
+      "hcn": {
+        "x": 12.4,
+        "y": 12.4,
+        "rong": 11.4,
+        "sau": 8.4
+      },
+      "mo_thong": [
+        "VP8"
+      ]
+    },
+    {
+      "id": "S2-T8",
+      "ten": "Cầu thang 2",
+      "tang": "T8",
+      "loai": "thang",
+      "hcn": {
+        "x": 23.8,
+        "y": 12.4,
+        "rong": 3,
+        "sau": 8.4
+      }
     },
     {
       "id": "S-T8",
@@ -484,10 +585,10 @@
       "loai": "cua_di",
       "mau": "kinh",
       "phong": "CAFE",
-      "canh": "phai",
+      "canh": "sau",
       "rong_m": 1.8,
       "cao_m": 3.0,
-      "cach_m": 4.2
+      "cach_m": 5.7
     },
     {
       "id": "D-CAFE-S",
@@ -498,6 +599,26 @@
       "rong_m": 1.8,
       "cao_m": 2.8,
       "cach_m": 4.4
+    },
+    {
+      "id": "D-LT",
+      "loai": "cua_di",
+      "mau": "kinh",
+      "phong": "LT-T1",
+      "canh": "phai",
+      "rong_m": 1.2,
+      "cao_m": 3.0,
+      "cach_m": 4.6
+    },
+    {
+      "id": "D-S2-T1",
+      "loai": "cua_di",
+      "mau": "go",
+      "phong": "S2-T1",
+      "canh": "phai",
+      "rong_m": 1.2,
+      "cao_m": 2.2,
+      "cach_m": 1.0
     },
     {
       "id": "D-S-SANH",
@@ -515,7 +636,7 @@
       "mau": "go",
       "phong": "S-T1",
       "canh": "trai",
-      "rong_m": 1.0,
+      "rong_m": 1.2,
       "cao_m": 2.2,
       "cach_m": 3.0
     },
@@ -627,9 +748,9 @@
       "id": "W-VP-1",
       "loai": "cua_so",
       "mau": "chu_nhat",
-      "phong": "VP",
+      "phong": "VP-D",
       "canh": "sau",
-      "cach_m": 15.4,
+      "cach_m": 1.0,
       "rong_m": 0.75,
       "cao_m": 2.6,
       "be_cua_m": 0.4
@@ -638,9 +759,9 @@
       "id": "W-VP-2",
       "loai": "cua_so",
       "mau": "chu_nhat",
-      "phong": "VP",
+      "phong": "S2-T2",
       "canh": "sau",
-      "cach_m": 12.6,
+      "cach_m": 1.2,
       "rong_m": 0.75,
       "cao_m": 2.6,
       "be_cua_m": 0.4
@@ -649,7 +770,7 @@
       "id": "W-VP-3",
       "loai": "cua_so",
       "mau": "chu_nhat",
-      "phong": "VP",
+      "phong": "VP-C",
       "canh": "sau",
       "cach_m": 9.8,
       "rong_m": 0.75,
@@ -660,7 +781,7 @@
       "id": "W-VP-4",
       "loai": "cua_so",
       "mau": "chu_nhat",
-      "phong": "VP",
+      "phong": "VP-C",
       "canh": "sau",
       "cach_m": 7.0,
       "rong_m": 0.75,
@@ -671,7 +792,7 @@
       "id": "W-VP-5",
       "loai": "cua_so",
       "mau": "chu_nhat",
-      "phong": "VP",
+      "phong": "VP-C",
       "canh": "sau",
       "cach_m": 4.2,
       "rong_m": 0.75,
@@ -682,7 +803,7 @@
       "id": "W-VP-6",
       "loai": "cua_so",
       "mau": "chu_nhat",
-      "phong": "VP",
+      "phong": "VP-C",
       "canh": "sau",
       "cach_m": 1.4,
       "rong_m": 0.75,
@@ -695,9 +816,19 @@
       "mau": "go",
       "phong": "S-T2",
       "canh": "trai",
-      "rong_m": 1.0,
+      "rong_m": 1.2,
       "cao_m": 2.2,
       "cach_m": 3.0
+    },
+    {
+      "id": "D-S2-T2",
+      "loai": "cua_di",
+      "mau": "go",
+      "phong": "S2-T2",
+      "canh": "truoc",
+      "rong_m": 1.2,
+      "cao_m": 2.2,
+      "cach_m": 1.5
     },
     {
       "id": "D-TM-T2",
@@ -757,7 +888,7 @@
       "canh": "phai",
       "rong_m": 1.8,
       "cao_m": 2.6,
-      "cach_m": 7.2
+      "cach_m": 3.0
     },
     {
       "id": "W-VP8B-1",
@@ -796,9 +927,9 @@
       "id": "W-VP8-1",
       "loai": "cua_so",
       "mau": "chu_nhat",
-      "phong": "VP8",
+      "phong": "S2-T8",
       "canh": "sau",
-      "cach_m": 13.0,
+      "cach_m": 1.6,
       "rong_m": 0.75,
       "cao_m": 2.6,
       "be_cua_m": 0.4
@@ -807,7 +938,7 @@
       "id": "W-VP8-2",
       "loai": "cua_so",
       "mau": "chu_nhat",
-      "phong": "VP8",
+      "phong": "VP8-C",
       "canh": "sau",
       "cach_m": 10.2,
       "rong_m": 0.75,
@@ -818,7 +949,7 @@
       "id": "W-VP8-3",
       "loai": "cua_so",
       "mau": "chu_nhat",
-      "phong": "VP8",
+      "phong": "VP8-C",
       "canh": "sau",
       "cach_m": 7.4,
       "rong_m": 0.75,
@@ -829,7 +960,7 @@
       "id": "W-VP8-4",
       "loai": "cua_so",
       "mau": "chu_nhat",
-      "phong": "VP8",
+      "phong": "VP8-C",
       "canh": "sau",
       "cach_m": 4.6,
       "rong_m": 0.75,
@@ -840,7 +971,7 @@
       "id": "W-VP8-5",
       "loai": "cua_so",
       "mau": "chu_nhat",
-      "phong": "VP8",
+      "phong": "VP8-C",
       "canh": "sau",
       "cach_m": 1.8,
       "rong_m": 0.75,
@@ -853,9 +984,19 @@
       "mau": "go",
       "phong": "S-T8",
       "canh": "trai",
-      "rong_m": 1.0,
+      "rong_m": 1.2,
       "cao_m": 2.2,
       "cach_m": 3.0
+    },
+    {
+      "id": "D-S2-T8",
+      "loai": "cua_di",
+      "mau": "go",
+      "phong": "S2-T8",
+      "canh": "truoc",
+      "rong_m": 1.2,
+      "cao_m": 2.2,
+      "cach_m": 1.5
     },
     {
       "id": "D-TM-T8",
@@ -978,7 +1119,7 @@
       "huong_xuong": "truoc"
     },
     {
-      "id": "BAC-CAFE",
+      "id": "BAC-LT",
       "hcn": {
         "x": 29.2,
         "y": 15.2,
@@ -986,6 +1127,16 @@
         "sau": 3.6
       },
       "huong_xuong": "phai"
+    },
+    {
+      "id": "BAC-CAFE",
+      "hcn": {
+        "x": 16.3,
+        "y": 20.8,
+        "rong": 3.6,
+        "sau": 0.9
+      },
+      "huong_xuong": "sau"
     }
   ],
   "vach_kinh": [
@@ -1022,8 +1173,8 @@
     }
   ],
   "gia_dinh": [
-    "Lưới cột 8,4 m theo hai phương, lõi thang bộ, thang máy, vệ sinh gọn trong ô lưới phía sau bên trái",
-    "Tầng 8 lùi vào 2,4 m ở hai mặt đường để có sân thượng; lưới cột tầng 8 riêng (12 m), cần dầm chuyển",
+    "Lưới cột 8,4 m theo hai phương, lõi thang bộ, thang máy, vệ sinh gọn trong ô lưới phía sau bên trái; thang bộ thứ hai phía sau bên phải để mỗi tầng có hai lối thoát nạn bố trí phân tán (QCVN 06 mục 3.2.6, 3.2.8), ở tầng 1 thang này ra phố qua lối thoát riêng",
+    "Tầng 8 lùi vào 2,4 m ở hai mặt đường để có sân thượng; cột tầng 8 trùng lưới 8,4 m bên dưới, riêng hàng cột ở mép lùi (nhịp 6 m) đứng giữa dầm tầng 7, cần dầm chuyển",
     "Tường ngoài sơn xám nhạt thay cho tấm ốp, cửa sổ đứng hẹp 0,75 × 2,6 m"
   ]
 }

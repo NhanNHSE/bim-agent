@@ -7,7 +7,7 @@ from collections import deque
 from bim_agent.design.check import ramp_low_edge, rect
 from bim_agent.design.schema import Cua, Phong
 from bim_agent.geometry.plan import Pt, rects_overlap
-from bim_agent.rules.base import Context, canh_bao, goi_y, loi, rule, seg_distance
+from bim_agent.rules.base import NHA_O, Context, canh_bao, goi_y, loi, rule, seg_distance
 
 # TCVN 13967:2024 Bảng 1 (diện tích sử dụng tối thiểu, m²). Phòng ngủ lấy mức giường đơn; dưới mức giường đôi
 # thì chỉ gợi ý vì bản thiết kế không ghi loại giường.
@@ -43,7 +43,7 @@ def _m(v: float) -> str:
     return f"{v:.2f}".replace(".", ",") + " m"
 
 
-@rule("dien_tich_phong", "cong_nang", "Diện tích sử dụng tối thiểu của phòng", "tcvn13967_5.10", chi_nha_o=True)
+@rule("dien_tich_phong", "cong_nang", "Diện tích sử dụng tối thiểu của phòng", "tcvn13967_5.10", loai=NHA_O)
 def room_area(ctx: Context):
     rooms = {p.id: p for p in ctx.bt.phong}
     for p in ctx.bt.phong:
@@ -87,7 +87,7 @@ def requested_area(ctx: Context):
             yield goi_y(f"{head} (thừa {round(off * 100)} %); có thể nhường chỗ cho phòng đang thiếu", p.id)
 
 
-@rule("cao_thong_thuy", "cong_nang", "Chiều cao thông thủy tối thiểu", "tcvn13967_5.9", chi_nha_o=True)
+@rule("cao_thong_thuy", "cong_nang", "Chiều cao thông thủy tối thiểu", "tcvn13967_5.9", loai=NHA_O)
 def clear_height(ctx: Context):
     for p in ctx.bt.phong:
         need = CLEAR_HEIGHT.get(p.loai)
@@ -99,16 +99,21 @@ def clear_height(ctx: Context):
                       f"cho {TEN_LOAI[p.loai]}", p.id)
 
 
-def door_target(ctx: Context, c: Cua) -> str | None:
-    """Phía bên kia cửa đi: id phòng, 'bc:<id>' nếu là ban công, 'mai:<id>' nếu ra sân thượng trên mái bằng của tầng
-    dưới (có lan can đủ cao), 'ngoai' nếu ra sân, None nếu ra khoảng không."""
-    p = next(r for r in ctx.bt.phong if r.id == c.phong)
+def door_centre(p: Phong, c: Cua) -> Pt:
+    """Tâm cửa trên cạnh phòng `p` (đường ranh giữa hai phòng, hay mặt ngoài tường bao)."""
     h = p.hcn
     horizontal = c.canh in ("truoc", "sau")
     edge_len = h.rong if horizontal else h.sau
     along = (h.x if horizontal else h.y) + (c.cach_m if c.cach_m is not None else edge_len / 2)
     line = {"truoc": h.y, "sau": h.y2, "trai": h.x, "phai": h.x2}[c.canh]
-    centre: Pt = (along, line) if horizontal else (line, along)
+    return (along, line) if horizontal else (line, along)
+
+
+def door_target(ctx: Context, c: Cua) -> str | None:
+    """Phía bên kia cửa đi: id phòng, 'bc:<id>' nếu là ban công, 'mai:<id>' nếu ra sân thượng trên mái bằng của tầng
+    dưới (có lan can đủ cao), 'ngoai' nếu ra sân, None nếu ra khoảng không."""
+    p = next(r for r in ctx.bt.phong if r.id == c.phong)
+    centre = door_centre(p, c)
     n = NORMAL[c.canh]
     probe: Pt = (centre[0] + n[0] * PROBE, centre[1] + n[1] * PROBE)
     other = ctx.room_at(p.tang, probe)
@@ -215,7 +220,7 @@ def reachability(ctx: Context):
 
 
 @rule("anh_sang_tu_nhien", "cong_nang", "Phòng ở, bếp, phòng ăn có cửa trên tường ngoài", "tcvn13967_5.8",
-      chi_nha_o=True)
+      loai=NHA_O)
 def daylight(ctx: Context):
     rooms = {p.id: p for p in ctx.bt.phong}
     lit = {c.phong for c in ctx.bt.cua
@@ -234,7 +239,7 @@ def daylight(ctx: Context):
                            "thông gió tự nhiên", p.id)
 
 
-@rule("cot_trong_phong", "cong_nang", "Cột khung nằm trong tường, không lộ giữa phòng", "so_bo_ket_cau", chi_nha_o=True)
+@rule("cot_trong_phong", "cong_nang", "Cột khung nằm trong tường, không lộ giữa phòng", "so_bo_ket_cau", loai=NHA_O)
 def column_in_room(ctx: Context):
     st = ctx.style
     for c in ctx.frame.columns:

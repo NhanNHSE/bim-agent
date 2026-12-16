@@ -166,9 +166,27 @@ phiên: out/phien/<ngày-giờ>/  mo-ta.txt, vNNN.json, ifc/, xem/, nhat-ky.json
 
 ### Loại công trình, tầng điển hình (đợt 5)
 
-- `loai_cong_trinh` (mặc định `nha_o`) chọn ảnh mốc và bộ luật. Luật đánh dấu `chi_nha_o=True` (TCVN 13967, mật độ xây
-  dựng, kết cấu sơ bộ BTCT) chỉ chạy với nhà ở; `rules.skipped_rules(bt)` liệt kê luật bị bỏ. Loại khác mang nhãn
+- `loai_cong_trinh` (mặc định `nha_o`) chọn ảnh mốc và bộ luật. Mỗi luật ghi `loai` là tập loại công trình điều khoản
+  viết cho (`None`: mọi loại); luật TCVN 13967, mật độ xây dựng, kết cấu sơ bộ BTCT có `loai=NHA_O`.
+  `rules.skipped_rules(bt)` liệt kê luật bị bỏ. Loại khác mang nhãn
   `NHAN_CHUA_KIEM` ("Chưa kiểm quy chuẩn và kết cấu") ở màn kết quả, `bao-cao.md`, `kiem-tra.txt` và khung tên bản vẽ.
+- Phần chung của luật an toàn cháy (QCVN 06:2022/BXD) ở `rules/pccc.py`: nhóm F theo loại công trình (Bảng 6), số
+  người theo hệ số không gian sàn (Bảng G.9; xưởng theo `so_cong_nhan`), chiều cao PCCC (mục 1.4.9: tới bậu cửa sổ
+  cao nhất của tầng trên cùng, bỏ tum kỹ thuật; lan can ban công, hành lang hở, mái có vườn tính tới mép trên), và
+  `EscapeGraph`: đồ thị thoát nạn một tầng (nút là cửa đi và điểm trên ranh hai phòng thông nhau; trong hành lang, sảnh,
+  thang tầng 1 và các phòng `through`, nút nối thẳng với nhau). Lối ra: tầng 1 là cửa ra ngoài và cạnh hở của phòng hở;
+  tầng khác là cửa vào buồng thang. `from_door` cho quãng tới lối ra gần nhất và cửa có nằm giữa hai lối ra không
+  (hai lối ra mà bước đầu đi ngược hướng nhau); `farthest` cho điểm xa nhất trong phòng (Bảng G.2b, G.3).
+  `BanThietKe.cap_hoc` (tiểu học, THCS, THPT) và `so_cong_nhan` chọn ngưỡng cho trường học và nhà xưởng.
+  Sảnh chỉ tính người ở tầng 1 (sảnh đón khách); sảnh thang dưới hầm, ở tum là lối đi phụ trợ (chú thích G.3).
+  `rules.skipped_rules` trả rỗng với nhà ở: luật QCVN 06 của công trình khác không phải phần "chưa kiểm" của nhà ở.
+- Luật thoát nạn QCVN 06 ở `rules/thoat_nan.py` (tập `THOAT_NAN`, 10 luật, nhóm `quy_chuan`, không áp cho nhà ở):
+  số lối ra của gian phòng (3.2.5) và của tầng (3.2.6, 3.2.7), lối ra phân tán (3.2.8), kích thước lối ra (3.2.9),
+  hành lang (3.3.5, 3.3.6), vế thang (3.4.1–3.4.3), khoảng cách tới lối ra (Phụ lục G), chiều cao PCCC và diện tích
+  tầng (Phụ lục H), buồng thang N1 khi cao trên 28 m (3.4.13, chỉ cảnh báo vì bản thiết kế không ghi loại buồng thang),
+  thang tầng 1 ra ngoài không xuyên phòng (3.2.1a). Chùa chưa có nhóm F nên bỏ khoảng cách và chiều cao PCCC.
+  Giả định chung: bậc chịu lửa I, cấp S0; nhà xưởng hạng C. Phòng thông nhau (`mo_thong`) gộp thành một gian; lối ra
+  ở tầng 1 là cửa ra ngoài của phòng không phụ trợ và cạnh hở, ở tầng trên là cửa vào buồng thang.
 - Tầng điển hình: `Tang.giong_tang` trỏ tới tầng mẫu. Bản thiết kế lưu (và agent đọc, người dùng sửa) ở dạng gọn.
   `design.typical.expand(bt)` chép phòng, cửa, cột, ban công của tầng mẫu sang từng tầng giống nó, id bản sao là
   `<id gốc>~<id tầng>` (khuôn mẫu cấm `~` trong id, nên bản sao luôn nhận ra được). Ba chỗ nở: `Assembly.__init__`

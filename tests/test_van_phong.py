@@ -494,7 +494,9 @@ def test_office_sample_builds_clean(tmp_path):
     a = Assembly(bt).run()
     path = write(a.model, tmp_path / "vp.ifc")
     found = [*consistency(bt), *check(bt, a, path)]
-    assert not [f for f in found if f.muc in ("loi", "canh_bao")], [str(f) for f in found if f.muc != "goi_y"]
+    # cao PCCC 31,6 m (> 28 m) nên luôn nhắc buồng thang N1: bản thiết kế không có ô ghi loại buồng thang
+    assert [f.ma for f in found if f.muc == "canh_bao"] == ["nha_cao_tren_28m"]
+    assert not [f for f in found if f.muc == "loi"], [str(f) for f in found if f.muc != "goi_y"]
     assert {(e.props["vach_kinh"], e.storey) for e in a.model.by_class("IfcCurtainWall")} >= {
         ("VK-TRUOC", "T2"), ("VK-PHAI", "T1"), ("VK8-TRUOC", "T8")}
     assert [e.id for e in a.model.by_class("IfcShadingDevice")] == ["LAM-TRAI"]

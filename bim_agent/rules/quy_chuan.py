@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from bim_agent.rules.base import Context, canh_bao, element_points, goi_y, loi, rule
+from bim_agent.rules.base import NHA_O, Context, canh_bao, element_points, goi_y, loi, rule
 
 # TCVN 13967:2024 mục 5.11
 RISER_MIN, RISER_MAX, RISER_ADVISED = 0.05, 0.22, 0.19
@@ -28,7 +28,7 @@ def _mm(v: float, limit: float | None = None) -> str:
     return f"{round(x)} mm" if d == 0 else f"{x:.{d}f} mm".replace(".", ",")
 
 
-@rule("bac_thang", "quy_chuan", "Kích thước bậc thang", "tcvn13967_5.11", chi_nha_o=True)
+@rule("bac_thang", "quy_chuan", "Kích thước bậc thang", "tcvn13967_5.11", loai=NHA_O)
 def stair_steps(ctx: Context):
     for e in ctx.model.by_class("IfcStair"):
         if "cao_bac_m" not in e.props:  # bậc tam cấp ngoài nhà không có thông số này
@@ -50,7 +50,7 @@ def stair_steps(ctx: Context):
                       f"{_mm(STEP_RULE[0])}–{_mm(STEP_RULE[1])}", e.id)
 
 
-@rule("ve_thang", "quy_chuan", "Bề rộng vế thang và chiếu nghỉ", "tcvn13967_5.11", chi_nha_o=True)
+@rule("ve_thang", "quy_chuan", "Bề rộng vế thang và chiếu nghỉ", "tcvn13967_5.11", loai=NHA_O)
 def stair_flights(ctx: Context):
     for e in ctx.model.by_class("IfcStair"):
         if "rong_ve_m" not in e.props:
@@ -64,7 +64,7 @@ def stair_flights(ctx: Context):
             yield loi(f"{e.name} {e.id}: chiếu nghỉ sâu {_mm(landing)}, hẹp hơn vế thang {_mm(w)}", e.id)
 
 
-@rule("lan_can", "quy_chuan", "Chiều cao và khe hở lan can", "tcvn13967_5.11", chi_nha_o=True)
+@rule("lan_can", "quy_chuan", "Chiều cao và khe hở lan can", "tcvn13967_5.11", loai=NHA_O)
 def railings(ctx: Context):
     for e in ctx.model.by_class("IfcRailing"):
         h = e.props.get("cao_m")
@@ -87,7 +87,7 @@ def max_density(site_area: float) -> float:
     return pts[-1][1]
 
 
-@rule("mat_do_xay_dung", "quy_chuan", "Mật độ xây dựng tối đa của lô đất", "qcvn01_2021_2.8", chi_nha_o=True)
+@rule("mat_do_xay_dung", "quy_chuan", "Mật độ xây dựng tối đa của lô đất", "qcvn01_2021_2.8", loai=NHA_O)
 def density(ctx: Context):
     site = ctx.bt.khu_dat.rong_m * ctx.bt.khu_dat.dai_m
     built = ctx.footprint_area(ctx.bt.tang_1)
@@ -113,7 +113,7 @@ def site_boundary(ctx: Context):
             yield loi(f"{e.name} {e.id} vượt ra ngoài ranh đất: {', '.join(sides)}", e.id)
 
 
-@rule("pham_vi_ap_dung", "quy_chuan", "Nhà nằm trong phạm vi bộ luật kiểm được", "tcvn13967_1.3", chi_nha_o=True)
+@rule("pham_vi_ap_dung", "quy_chuan", "Nhà nằm trong phạm vi bộ luật kiểm được", "tcvn13967_1.3", loai=NHA_O)
 def scope(ctx: Context):
     n = len(ctx.bt.tang)
     volume = sum(ctx.footprint_area(t.id) * t.cao_m for t in ctx.bt.tang)

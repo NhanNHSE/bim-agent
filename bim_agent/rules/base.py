@@ -80,17 +80,18 @@ class Rule:
     nguon: str
     check: Callable[[Context], Iterable[Hit]]
     can_ifc: bool = False  # cần file IFC đã ghi; bỏ qua khi kiểm nhanh không có IFC
-    chi_nha_o: bool = False  # điều khoản chỉ viết cho nhà ở riêng lẻ (hoặc khung BTCT nhà thấp tầng)
+    loai: frozenset[str] | None = None  # các loại công trình điều khoản viết cho; None là mọi loại
 
 
 RULES: dict[str, Rule] = {}
+NHA_O = frozenset({"nha_o"})  # điều khoản chỉ viết cho nhà ở riêng lẻ (hoặc khung BTCT nhà thấp tầng)
 
 
-def rule(ma: str, nhom: Nhom, ten: str, nguon: str, can_ifc: bool = False, chi_nha_o: bool = False):
+def rule(ma: str, nhom: Nhom, ten: str, nguon: str, can_ifc: bool = False, loai: Iterable[str] | None = None):
     def deco(fn: Callable[[Context], Iterable[Hit]]):
         if ma in RULES:
             raise ValueError(f"mã luật '{ma}' đăng ký hai lần")
-        RULES[ma] = Rule(ma, nhom, ten, nguon, fn, can_ifc, chi_nha_o)
+        RULES[ma] = Rule(ma, nhom, ten, nguon, fn, can_ifc, frozenset(loai) if loai is not None else None)
         return fn
 
     return deco
@@ -98,11 +99,14 @@ def rule(ma: str, nhom: Nhom, ten: str, nguon: str, can_ifc: bool = False, chi_n
 
 def applies(r: Rule, bt: BanThietKe) -> bool:
     """Luật có áp dụng cho loại công trình này không (luật nhà ở không chạy cho trường học, chung cư…)."""
-    return not r.chi_nha_o or bt.loai_cong_trinh == "nha_o"
+    return r.loai is None or bt.loai_cong_trinh in r.loai
 
 
 def skipped_rules(bt: BanThietKe) -> list[Rule]:
-    """Các luật không chạy vì không áp dụng cho loại công trình của bản thiết kế."""
+    """Các luật không chạy vì không áp dụng cho loại công trình của bản thiết kế (phần chưa kiểm). Nhà ở riêng lẻ đã
+    có đủ bộ luật theo TCVN 13967, nên luật dành cho công trình khác (vd thoát nạn QCVN 06) không tính là chưa kiểm."""
+    if bt.loai_cong_trinh in NHA_O:
+        return []
     return [r for r in RULES.values() if not applies(r, bt)]
 
 

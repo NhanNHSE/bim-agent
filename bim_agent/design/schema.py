@@ -316,6 +316,15 @@ class BanThietKe(_Model):
         description="loại công trình; khác nha_o thì kết quả ghi 'chưa kiểm quy chuẩn và kết cấu' vì bộ luật hiện "
                     "mới có điều khoản cho nhà ở riêng lẻ",
     )
+    cap_hoc: Literal["tieu_hoc", "thcs", "thpt"] | None = Field(
+        default=None,
+        description="trường học: cấp học (tieu_hoc: tiểu học, thcs: trung học cơ sở, thpt: trung học phổ thông); "
+                    "loại công trình khác bỏ trống",
+    )
+    so_cong_nhan: int | None = Field(
+        default=None, ge=1, le=100000,
+        description="nhà xưởng: số công nhân đông nhất trong một ca, chép đúng số trong mô tả; không nêu thì bỏ trống",
+    )
     mo_ta: str = Field(default="", description="lời mô tả gốc của người dùng")
     khu_dat: KhuDat
     phong_cach: PhongCach = Field(default_factory=PhongCach)

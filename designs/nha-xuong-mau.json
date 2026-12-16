@@ -149,7 +149,19 @@
     "x": 14,
     "y": 16,
     "rong": 12,
-    "sau": 12
+    "sau": 10
+   }
+  },
+  {
+   "id": "P-HL1",
+   "ten": "Hành lang",
+   "tang": "T1",
+   "loai": "hanh_lang",
+   "hcn": {
+    "x": 14,
+    "y": 26,
+    "rong": 12,
+    "sau": 2
    }
   },
   {
@@ -333,6 +345,36 @@
    "phong": "P-VP1",
    "canh": "phai",
    "cach_m": 6.0,
+   "rong_m": 1.2,
+   "cao_m": 2.4
+  },
+  {
+   "id": "DHL-RA",
+   "loai": "cua_di",
+   "mau": "kinh",
+   "phong": "P-HL1",
+   "canh": "trai",
+   "cach_m": 1.0,
+   "rong_m": 1.2,
+   "cao_m": 2.4
+  },
+  {
+   "id": "DHL-VP",
+   "loai": "cua_di",
+   "mau": "go",
+   "phong": "P-HL1",
+   "canh": "truoc",
+   "cach_m": 6.0,
+   "rong_m": 1.2,
+   "cao_m": 2.4
+  },
+  {
+   "id": "DHL-X",
+   "loai": "cua_di",
+   "mau": "go",
+   "phong": "P-HL1",
+   "canh": "phai",
+   "cach_m": 1.0,
    "rong_m": 1.2,
    "cao_m": 2.4
   },

@@ -442,7 +442,7 @@ def test_house_only_rules_do_not_run_for_other_building_types():
     set_room(d, "P2-wc", y=11.4, sau=4.6)
     next(p for p in d["phong"] if p["id"] == "P2-ngu")["dt_yeu_cau_m2"] = 35
     assert hits(d, "dien_tich_phong", "loi")
-    house = {r.ma for r in RULES.values() if r.chi_nha_o}
+    house = {r.ma for r in RULES.values() if r.loai == {"nha_o"}}
     assert {"dien_tich_phong", "cao_thong_thuy", "nhip_dam", "ban_cong_dua", "pham_vi_ap_dung",
             "mat_do_xay_dung"} <= house
     assert {"dien_tich_yeu_cau", "loi_di", "vuot_ranh_dat", "mai_xuyen_khoi", "ifc_hop_le"}.isdisjoint(house)
