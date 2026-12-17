@@ -7,7 +7,7 @@ from collections import deque
 from bim_agent.design.check import ramp_low_edge, rect
 from bim_agent.design.schema import Cua, Phong
 from bim_agent.geometry.plan import Pt, rects_overlap
-from bim_agent.rules.base import NHA_O, Context, canh_bao, goi_y, loi, rule, seg_distance
+from bim_agent.rules.base import NHA_O, Context, canh_bao, goi_y, loi, rule, seg_distance, thuong
 
 # TCVN 13967:2024 Bảng 1 (diện tích sử dụng tối thiểu, m²). Phòng ngủ lấy mức giường đơn; dưới mức giường đôi
 # thì chỉ gợi ý vì bản thiết kế không ghi loại giường.
@@ -66,7 +66,7 @@ def room_area(ctx: Context):
             continue
         area = sum(ctx.clear_area(p) for p in group)
         if area < KITCHEN_DINING - 1e-6:
-            yield loi(f"bếp và chỗ ăn ở {t.ten.lower()} cộng lại {_m2(area)}, nhỏ hơn mức tối thiểu "
+            yield loi(f"bếp và chỗ ăn ở {thuong(t.ten)} cộng lại {_m2(area)}, nhỏ hơn mức tối thiểu "
                       f"{_m2(KITCHEN_DINING)}", *(p.id for p in group))
 
 
@@ -250,7 +250,7 @@ def column_in_room(ctx: Context):
                 continue  # cột ở mép phòng hở (hiên, hành lang hở) lộ ra là có chủ ý
             if not _in_wall(ctx, (c.x, c.y), s, st.t_ext):
                 room = ctx.room_at(s, (c.x, c.y))
-                where = f"giữa {room.ten.lower()} ({room.id})" if room else "ngoài tường"
+                where = f"giữa {thuong(room.ten)} ({room.id})" if room else "ngoài tường"
                 yield canh_bao(f"cột {c.id} ở tầng {s} lộ ra {where}, không nằm trong tường nào", c.id)
 
 
@@ -265,7 +265,7 @@ def column_in_core(ctx: Context):
             room = ctx.room_at(s, (c.x, c.y))
             if room is None or room.loai not in ("thang", "thang_may") or _in_wall(ctx, (c.x, c.y), s, st.t_ext):
                 continue
-            yield loi(f"cột {c.id} ở tầng {s} đứng giữa {room.ten.lower()} ({room.id}): dời lõi thang cho tường lõi "
+            yield loi(f"cột {c.id} ở tầng {s} đứng giữa {thuong(room.ten)} ({room.id}): dời lõi thang cho tường lõi "
                       "trùng đường lưới cột, hoặc đổi luoi_cot_m", c.id, room.id)
             break
 
@@ -282,4 +282,4 @@ def _in_wall(ctx: Context, p: Pt, s: str, t_ext: float) -> bool:
 
 def _room_name(ctx: Context, pid: str) -> str:
     p: Phong | None = next((r for r in ctx.bt.phong if r.id == pid), None)
-    return f"{p.ten.lower()} ({p.id})" if p else pid
+    return f"{thuong(p.ten)} ({p.id})" if p else pid

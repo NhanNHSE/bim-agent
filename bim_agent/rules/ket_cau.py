@@ -273,8 +273,7 @@ def _levels(beams: list[Beam]) -> str:
     return ", ".join(dict.fromkeys(b.level for b in beams))
 
 
-@rule("nhip_dam_cong_trinh", "ket_cau", "Nhịp dầm theo loại khung", "so_bo_ket_cau_cong_trinh", loai=CONG_TRINH,
-      thay="nhip_dam")
+@rule("nhip_dam_cong_trinh", "ket_cau", "Nhịp dầm theo loại khung", "so_bo_ket_cau_cong_trinh", loai=CONG_TRINH)
 def beam_spans_by_frame(ctx: Context):
     name, warn, err = BEAM_LIMITS[ctx.style.frame]
     beams = built_beams(ctx)
@@ -298,7 +297,7 @@ def beam_spans_by_frame(ctx: Context):
 
 
 @rule("o_san_cong_trinh", "ket_cau", "Kích thước ô sàn theo loại khung", "so_bo_ket_cau_cong_trinh",
-      loai=CONG_TRINH, thay="o_san")
+      loai=CONG_TRINH)
 def slab_panels_by_frame(ctx: Context):
     panels = [(p, s) for p in ctx.frame.panels if (s := panel_slab(ctx, p)) is not None]
     t = round(ctx.style.t_slab * 1000)
@@ -330,7 +329,7 @@ def _beam_under(ctx: Context, x: float, y: float, level: str, beams: list[Beam])
 
 
 @rule("cot_khong_do_cong_trinh", "ket_cau", "Cột không có cột đỡ (dầm chuyển)", "so_bo_ket_cau_cong_trinh",
-      loai=CONG_TRINH, thay="cot_khong_do")
+      loai=CONG_TRINH)
 def transfer_columns(ctx: Context):
     beams = built_beams(ctx)
     on: dict[str, list[tuple[str, str]]] = {}
@@ -362,7 +361,7 @@ def transfer_columns(ctx: Context):
 
 
 @rule("dam_thap_thoat_nan", "ket_cau", "Khoảng trống dưới dầm trên đường thoát nạn", "qcvn06_3.3.6",
-      loai=CONG_TRINH, thay="dam_thap")
+      loai=CONG_TRINH)
 def beam_headroom_escape(ctx: Context):
     low = [(b, beam_bottom(ctx, b) - ctx.bt.elevation(b.level)) for b in built_beams(ctx)]
     low = [(b, h) for b, h in low if h < HEADROOM - EPS]

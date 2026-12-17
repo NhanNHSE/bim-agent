@@ -1,0 +1,297 @@
+{
+ "khuon": "ban-thiet-ke/1",
+ "ten": "chua-mau-loi",
+ "tieu_de": "Chùa mẫu, bản cố tình sai để thử bộ luật",
+ "loai_cong_trinh": "chua",
+ "mo_ta": "Căn mẫu chùa Bắc Bộ (ảnh mốc): tiền đường 7 gian có hiên cột gỗ, mái cong đầu đao lợp ngói mũi hài; phía sau qua sân là gác 3 gian mái chồng diêm. Nền cao bó đá xanh, cửa bức bàn, sân gạch bát.",
+ "khu_dat": {
+  "rong_m": 44.0,
+  "dai_m": 46.0,
+  "cot_san_m": -0.75
+ },
+ "phong_cach": {
+  "goi": "truyen_thong_bac_bo"
+ },
+ "tang": [
+  {
+   "id": "T1",
+   "ten": "Tầng 1",
+   "cao_m": 3.8
+  }
+ ],
+ "khoi": [
+  {
+   "id": "K-TIEN",
+   "hcn": {
+    "x": 9.7,
+    "y": 12.0,
+    "rong": 24.6,
+    "sau": 9.4
+   },
+   "tu_tang": "T1",
+   "den_tang": "T1",
+   "nhip_x_m": [
+    3.0,
+    3.6,
+    3.6,
+    4.2,
+    3.6,
+    3.6,
+    3.0
+   ],
+   "nhip_y_m": [
+    2.2,
+    4.8,
+    2.4
+   ]
+  },
+  {
+   "id": "K-GAC",
+   "hcn": {
+    "x": 16.9,
+    "y": 27.0,
+    "rong": 10.2,
+    "sau": 10.2
+   },
+   "tu_tang": "T1",
+   "den_tang": "T1",
+   "nhip_x_m": [
+    10.2
+   ],
+   "nhip_y_m": [
+    10.2
+   ]
+  }
+ ],
+ "phong": [
+  {
+   "id": "HIEN",
+   "ten": "Hiên trước",
+   "tang": "T1",
+   "loai": "hanh_lang",
+   "hcn": {
+    "x": 9.7,
+    "y": 12.0,
+    "rong": 24.6,
+    "sau": 2.2
+   },
+   "ho": "khong"
+  },
+  {
+   "id": "TIEN-DUONG",
+   "ten": "Tiền đường",
+   "tang": "T1",
+   "loai": "tho",
+   "hcn": {
+    "x": 9.7,
+    "y": 14.2,
+    "rong": 24.6,
+    "sau": 7.2
+   }
+  },
+  {
+   "id": "GAC",
+   "ten": "Gác thờ",
+   "tang": "T1",
+   "loai": "tho",
+   "hcn": {
+    "x": 16.9,
+    "y": 27.0,
+    "rong": 10.2,
+    "sau": 10.2
+   }
+  }
+ ],
+ "cua": [
+  {
+   "id": "BB1",
+   "loai": "cua_di",
+   "mau": "buc_ban",
+   "phong": "TIEN-DUONG",
+   "canh": "truoc",
+   "cach_m": 1.9,
+   "rong_m": 2.25,
+   "cao_m": 2.7
+  },
+  {
+   "id": "BB2",
+   "loai": "cua_di",
+   "mau": "buc_ban",
+   "phong": "TIEN-DUONG",
+   "canh": "truoc",
+   "cach_m": 4.8,
+   "rong_m": 3.04,
+   "cao_m": 2.7
+  },
+  {
+   "id": "BB3",
+   "loai": "cua_di",
+   "mau": "buc_ban",
+   "phong": "TIEN-DUONG",
+   "canh": "truoc",
+   "cach_m": 8.4,
+   "rong_m": 3.04,
+   "cao_m": 2.7
+  },
+  {
+   "id": "BB4",
+   "loai": "cua_di",
+   "mau": "buc_ban",
+   "phong": "TIEN-DUONG",
+   "canh": "truoc",
+   "cach_m": 12.3,
+   "rong_m": 3.64,
+   "cao_m": 2.7
+  },
+  {
+   "id": "BB5",
+   "loai": "cua_di",
+   "mau": "buc_ban",
+   "phong": "TIEN-DUONG",
+   "canh": "truoc",
+   "cach_m": 16.2,
+   "rong_m": 3.04,
+   "cao_m": 2.7
+  },
+  {
+   "id": "BB6",
+   "loai": "cua_di",
+   "mau": "buc_ban",
+   "phong": "TIEN-DUONG",
+   "canh": "truoc",
+   "cach_m": 19.8,
+   "rong_m": 3.04,
+   "cao_m": 2.7
+  },
+  {
+   "id": "BB7",
+   "loai": "cua_di",
+   "mau": "buc_ban",
+   "phong": "TIEN-DUONG",
+   "canh": "truoc",
+   "cach_m": 23.02,
+   "rong_m": 2.25,
+   "cao_m": 2.7
+  },
+  {
+   "id": "BB-SAU",
+   "loai": "cua_di",
+   "mau": "buc_ban",
+   "phong": "TIEN-DUONG",
+   "canh": "sau",
+   "cach_m": 12.3,
+   "rong_m": 3.4,
+   "cao_m": 1.8
+  },
+  {
+   "id": "BB-GAC",
+   "loai": "cua_di",
+   "mau": "buc_ban",
+   "phong": "GAC",
+   "canh": "truoc",
+   "cach_m": 5.1,
+   "rong_m": 3.6,
+   "cao_m": 2.7
+  },
+  {
+   "id": "CS-GAC-1",
+   "loai": "cua_so",
+   "mau": "chu_nhat",
+   "phong": "GAC",
+   "canh": "trai",
+   "cach_m": 5.1,
+   "rong_m": 1.2,
+   "cao_m": 1.4
+  },
+  {
+   "id": "CS-GAC-2",
+   "loai": "cua_so",
+   "mau": "chu_nhat",
+   "phong": "GAC",
+   "canh": "phai",
+   "cach_m": 5.1,
+   "rong_m": 1.2,
+   "cao_m": 1.4
+  }
+ ],
+ "bac": [
+  {
+   "id": "BAC-TRUOC",
+   "hcn": {
+    "x": 19.0,
+    "y": 10.5,
+    "rong": 6.0,
+    "sau": 1.5
+   },
+   "huong_xuong": "truoc"
+  },
+  {
+   "id": "BAC-SAU",
+   "hcn": {
+    "x": 20.0,
+    "y": 21.4,
+    "rong": 4.0,
+    "sau": 1.5
+   },
+   "huong_xuong": "sau"
+  },
+  {
+   "id": "BAC-GAC",
+   "hcn": {
+    "x": 20.0,
+    "y": 25.5,
+    "rong": 4.0,
+    "sau": 1.5
+   },
+   "huong_xuong": "truoc"
+  },
+  {
+   "id": "BAC-GAC-SAU",
+   "hcn": {
+    "x": 20.0,
+    "y": 37.2,
+    "rong": 4.0,
+    "sau": 1.5
+   },
+   "huong_xuong": "sau"
+  }
+ ],
+ "mai": [
+  {
+   "id": "MAI-TIEN",
+   "kieu": "cong",
+   "hcn": {
+    "x": 9.7,
+    "y": 12.0,
+    "rong": 24.6,
+    "sau": 9.4
+   },
+   "tren_tang": "T1",
+   "doc_deg": 36,
+   "vuon_m": 1.6
+  },
+  {
+   "id": "MAI-GAC",
+   "kieu": "cong",
+   "hcn": {
+    "x": 16.9,
+    "y": 27.0,
+    "rong": 10.2,
+    "sau": 10.2
+   },
+   "tren_tang": "T1",
+   "doc_deg": 38,
+   "vuon_m": 1.4,
+   "chong_diem": true,
+   "lui_m": 2.4,
+   "co_diem_m": 1.4
+  }
+ ],
+ "gia_dinh": [
+  "BẢN CỐ TÌNH SAI, chỉ để thử bộ luật. Sai khác so với designs/chua-mau.json:",
+  "1. Gác thờ bỏ hai hàng cột giữa (nhịp 10,2 m mỗi phương): xà gỗ vượt nhịp gần 10 m, ô sàn mái 10,2 × 10,2 m.",
+  "2. Gác thờ bỏ cửa sau (BB-GAC-SAU), chỉ còn một lối ra cho khoảng 90 người.",
+  "3. Cửa sau tiền đường (BB-SAU) chỉ cao 1,8 m.",
+  "4. Cửa bức bàn gian đầu (BB1) dời sang phải, đè lên cột."
+ ]
+}

@@ -101,7 +101,8 @@ def test_numbers_written_the_vietnamese_way():
 
 
 def test_other_building_types_carry_the_unchecked_label(tmp_path, monkeypatch):
-    """Trường học, chung cư…: nhãn "chưa kiểm quy chuẩn và kết cấu" ở báo cáo, kiem-tra.txt, khung tên bản vẽ."""
+    """Trường học, chung cư…: nhãn "chưa kiểm đủ quy chuẩn" kèm phần đã và chưa kiểm (rules.pham_vi) ở báo cáo,
+    kiem-tra.txt; khung tên bản vẽ chỉ ghi nhãn."""
     from bim_agent.drawings import pdf
 
     notes = []
@@ -117,12 +118,13 @@ def test_other_building_types_carry_the_unchecked_label(tmp_path, monkeypatch):
                                  ensure_ascii=False), encoding="utf-8")
     r = export(design, tmp_path / "out", render=False, date="04/12/2026", log=lambda s: None)
     report = (r.out / "bao-cao.md").read_text(encoding="utf-8")
-    assert "> **Chưa kiểm quy chuẩn và kết cấu.** Bộ luật hiện mới có điều khoản cho nhà ở riêng lẻ" in report
-    assert "Không áp dụng cho trường học (chưa kiểm): " in report
+    assert "> **Chưa kiểm đủ quy chuẩn.** Đã kiểm: số và kích thước lối ra" in report
+    assert "chưa ghi cấp học (cap_hoc) nên chưa kiểm TCVN 8793:2011" in report  # bản thử không ghi cấp học
+    assert "Không áp dụng cho" not in report  # danh sách luật nhà ở không chạy đã bỏ (luật bước 5)
     text = (r.out / "kiem-tra.txt").read_text(encoding="utf-8")
-    assert text.splitlines()[1].startswith("Chưa kiểm quy chuẩn và kết cấu.")
+    assert text.splitlines()[1].startswith("Chưa kiểm đủ quy chuẩn. Đã kiểm: ")
     assert json.loads((r.out / "xuat.json").read_text(encoding="utf-8"))["loai_cong_trinh"] == "truong_hoc"
-    assert notes == ["Chưa kiểm quy chuẩn và kết cấu"]
+    assert notes == ["Chưa kiểm đủ quy chuẩn"]
 
 
 def test_houses_carry_no_unchecked_label(exported):

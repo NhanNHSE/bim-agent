@@ -168,8 +168,11 @@ phiên: out/phien/<ngày-giờ>/  mo-ta.txt, vNNN.json, ifc/, xem/, nhat-ky.json
 
 - `loai_cong_trinh` (mặc định `nha_o`) chọn ảnh mốc và bộ luật. Mỗi luật ghi `loai` là tập loại công trình điều khoản
   viết cho (`None`: mọi loại); luật TCVN 13967, mật độ xây dựng, kết cấu sơ bộ BTCT có `loai=NHA_O`.
-  `rules.skipped_rules(bt)` liệt kê luật nhà ở bị bỏ (luật viết riêng cho loại khác không tính). Loại khác mang nhãn
-  `NHAN_CHUA_KIEM` ("Chưa kiểm quy chuẩn và kết cấu") ở màn kết quả, `bao-cao.md`, `kiem-tra.txt` và khung tên bản vẽ.
+  Loại khác mang nhãn `NHAN_CHUA_KIEM` ("Chưa kiểm đủ quy chuẩn") ở màn kết quả, `bao-cao.md`, `kiem-tra.txt` và
+  khung tên bản vẽ, kèm câu `rules.chua_kiem(loai, cap_hoc)` ("Đã kiểm: …. Chưa kiểm: …") từ `rules/pham_vi.py`: mỗi
+  mục "đã kiểm" là một câu thường kèm tiền tố nguồn của các luật làm nên nó (`Muc`), riêng cho từng loại và cấp học.
+  tests/test_rules_pham_vi.py đối chiếu hai chiều với luật đang chạy của từng loại: thêm luật mà quên sửa danh sách,
+  hay danh sách nêu điều không có luật nào kiểm, thì test đỏ. Nhà ở không có nhãn.
 - Phần chung của luật an toàn cháy (QCVN 06:2022/BXD) ở `rules/pccc.py`: nhóm F theo loại công trình (Bảng 6), số
   người theo hệ số không gian sàn (Bảng G.9; xưởng theo `so_cong_nhan`), chiều cao PCCC (mục 1.4.9: tới bậu cửa sổ
   cao nhất của tầng trên cùng, bỏ tum kỹ thuật; lan can ban công, hành lang hở, mái có vườn tính tới mép trên), và
@@ -179,7 +182,6 @@ phiên: out/phien/<ngày-giờ>/  mo-ta.txt, vNNN.json, ifc/, xem/, nhat-ky.json
   (hai lối ra mà bước đầu đi ngược hướng nhau); `farthest` cho điểm xa nhất trong phòng (Bảng G.2b, G.3).
   `BanThietKe.cap_hoc` (tiểu học, THCS, THPT) và `so_cong_nhan` chọn ngưỡng cho trường học và nhà xưởng.
   Sảnh chỉ tính người ở tầng 1 (sảnh đón khách); sảnh thang dưới hầm, ở tum là lối đi phụ trợ (chú thích G.3).
-  `rules.skipped_rules` trả rỗng với nhà ở: luật QCVN 06 của công trình khác không phải phần "chưa kiểm" của nhà ở.
 - Luật thoát nạn QCVN 06 ở `rules/thoat_nan.py` (tập `THOAT_NAN`, 10 luật, nhóm `quy_chuan`, không áp cho nhà ở):
   số lối ra của gian phòng (3.2.5) và của tầng (3.2.6, 3.2.7), lối ra phân tán (3.2.8), kích thước lối ra (3.2.9),
   hành lang (3.3.5, 3.3.6), vế thang (3.4.1–3.4.3), khoảng cách tới lối ra (Phụ lục G), chiều cao PCCC và diện tích
@@ -207,7 +209,7 @@ phiên: out/phien/<ngày-giờ>/  mo-ta.txt, vNNN.json, ifc/, xem/, nhat-ky.json
   đáy kèo (hay chiều cao tầng) từ 3,6 m; 4.2.7 cửa trời dài không quá 84 m. Bộ dựng đặt cửa trời lùi vào một bước
   cột (hàng cột ngang đầu tiên) từ mỗi đầu hồi; không tìm được hàng cột thì lùi `MONITOR_INSET` (8 m, tối đa 1/6).
 - Kết cấu sơ bộ cho công trình không phải nhà ở ở `rules/ket_cau.py` (`CONG_TRINH`, luật bước 4). Luật nhà ở giữ
-  nguyên; mỗi luật công trình làm thay một luật nhà ở (`Rule.thay`, nên `skipped_rules` không còn liệt kê là chưa kiểm):
+  nguyên; mỗi luật công trình là bản cho công trình của một luật nhà ở:
   `nhip_dam_cong_trinh` (dầm BTCT 9/12 m, thép đỡ sàn 12/18 m, gỗ 6/8 m: cảnh báo/lỗi), `o_san_cong_trinh` (cạnh ngắn
   6/9 m, sơ bộ sàn dày cạnh ngắn / 40), `cot_khong_do_cong_trinh` (cột đứng trên dầm sàn dưới → dầm chuyển, cảnh báo;
   ở tầng trên cùng như tum → gợi ý; không đứng trên dầm nào → lỗi), `dam_thap_thoat_nan` (QCVN 06 3.3.6, 2 m). Nguồn
@@ -221,6 +223,11 @@ phiên: out/phien/<ngày-giờ>/  mo-ta.txt, vNNN.json, ifc/, xem/, nhat-ky.json
   nhất ở hai phía tránh được mọi cột và cửa khác trên cùng tường (làm tròn ra ngoài 5 cm), không có thì bảo thu hẹp
   cửa. `Context.wall_refs` tra được cả id từng lớp của tường nhiều lớp, và `_on_wall` lấy tầng theo cửa: cửa tầng lửng
   nhà xưởng khoét vào lớp tôn của tường tầng 1 cao suốt hai tầng.
+- Căn mẫu cố tình sai (luật bước 5): `designs/<loai>-mau-loi.json` sinh bằng `scripts/tao_mau_loi.py` từ căn mẫu đã
+  duyệt cộng một lô thao tác `agent.tools.apply_ops` (mỗi lỗi một dòng `gia_dinh`). tests/test_rules_mau_loi.py khóa
+  đúng các phát hiện mới so với căn mẫu và kiểm file trên đĩa khớp script. Tên phòng, tầng đặt giữa câu thông báo đi
+  qua `rules.base.thuong` (chỉ viết thường chữ đầu: "phòng học A2", "WC nam"). Agent sửa được mọi mục của khuôn mẫu
+  trừ `khuon` (`LIST_SECTIONS`, `VALUE_SECTIONS` có cả `cau_truc`, `cap_hoc`, `so_cong_nhan`; test khóa).
 - Khung (`structure/frame.py`) liên quan: `support_beams()` thêm dầm đỡ (`kind = "do"`) ở sàn ngay dưới khối bắt đầu
   từ tầng trên, theo tim tường các cạnh nằm trên sàn mà chưa có dầm, kéo tới dầm vuông góc gần nhất và chia nhịp ở mỗi
   dầm cắt qua; đánh số sau các dầm cũ cùng cao độ. `void(k, i)`: cao độ trong lòng khối thông tầng không có dầm lưới bên

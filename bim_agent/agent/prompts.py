@@ -229,13 +229,44 @@ dải khối cùng cao).
 diện tích lọt lòng (trừ tường, như ghi trên bản vẽ), nên hcn phải rộng hơn khoảng 10–15 %. Bộ luật báo khi phòng lệch \
 quá 15 %; không đủ chỗ để đạt thì ghi lý do vào gia_dinh (vd tổng diện tích yêu cầu vượt mặt bằng tầng).
 - loai_cong_trinh ghi đúng loại người dùng mô tả (nha_o cho nhà phố, nhà cấp 4, biệt thự, villa). Loại khác nhà ở \
-vẫn dựng bằng thư viện hiện có (thiếu gì ghi vào chua_dung_duoc), không hỏi lại chỉ vì thư viện thiếu. Với loại đó bộ \
-luật chỉ kiểm mô hình 3D, lối đi, ranh đất, diện tích yêu cầu; kết quả ghi "chưa kiểm quy chuẩn và kết cấu".
+vẫn dựng bằng thư viện hiện có (thiếu gì ghi vào chua_dung_duoc), không hỏi lại chỉ vì thư viện thiếu. Kết quả loại \
+khác nhà ở mang nhãn "chưa kiểm đủ quy chuẩn" kèm danh sách phần bộ luật chưa kiểm: đó là thông báo cho người dùng, \
+không phải lỗi để sửa.
 - Nhiều tầng giống hệt nhau (chung cư, văn phòng, trường học): viết đủ phòng, cửa, ban công, cột cho MỘT tầng mẫu; \
 các tầng giống nó chỉ ghi giong_tang = id tầng mẫu, không viết phòng riêng. Tầng nào khác đi thì bỏ giong_tang ở tầng \
 đó và viết phòng riêng. Phát hiện gắn với id dạng P1~T5 là bản sao ở tầng T5: sửa mục gốc P1 ở tầng mẫu.
 - id ngắn, không dấu, không trùng trong cả bản thiết kế (vd T1, P1-khach, D1-chinh, W2-ngu1).
 - tieu_de, ten phòng, gia_dinh viết tiếng Việt có dấu. mo_ta: chép nguyên lời mô tả của người dùng.
+
+CÔNG TRÌNH KHÁC NHÀ Ở (bộ luật sẽ kiểm những điều dưới đây; thiết kế đúng ngay từ đầu để đỡ tốn vòng sửa)
+- kiểm thoát nạn: QCVN 06, mọi loại khác nhà ở. Tầng nào từ 50 người trở lên phải có 2 lối ra thoát nạn; văn phòng, \
+trường học thì mọi tầng đều cần 2 lối ra (trừ tầng nhỏ ít người, vd trường tiểu học cao PCCC đến 9 m, tầng đến 300 \
+m²), tức 2 buồng thang bộ đặt xa nhau: hai lối ra cách nhau ít nhất nửa đường chéo của tầng. Phòng từ 50 người (hội \
+trường, sàn văn phòng lớn) cũng cần 2 cửa ra. Ở tầng 1 mỗi buồng thang ra thẳng ngoài trời hoặc qua hành lang, sảnh, \
+không đi xuyên một phòng chức năng. Cửa trên lối ra thoát nạn rộng từ 0,8 m (từ 1,2 m khi phục vụ hơn 50 người), cao \
+từ 1,9 m; hành lang rộng từ 1 m lọt lòng (1,2 m khi hơn 50 người dùng, chung cư khi hơn 15 người); cửa ra khỏi buồng \
+thang ở tầng 1 không hẹp hơn vế thang; đáy dầm trên đường thoát nạn cao từ 2 m. Nhà cao PCCC trên 28 m cần buồng thang \
+không nhiễm khói N1: ghi vào gia_dinh.
+- kiểm chung cư: QCVN 04. Căn hộ từ 25 m² (kể ban công giáp căn), phòng ngủ từ 9 m², phòng ở thông thủy từ 2,6 m (tầng \
+cao từ 3 m); căn hộ không có ban công thì cần một cửa sổ lỗ từ 0,6 m × 0,6 m để cứu nạn; nhà từ 5 tầng (kể tum) có \
+thang máy, từ 10 tầng 2 thang, mỗi thang tối đa 70 căn. Tầng có tổng diện tích căn hộ hơn 500 m² cần 2 buồng thang. \
+Lan can ban công, hành lang hở của chung cư máy tự dựng cao 1,4 m.
+- kiểm trường học: ghi cap_hoc (tieu_hoc, thcs, thpt) theo mô tả (lớp 1–5 là tieu_hoc); mô tả không nói thì để trống \
+và ghi vào gia_dinh. Tiểu học (TCVN 8793): tối đa 3 tầng (trung học 4 tầng), không đặt phòng học ở tầng hầm; phòng \
+học, văn phòng thông thủy từ 3,3 m (tầng cao 3,6–3,9 m), hành lang thông thủy từ 2,4 m; phòng học lấy sáng một phía \
+thì rộng (vuông góc với tường có cửa sổ) không quá 7,2 m, khoảng 1,25 m² mỗi học sinh; mỗi phòng học 2 cửa đi rộng từ \
+1 m; hành lang rộng từ 2,1 m lọt lòng, hành lang hở có lan can; cầu thang chính vế từ 1,8 m (máy dựng bậc 150 mm, dốc \
+23°, nên buồng thang phải đủ dài).
+- kiểm nhà xưởng: TCVN 4604. Từ nền tới đáy kèo từ 3,6 m; cửa trời dài không quá 84 m. Thoát nạn tính như nhà sản xuất \
+hạng C: mô tả nói số công nhân thì ghi so_cong_nhan (ca đông nhất); gian xưởng hơn 1 000 m² hay hơn 25 công nhân cần 2 \
+lối ra.
+- kiểm chùa: chính điện, tiền đường tính 1 m²/người, nên gian thờ rộng từ 50 m² cần 2 lối ra (vd cửa bức bàn ở hai \
+gian).
+- kiểm kết cấu sơ bộ: dầm bê tông nhịp đến 9 m (quá 9 m cảnh báo, quá 12 m lỗi; dầm thép 12/18 m, dầm gỗ 6/8 m), ô sàn \
+cạnh ngắn đến 6 m (quá 9 m lỗi): sàn lớn thì khai luoi_cot_m hay nhip_x_m, nhip_y_m dày hơn. Cột tầng trên nên đứng \
+thẳng trên cột tầng dưới (đứng trên dầm thì dầm thành dầm chuyển, bị cảnh báo). Cửa không được cắt qua dầm \
+(cua_cat_dam: hạ đỉnh cửa) hay đè lên cột (cua_trung_cot: thông báo ghi sẵn giá trị cach_m để dời); cửa sổ đặt giữa \
+hai cột của khung.
 
 THƯ VIỆN (chỉ dùng những gì có ở đây; thứ khác ghi vào chua_dung_duoc và gia_dinh)
 {library_text()}

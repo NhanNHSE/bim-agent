@@ -10,7 +10,7 @@ from pathlib import Path
 
 from bim_agent.build.assemble import Assembly
 from bim_agent.design.findings import Finding
-from bim_agent.design.schema import NHAN_CHUA_KIEM, TEN_LOAI_CONG_TRINH, BanThietKe
+from bim_agent.design.schema import NHAN_CHUA_KIEM, BanThietKe
 from bim_agent.design.typical import merge_copies
 from bim_agent.rules import (  # noqa: F401  (đăng ký luật)
     chung_cu,
@@ -22,19 +22,11 @@ from bim_agent.rules import (  # noqa: F401  (đăng ký luật)
     thoat_nan,
     truong_hoc,
 )
-from bim_agent.rules.base import NHOM_TEN, RULES, Context, Nguon, Rule, load_sources, run_rules, skipped_rules
+from bim_agent.rules.base import NHOM_TEN, RULES, Context, Nguon, Rule, load_sources, run_rules
+from bim_agent.rules.pham_vi import chua_kiem, chua_kiem_cho
 
-__all__ = ["NHAN_CHUA_KIEM", "NHOM_TEN", "RULES", "Context", "Nguon", "Rule", "chua_kiem", "check", "load_sources",
-           "skipped_rules", "skipped_text", "text_report"]
-
-
-def chua_kiem(loai_cong_trinh: str) -> str | None:
-    """Lời giải thích nhãn "chưa kiểm quy chuẩn và kết cấu" (thiết kế mục 1), hoặc None với nhà ở."""
-    if loai_cong_trinh == "nha_o":
-        return None
-    loai = TEN_LOAI_CONG_TRINH.get(loai_cong_trinh, loai_cong_trinh)
-    return (f"Bộ luật hiện mới có điều khoản cho nhà ở riêng lẻ; với {loai}, hệ thống chỉ kiểm mô hình 3D, lối đi, "
-            "ranh đất và diện tích người dùng nêu. Cần kiến trúc sư và kỹ sư kiểm phần còn lại.")
+__all__ = ["NHAN_CHUA_KIEM", "NHOM_TEN", "RULES", "Context", "Nguon", "Rule", "check", "chua_kiem", "chua_kiem_cho",
+           "load_sources", "text_report"]
 
 
 def check(bt: BanThietKe, asm: Assembly | None = None, ifc_path: str | Path | None = None,
@@ -61,11 +53,3 @@ def text_report(findings: list[Finding]) -> str:
     n = {m: sum(f.muc == m for f in findings) for m in ("loi", "canh_bao", "goi_y")}
     lines.append(f"Tổng: {n['loi']} lỗi, {n['canh_bao']} cảnh báo, {n['goi_y']} gợi ý")
     return "\n".join(lines)
-
-
-def skipped_text(bt: BanThietKe) -> str | None:
-    """Dòng liệt kê các luật không áp dụng cho loại công trình này (in vào báo cáo), hoặc None."""
-    names = [r.ten.lower() for r in skipped_rules(bt)]
-    if not names:
-        return None
-    return f"Không áp dụng cho {TEN_LOAI_CONG_TRINH[bt.loai_cong_trinh]} (chưa kiểm): {'; '.join(names)}."

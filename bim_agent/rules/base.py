@@ -49,6 +49,15 @@ def goi_y(msg: str, *ids: str) -> Hit:
     return ("goi_y", msg, ids)
 
 
+def thuong(ten: str) -> str:
+    """Tên để đặt giữa câu: viết thường chữ đầu, giữ nguyên phần còn lại và chữ viết tắt ở đầu.
+    'Phòng học A2' → 'phòng học A2', 'WC nam' giữ nguyên, 'Tầng 1' → 'tầng 1'."""
+    first = ten.split(" ", 1)[0]
+    if len(first) > 1 and first.isupper():
+        return ten
+    return ten[:1].lower() + ten[1:]
+
+
 @dataclass(frozen=True)
 class Nguon:
     id: str
@@ -81,19 +90,17 @@ class Rule:
     check: Callable[[Context], Iterable[Hit]]
     can_ifc: bool = False  # cần file IFC đã ghi; bỏ qua khi kiểm nhanh không có IFC
     loai: frozenset[str] | None = None  # các loại công trình điều khoản viết cho; None là mọi loại
-    thay: str | None = None  # mã luật nhà ở mà luật này làm thay cho các loại khác (không còn tính là chưa kiểm)
 
 
 RULES: dict[str, Rule] = {}
 NHA_O = frozenset({"nha_o"})  # điều khoản chỉ viết cho nhà ở riêng lẻ (hoặc khung BTCT nhà thấp tầng)
 
 
-def rule(ma: str, nhom: Nhom, ten: str, nguon: str, can_ifc: bool = False, loai: Iterable[str] | None = None,
-         thay: str | None = None):
+def rule(ma: str, nhom: Nhom, ten: str, nguon: str, can_ifc: bool = False, loai: Iterable[str] | None = None):
     def deco(fn: Callable[[Context], Iterable[Hit]]):
         if ma in RULES:
             raise ValueError(f"mã luật '{ma}' đăng ký hai lần")
-        RULES[ma] = Rule(ma, nhom, ten, nguon, fn, can_ifc, frozenset(loai) if loai is not None else None, thay)
+        RULES[ma] = Rule(ma, nhom, ten, nguon, fn, can_ifc, frozenset(loai) if loai is not None else None)
         return fn
 
     return deco
@@ -102,18 +109,6 @@ def rule(ma: str, nhom: Nhom, ten: str, nguon: str, can_ifc: bool = False, loai:
 def applies(r: Rule, bt: BanThietKe) -> bool:
     """Luật có áp dụng cho loại công trình này không (luật nhà ở không chạy cho trường học, chung cư…)."""
     return r.loai is None or bt.loai_cong_trinh in r.loai
-
-
-def skipped_rules(bt: BanThietKe) -> list[Rule]:
-    """Luật nhà ở không chạy cho loại công trình của bản thiết kế: phần chưa kiểm của loại đó. Luật viết riêng cho
-    một loại khác (thoát nạn QCVN 06 cho công trình công cộng, QCVN 04 cho chung cư) không tính là chưa kiểm; nhà ở
-    riêng lẻ đã có đủ bộ luật theo TCVN 13967 nên không có phần chưa kiểm. Luật nhà ở có luật khác làm thay cho loại
-    này (`Rule.thay`, vd nhịp dầm theo loại khung) cũng không tính."""
-    if bt.loai_cong_trinh in NHA_O:
-        return []
-    covered = {r.thay for r in RULES.values() if r.thay and applies(r, bt)}
-    return [r for r in RULES.values()
-            if not applies(r, bt) and r.loai is not None and r.loai & NHA_O and r.ma not in covered]
 
 
 class Context:

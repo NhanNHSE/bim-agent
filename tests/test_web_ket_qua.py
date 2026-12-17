@@ -169,17 +169,20 @@ def test_exported_drawings_are_listed_sheet_by_sheet(tmp_path):
 
 
 def test_other_building_types_are_labelled_unchecked(tmp_path):
-    """Công trình không phải nhà ở: nhãn "chưa kiểm" ở đầu báo cáo, nhóm quy chuẩn và kết cấu không được ghi "đạt"
-    khi chưa có luật nào kiểm (quyết định 32)."""
+    """Công trình không phải nhà ở: nhãn "chưa kiểm đủ quy chuẩn" ở đầu báo cáo kèm phần đã và chưa kiểm theo loại và
+    cấp học (rules.pham_vi). Nhóm quy chuẩn, kết cấu đã có luật cho mọi loại (luật bước 1–4) nên ghi như nhà ở."""
     s = three_rounds(tmp_path)
     assert ket_qua(s.dir, s, [])["chua_kiem"] is None
     f = s.dir / "v003.json"
     data = json.loads(f.read_text(encoding="utf-8"))
     f.write_text(json.dumps({**data, "loai_cong_trinh": "truong_hoc"}, ensure_ascii=False), encoding="utf-8")
     k = ket_qua(s.dir, Session.open(s.dir), [])
-    assert k["chua_kiem"]["nhan"] == "Chưa kiểm quy chuẩn và kết cấu"
-    assert "với trường học" in k["chua_kiem"]["chi_tiet"]
+    assert k["chua_kiem"]["nhan"] == "Chưa kiểm đủ quy chuẩn"
+    assert "chưa ghi cấp học" in k["chua_kiem"]["chi_tiet"]
     rows = {g["ten"]: g for g in k["nhom"]}
-    assert rows["Quy chuẩn"] == {"ten": "Quy chuẩn", "muc": "chua_kiem",
-                                 "chi_tiet": "Chỉ kiểm ranh đất; quy chuẩn riêng của trường học chưa kiểm"}
-    assert rows["Kết cấu sơ bộ"]["muc"] == "chua_kiem" and rows["Công năng"]["muc"] == "dat"
+    assert rows["Quy chuẩn"] == {"ten": "Quy chuẩn", "muc": "dat", "chi_tiet": "Không thấy vấn đề"}
+    assert rows["Kết cấu sơ bộ"]["muc"] == "dat" and rows["Công năng"]["muc"] == "dat"
+    f.write_text(json.dumps({**data, "loai_cong_trinh": "truong_hoc", "cap_hoc": "tieu_hoc"}, ensure_ascii=False),
+                 encoding="utf-8")
+    detail = ket_qua(s.dir, Session.open(s.dir), [])["chua_kiem"]["chi_tiet"]
+    assert "trường tiểu học theo TCVN 8793:2011" in detail and "chưa ghi cấp học" not in detail

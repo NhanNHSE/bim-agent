@@ -418,6 +418,18 @@ def test_prompt_explains_office_vocabulary():
     assert {"vach_kinh", "lam"} <= set(LIST_SECTIONS)  # agent thêm, sửa, bỏ được qua sua_thiet_ke
 
 
+def test_every_design_section_is_editable():
+    """Luật bước 5: agent sửa được mọi mục của bản thiết kế qua sua_thiet_ke, kể cả cap_hoc, so_cong_nhan (bộ luật
+    trường học, nhà xưởng nhắc ghi) và cau_truc; chỉ trừ khuon (mã khuôn cố định)."""
+    from bim_agent.agent.tools import LIST_SECTIONS, VALUE_SECTIONS, apply_ops
+    from bim_agent.design.schema import BanThietKe
+
+    assert set(LIST_SECTIONS) | set(VALUE_SECTIONS) == set(BanThietKe.model_fields) - {"khuon"}
+    d = apply_ops({"loai_cong_trinh": "truong_hoc"}, [{"lam": "thay", "muc": "cap_hoc", "gia_tri": "tieu_hoc"},
+                                                      {"lam": "thay", "muc": "so_cong_nhan", "gia_tri": 120}])
+    assert d == {"loai_cong_trinh": "truong_hoc", "cap_hoc": "tieu_hoc", "so_cong_nhan": 120}
+
+
 def test_prompt_explains_pagoda_vocabulary_and_a_grid_example_with_three_bays_deep():
     """Đợt 5 bước 4: mái cong, chồng diêm, chia gian, cột gỗ, cửa bức bàn, gói truyền thống Bắc Bộ, nền cao.
     Ví dụ lưới cũ (25,2 × 16,8 m) làm agent văn phòng hay chọn cạnh ngắn 16,8 m; ví dụ mới sâu 3 ô."""
@@ -432,3 +444,45 @@ def test_prompt_explains_pagoda_vocabulary_and_a_grid_example_with_three_bays_de
     assert "buc_ban" in p and "truyen_thong_bac_bo" in p and "go (cột gỗ tròn kê chân tảng đá)" in p
     grid = next(line for line in lines if line.startswith("- lưới cột"))
     assert "33,6 × 25,2 m" in grid and "4 × 3 ô" in grid and "25,2 × 16,8" not in p
+
+
+def test_prompt_tells_what_is_checked_for_other_building_types():
+    """Luật bước 5: lời dặn nói trước các luật sẽ kiểm cho công trình khác nhà ở (2 lối ra thoát nạn, căn hộ, phòng
+    học, nhà xưởng, kết cấu sơ bộ) để agent thiết kế đúng ngay; số trong lời dặn lấy đúng hằng số của luật. Câu cũ
+    "chỉ kiểm mô hình 3D… chưa kiểm quy chuẩn và kết cấu" (trước luật bước 1) đã bỏ."""
+    from bim_agent.agent.prompts import system_prompt
+    from bim_agent.rules import chung_cu, ket_cau, nha_xuong, truong_hoc
+
+    def n(v: float) -> str:
+        return f"{v:g}".replace(".", ",")
+
+    p = system_prompt()
+    assert "chỉ kiểm mô hình 3D" not in p and "chưa kiểm quy chuẩn và kết cấu" not in p
+    part = p.split("CÔNG TRÌNH KHÁC NHÀ Ở", 1)[1].split("THƯ VIỆN", 1)[0]
+    lines = {line.split(":", 1)[0]: line for line in part.splitlines() if line.startswith("- ")}
+    assert set(lines) == {"- kiểm thoát nạn", "- kiểm chung cư", "- kiểm trường học", "- kiểm nhà xưởng", "- kiểm chùa",
+                          "- kiểm kết cấu sơ bộ"}
+    escape = lines["- kiểm thoát nạn"]
+    for word in ("2 lối ra", "2 buồng thang", "50 người", "nửa đường chéo", "0,8 m", "1,2 m", "1,9 m", "1 m",
+                 "xuyên", "N1", "gia_dinh"):
+        assert word in escape, word
+    flats = lines["- kiểm chung cư"]
+    for v in (chung_cu.FLAT_MIN, chung_cu.BEDROOM_MIN, chung_cu.RESCUE_WINDOW, chung_cu.RAILING_MIN):
+        assert f"{n(v)} m" in flats, v
+    assert f"{chung_cu.FLATS_PER_LIFT} căn" in flats and "500 m²" in flats and "2,6 m" in flats
+    school = lines["- kiểm trường học"]
+    assert "cap_hoc" in school and f"{truong_hoc.MAX_FLOORS['tieu_hoc']} tầng" in school
+    for v in (truong_hoc.HALL_MIN, truong_hoc.ONE_SIDE_WIDTH, truong_hoc.DOOR_WIDTH, truong_hoc.MAIN_FLIGHT):
+        assert f"{n(v)} m" in school, v
+    assert f"{truong_hoc.DOORS_MIN} cửa đi" in school and "3,3 m" in school and "tầng hầm" in school
+    hall = lines["- kiểm nhà xưởng"]
+    assert f"{n(nha_xuong.HALL_MIN)} m" in hall and f"{n(nha_xuong.MONITOR_MAX)} m" in hall
+    assert "so_cong_nhan" in hall and "hạng C" in hall
+    assert "1 m²/người" in lines["- kiểm chùa"]
+    frame = lines["- kiểm kết cấu sơ bộ"]
+    _, warn, err = ket_cau.BEAM_LIMITS["btct"]
+    assert f"{n(warn)} m" in frame and f"{n(err)} m" in frame
+    assert f"{n(ket_cau.PANEL_WARN_CT)} m" in frame and f"{n(ket_cau.PANEL_ERR_CT)} m" in frame
+    assert "cua_trung_cot" in frame and "cach_m" in frame and "cua_cat_dam" in frame
+    rule = next(line for line in p.splitlines() if line.startswith("- loai_cong_trinh"))
+    assert "chưa kiểm đủ quy chuẩn" in rule and "không phải lỗi" in rule

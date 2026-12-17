@@ -13,7 +13,7 @@ from collections.abc import Iterator
 
 from bim_agent.build.model import Element
 from bim_agent.design.schema import Cua, Phong
-from bim_agent.rules.base import Context, Hit, canh_bao, goi_y, rule
+from bim_agent.rules.base import Context, Hit, canh_bao, goi_y, rule, thuong
 from bim_agent.rules.cong_nang import door_target
 from bim_agent.rules.thoat_nan import above_storeys, room_height
 
@@ -262,5 +262,5 @@ def classroom_doors(ctx: Context) -> Iterator[Hit]:
         for c in mine:
             if c.rong_m < DOOR_WIDTH - EPS and c.id not in seen:
                 seen.add(c.id)
-                yield canh_bao(f"Cửa {c.id} của {p.ten.lower()} ({p.id}) rộng {_num(c.rong_m)} m, nhỏ hơn "
+                yield canh_bao(f"Cửa {c.id} của {thuong(p.ten)} ({p.id}) rộng {_num(c.rong_m)} m, nhỏ hơn "
                                f"{_num(DOOR_WIDTH)} m (cửa phòng học hai cánh, mở ra phía hành lang)", c.id)

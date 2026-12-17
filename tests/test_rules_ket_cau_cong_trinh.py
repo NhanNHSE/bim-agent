@@ -17,7 +17,7 @@ import pytest
 from test_rules import block
 from thiet_ke_thu import bt_of, ctx_of, door, office
 
-from bim_agent.rules import RULES, check, load_sources, skipped_rules
+from bim_agent.rules import RULES, check, chua_kiem, load_sources
 from bim_agent.rules.base import run_rules
 
 CT_RULES = ("nhip_dam_cong_trinh", "o_san_cong_trinh", "cot_khong_do_cong_trinh", "dam_thap_thoat_nan")
@@ -62,14 +62,13 @@ def test_rules_are_registered_for_every_other_building_type_with_unconfirmed_sou
         assert RULES[ma].loai == frozenset({"nha_o"})
 
 
-def test_house_rules_replaced_for_other_types_are_not_listed_as_unchecked():
-    """Luật công trình thay luật nhà ở cùng việc (`thay`), nên nhãn "chưa kiểm" không còn liệt kê nhịp dầm, ô sàn,
-    cột không đỡ, dầm thấp; ban công đua vẫn chưa kiểm."""
-    assert {RULES[m].thay for m in CT_RULES} == {"nhip_dam", "o_san", "cot_khong_do", "dam_thap"}
-    skipped = {r.ma for r in skipped_rules(bt_of(ct(AUTO_12)))}
-    assert {"nhip_dam", "o_san", "cot_khong_do", "dam_thap", "cua_cat_dam"}.isdisjoint(skipped)
-    assert "ban_cong_dua" in skipped
-    assert skipped_rules(bt_of(ct(AUTO_12, loai="nha_o"))) == []
+def test_scope_text_names_the_preliminary_structure_checks_and_what_is_left():
+    """Nhãn "chưa kiểm đủ quy chuẩn" của công trình (rules.pham_vi) nói đã kiểm kết cấu sơ bộ; ban công đua, tính toán
+    kết cấu vẫn là phần chưa kiểm."""
+    text = chua_kiem("van_phong")
+    da, chua = text.split(" Chưa kiểm: ")
+    assert "kết cấu sơ bộ: nhịp dầm, ô sàn, cột không có cột đỡ, cửa cắt qua dầm hay đè lên cột" in da
+    assert "tính toán kết cấu và móng (mới kiểm sơ bộ kích thước), độ đua ban công" in chua
 
 
 def test_house_keeps_its_own_rules_and_other_types_do_not_run_them():

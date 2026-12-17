@@ -23,7 +23,8 @@ TEN_LOAI_CONG_TRINH: dict[str, str] = {
     "nha_o": "nhà ở", "truong_hoc": "trường học", "chung_cu": "chung cư", "van_phong": "văn phòng", "chua": "chùa",
     "nha_xuong": "nhà xưởng",
 }
-NHAN_CHUA_KIEM = "Chưa kiểm quy chuẩn và kết cấu"  # nhãn gắn trên kết quả của loại khác nhà ở (thiết kế mục 1)
+# nhãn gắn trên kết quả của loại khác nhà ở (thiết kế mục 1); phần đã và chưa kiểm: rules.pham_vi
+NHAN_CHUA_KIEM = "Chưa kiểm đủ quy chuẩn"
 LoaiPhong = Literal[
     "khach", "an", "bep", "ngu", "wc", "thang", "sanh", "hanh_lang", "tho", "giat", "sinh_hoat",
     "lam_viec", "kho", "hoc", "can_ho", "thuong_mai", "thang_may", "de_xe", "van_phong", "ky_thuat", "xuong", "khac",
@@ -314,8 +315,10 @@ class BanThietKe(_Model):
     tieu_de: str
     loai_cong_trinh: LoaiCongTrinh = Field(
         default="nha_o",
-        description="loại công trình; khác nha_o thì kết quả ghi 'chưa kiểm quy chuẩn và kết cấu' vì bộ luật hiện "
-                    "mới có điều khoản cho nhà ở riêng lẻ",
+        description="loại công trình, quyết định bộ luật kiểm tra: nhà ở theo TCVN 13967; loại khác theo QCVN 06 "
+                    "(lối ra, thoát nạn), kết cấu sơ bộ và quy chuẩn riêng (chung cư QCVN 04, trường tiểu học TCVN "
+                    "8793, nhà xưởng TCVN 4604); loại khác nhà ở thì kết quả ghi 'chưa kiểm đủ quy chuẩn' kèm phần "
+                    "chưa kiểm",
     )
     cap_hoc: Literal["tieu_hoc", "thcs", "thpt"] | None = Field(
         default=None,

@@ -434,8 +434,8 @@ def test_deliberately_wrong_villa_is_caught():
 
 def test_house_only_rules_do_not_run_for_other_building_types():
     """Luật viết cho nhà ở riêng lẻ không chạy với trường học…; luật chung (lối đi, ranh đất, diện tích người dùng nêu,
-    mô hình 3D) vẫn chạy (quyết định 32)."""
-    from bim_agent.rules import chua_kiem, skipped_rules, skipped_text
+    mô hình 3D) vẫn chạy (quyết định 32). Nhãn phạm vi kiểm tra: tests/test_rules_pham_vi.py."""
+    from bim_agent.rules import chua_kiem
 
     d = nha()
     set_room(d, "P2-ngu2", sau=2.4)  # phòng ngủ nhỏ hơn mức nhà ở
@@ -452,11 +452,4 @@ def test_house_only_rules_do_not_run_for_other_building_types():
     found = check(b)
     assert not any(f.ma in house for f in found), "\n".join(map(str, found))
     assert [f.doi_tuong for f in found if f.ma == "dien_tich_yeu_cau"] == [("P2-ngu",)]
-    # luật kết cấu công trình làm thay nhịp dầm, ô sàn, cột không đỡ, dầm thấp (Rule.thay) nên không tính là chưa kiểm
-    assert {r.ma for r in skipped_rules(b)} == house - {"nhip_dam", "o_san", "cot_khong_do", "dam_thap"}
-    assert skipped_text(b).startswith("Không áp dụng cho trường học (chưa kiểm): ")
-    assert "diện tích sử dụng tối thiểu của phòng" in skipped_text(b)
-    assert chua_kiem("truong_hoc").startswith("Bộ luật hiện mới có điều khoản cho nhà ở riêng lẻ; với trường học")
-
-    house_bt = bt(nha())
-    assert skipped_rules(house_bt) == [] and skipped_text(house_bt) is None and chua_kiem("nha_o") is None
+    assert chua_kiem("truong_hoc").startswith("Đã kiểm: ") and chua_kiem("nha_o") is None

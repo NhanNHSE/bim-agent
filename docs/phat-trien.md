@@ -132,6 +132,15 @@ Một lệnh làm hết: dựng IFC, đo khối lượng, kiểm tra theo bộ l
 .venv/Scripts/python -m bim_agent xuat designs/biet-thu-mau-loi.json --no-render   # bản cố tình sai, bỏ render
 ```
 
+Mỗi loại công trình khác có một căn cố tình sai `designs/<loai>-mau-loi.json`, sinh từ căn mẫu đã duyệt. Sửa căn mẫu
+thì sinh lại (test `tests/test_rules_mau_loi.py` đỏ nếu quên):
+
+```bash
+.venv/Scripts/python scripts/tao_mau_loi.py          # sinh lại cả 5 căn sai
+.venv/Scripts/python scripts/tao_mau_loi.py --kiem   # chỉ kiểm file còn khớp, không ghi
+.venv/Scripts/python -m bim_agent kiem designs/chung-cu-mau-loi.json   # xem các lỗi bộ luật bắt được
+```
+
 | File | Nội dung |
 |---|---|
 | `bao-cao.md` | Báo cáo đọc được: lỗi, chi phí, khối lượng chính, ảnh các tờ bản vẽ, phối cảnh |

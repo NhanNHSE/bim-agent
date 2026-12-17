@@ -16,7 +16,7 @@ from itertools import combinations
 from bim_agent.design.check import rect
 from bim_agent.design.schema import Phong
 from bim_agent.geometry.plan import Pt, rects_overlap
-from bim_agent.rules.base import Context, Hit, canh_bao, goi_y, loi, rule
+from bim_agent.rules.base import Context, Hit, canh_bao, goi_y, loi, rule, thuong
 from bim_agent.rules.cong_nang import door_target
 from bim_agent.rules.pccc import (
     CIRCULATION,
@@ -133,7 +133,7 @@ def floor_exits(ctx: Context, g: EscapeGraph) -> list[Opening]:
             if rooms[r].loai in SERVICE:
                 continue
             for k, (a, b) in enumerate(edges):
-                out.append(Opening(r, f"cạnh hở {k + 1} của {rooms[r].ten.lower()}", a, b, math.dist(a, b)))
+                out.append(Opening(r, f"cạnh hở {k + 1} của {thuong(rooms[r].ten)}", a, b, math.dist(a, b)))
         return out
     stairs: dict[str, list[Node]] = {}
     for n in g.nodes.values():
@@ -497,7 +497,7 @@ def exit_size(ctx: Context):
                 if n is None or n.opening not in doors:
                     continue
                 if people > 50 and not f13:
-                    want(n.opening, 1.2, f"lối ra của {_name(ctx, s).lower()} có khoảng {round(people)} người, hơn "
+                    want(n.opening, 1.2, f"lối ra của {thuong(_name(ctx, s))} có khoảng {round(people)} người, hơn "
                                          "50 người")
                 else:
                     want(n.opening, 0.8, "lối ra thoát nạn")
