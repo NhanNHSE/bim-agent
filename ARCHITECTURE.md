@@ -195,6 +195,17 @@ phiên: out/phien/<ngày-giờ>/  mo-ta.txt, vNNN.json, ifc/, xem/, nhat-ky.json
   máy theo số tầng (mục 1.4.14: kể tum, không kể hầm) và 70 căn một thang (2.4.1, 2.4.2), thang máy chữa cháy khi cao
   PCCC trên 50 m hay hầm sâu quá 9 m (2.4.3, cảnh báo). Chung cư được dựng lan can 1,4 m
   (`assemble.RAILING_APARTMENT`; công trình công cộng khác 1,1 m, nhà ở theo gói phong cách).
+- Luật trường học ở `rules/truong_hoc.py` (tập `TRUONG_HOC`, 9 luật, `loai={"truong_hoc"}`, mức cảnh báo vì là
+  tiêu chuẩn): số tầng (TCVN 8793 4.2.4: tiểu học quá 3 tầng; TCVN 8794 4.2.4: trung học quá 4 tầng); riêng tiểu học
+  kiểm thêm TCVN 8793: phòng học ở tầng hầm (5.1.4), chiều cao thông thủy theo Bảng 1 (5.1.7), hành lang lọt lòng
+  từ 2,1 m và lan can hành lang hở từ 1 m (5.1.8), cầu thang bậc ≤ 150 mm, mặt bậc ≥ 300 mm, dốc 22–24°, vế thang
+  chính 1,8 / 2,1 m (trên 200 học sinh), vế phụ 1,2 m (5.1.9; thang rộng nhất tầng là thang chính), phòng học lấy
+  sáng một phía rộng ≤ 7,2 m (5.2.2), diện tích 1,25 m²/học sinh với lớp 35 em (5.2.3, gợi ý), hai cửa từ 1 m (5.2.7,
+  5.2.8). Chưa rõ cấp học (`cap_hoc` trống) thì không kiểm; THCS, THPT mới có mục 4.2.4 (chưa đọc được mục 5 của
+  TCVN 8794). Trường tiểu học được dựng cầu thang bậc 150 mm dốc 23° (`assemble.PRIMARY_RISER`, `PRIMARY_SLOPE`).
+- Luật nhà xưởng ở `rules/nha_xuong.py` (tập `NHA_XUONG`, `loai={"nha_xuong"}`, cảnh báo): TCVN 4604 3.1.8 từ nền tới
+  đáy kèo (hay chiều cao tầng) từ 3,6 m; 4.2.7 cửa trời dài không quá 84 m. Bộ dựng đặt cửa trời lùi vào một bước
+  cột (hàng cột ngang đầu tiên) từ mỗi đầu hồi; không tìm được hàng cột thì lùi `MONITOR_INSET` (8 m, tối đa 1/6).
 - Tầng điển hình: `Tang.giong_tang` trỏ tới tầng mẫu. Bản thiết kế lưu (và agent đọc, người dùng sửa) ở dạng gọn.
   `design.typical.expand(bt)` chép phòng, cửa, cột, ban công của tầng mẫu sang từng tầng giống nó, id bản sao là
   `<id gốc>~<id tầng>` (khuôn mẫu cấm `~` trong id, nên bản sao luôn nhận ra được). Ba chỗ nở: `Assembly.__init__`

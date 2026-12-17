@@ -212,5 +212,93 @@
     "url": "https://moc.gov.vn/Images/FileVanBan/BXD_95-2026-VBHN-TT-BXD_30092026_QCVNvenhachungcu(1).pdf",
     "xac_nhan": true,
     "ghi_chu": "Tính theo số căn hộ (70 căn một thang). Bản thiết kế không phân biệt tầng hầm với tầng nửa hầm nên không đếm tầng hầm. Chưa kiểm thang chở băng ca, tải trọng nâng. Bản thiết kế không ghi loại thang máy nên 2.4.3 chỉ cảnh báo."
+  },
+  "tcvn8793_4.2.4": {
+    "van_ban": "TCVN 8793:2011 Trường tiểu học - Yêu cầu thiết kế",
+    "dieu": "4.2.4",
+    "url": "https://vn.onduline.com/sites/onduline_vn/files/2024-07/TCVN8793_2011_901830%20-%20Primary%20school.pdf",
+    "xac_nhan": true,
+    "trich": "Trường tiểu học không nên thiết kế, xây dựng lớn hơn 3 tầng. Trường hợp thiết kế trên 3 tầng cần bảo đảm an toàn, thuận tiện cho thoát nạn khi có sự cố và phải được sự chấp thuận của cấp có thẩm quyền.",
+    "ghi_chu": "Tiêu chuẩn quốc gia, không bắt buộc như quy chuẩn: báo cảnh báo. Số tầng: các tầng trên mặt đất, không kể tầng tum kỹ thuật trên cùng. Chú thích 1 (không bố trí phòng học lớp 1 ở tầng trên cùng) chưa kiểm: bản thiết kế không ghi lớp của phòng học."
+  },
+  "tcvn8794_4.2.4": {
+    "van_ban": "TCVN 8794:2011 Trường trung học - Yêu cầu thiết kế",
+    "dieu": "4.2.4",
+    "url": "https://thietbipcccbinhduong.com/tcvn-8794-2011-truong-trung-hoc/",
+    "xac_nhan": true,
+    "trich": "Trường trung học không nên thiết kế, xây dựng lớn hơn 4 tầng.",
+    "ghi_chu": "Tiêu chuẩn quốc gia, không bắt buộc như quy chuẩn: báo cảnh báo. Đọc trên bản chép toàn văn mục 1–4 của trang thứ ba; chưa đọc được mục 5 (phòng học, hành lang, cầu thang), nên trường trung học cơ sở, trung học phổ thông mới kiểm số tầng."
+  },
+  "tcvn8793_5.1.4": {
+    "van_ban": "TCVN 8793:2011 Trường tiểu học - Yêu cầu thiết kế",
+    "dieu": "5.1.4",
+    "url": "https://vn.onduline.com/sites/onduline_vn/files/2024-07/TCVN8793_2011_901830%20-%20Primary%20school.pdf",
+    "xac_nhan": true,
+    "trich": "Các phòng thuộc khối phòng học, khối phục vụ học tập không bố trí ở tầng hầm, tầng nửa hầm hay tầng giáp mái và phải được ngăn cách với các phòng có nguồn gây tiếng ồn hoặc có mùi vị.",
+    "ghi_chu": "Tiêu chuẩn quốc gia, không bắt buộc như quy chuẩn: báo cảnh báo. Kiểm phòng học ở tầng hầm. Tầng giáp mái và phòng phục vụ học tập (thư viện, phòng bộ môn: loại phòng khác) chưa kiểm."
+  },
+  "tcvn8793_5.1.7": {
+    "van_ban": "TCVN 8793:2011 Trường tiểu học - Yêu cầu thiết kế",
+    "dieu": "5.1.7, Bảng 1",
+    "url": "https://vn.onduline.com/sites/onduline_vn/files/2024-07/TCVN8793_2011_901830%20-%20Primary%20school.pdf",
+    "xac_nhan": true,
+    "trich": "Bảng 1 - Chiều cao thông thuỷ của các phòng trong trường tiểu học: các phòng khối học, khối phòng hành chính quản trị, khối phục vụ sinh hoạt 3,30 - 3,60 m; các phòng khối phục vụ học tập 3,60 - 3,90 m; phòng vệ sinh, kho 2,70 m; hành lang, nhà cầu 2,40 m.",
+    "ghi_chu": "Tiêu chuẩn quốc gia, không bắt buộc như quy chuẩn: báo cảnh báo. Kiểm mức dưới: phòng học, phòng làm việc, văn phòng, phòng ăn, bếp, phòng ngủ 3,3 m; vệ sinh, kho 2,7 m; hành lang 2,4 m; đo từ mặt sàn tới đáy sàn tầng trên. Mức trên của khoảng và phòng phục vụ học tập (thư viện, phòng bộ môn) chưa kiểm."
+  },
+  "tcvn8793_5.1.8": {
+    "van_ban": "TCVN 8793:2011 Trường tiểu học - Yêu cầu thiết kế",
+    "dieu": "5.1.8",
+    "url": "https://vn.onduline.com/sites/onduline_vn/files/2024-07/TCVN8793_2011_901830%20-%20Primary%20school.pdf",
+    "xac_nhan": true,
+    "trich": "Hành lang trong trường tiểu học có chiều rộng thông thủy không nhỏ hơn 2,10 m. CHÚ THÍCH: Tại khu vực hành lang, không làm lan can có mặt trên rộng để tránh học sinh ngồi hoặc nằm. Chiều cao lan can không nhỏ hơn 1.000 mm và có cấu tạo khó trèo.",
+    "ghi_chu": "Tiêu chuẩn quốc gia, không bắt buộc như quy chuẩn: báo cảnh báo. Kiểm bề rộng lọt lòng mọi hành lang; hành lang hở từ tầng 2 phải có lan can cao từ 1 m. Cấu tạo khó trèo, mặt trên lan can chưa kiểm."
+  },
+  "tcvn8793_5.1.9": {
+    "van_ban": "TCVN 8793:2011 Trường tiểu học - Yêu cầu thiết kế",
+    "dieu": "5.1.9",
+    "url": "https://vn.onduline.com/sites/onduline_vn/files/2024-07/TCVN8793_2011_901830%20-%20Primary%20school.pdf",
+    "xac_nhan": true,
+    "trich": "Cầu thang trong trường tiểu học cần đảm bảo các yêu cầu sau: a) Độ dốc từ 22° đến 24°; b) Chiều cao bậc thang không lớn hơn 150 mm; chiều rộng mặt bậc không nhỏ hơn 300 mm; c) Chiều rộng vế thang của cầu thang phụ không nhỏ hơn 1,20 m; d) Chiều rộng vế thang của cầu thang chính với tầng có đến 200 học sinh không nhỏ hơn 1,80 m; có trên 200 học sinh không nhỏ hơn 2,10 m; e) Lan can cầu thang không được thấp hơn 900 mm.",
+    "ghi_chu": "Tiêu chuẩn quốc gia, không bắt buộc như quy chuẩn: báo cảnh báo. Trường tiểu học được dựng cầu thang bậc 150 mm, dốc 23°; buồng thang ngắn quá thì mặt bậc thu lại và luật báo phải dài thêm bao nhiêu. Cầu thang rộng nhất mỗi tầng là cầu thang chính. Số học sinh một tầng: mỗi phòng học min(35, diện tích lọt lòng / 1,25 m²) (mục 3.2, 5.2.3). Lan can cầu thang (e) chưa kiểm: mô hình chưa dựng lan can cầu thang."
+  },
+  "tcvn8793_5.2.2": {
+    "van_ban": "TCVN 8793:2011 Trường tiểu học - Yêu cầu thiết kế",
+    "dieu": "5.2.2",
+    "url": "https://vn.onduline.com/sites/onduline_vn/files/2024-07/TCVN8793_2011_901830%20-%20Primary%20school.pdf",
+    "xac_nhan": true,
+    "trich": "CHÚ THÍCH: Chiều rộng phòng học không lớn hơn 7,2 m nếu lấy ánh sáng ở một phía.",
+    "ghi_chu": "Tiêu chuẩn quốc gia, không bắt buộc như quy chuẩn: báo cảnh báo. Phòng học có cửa sổ (kể cả cửa sổ trông ra hành lang) chỉ trên một cạnh là lấy sáng một phía; chiều rộng đo lọt lòng, vuông góc với cạnh có cửa sổ."
+  },
+  "tcvn8793_5.2.3": {
+    "van_ban": "TCVN 8793:2011 Trường tiểu học - Yêu cầu thiết kế",
+    "dieu": "5.2.3, 3.2",
+    "url": "https://vn.onduline.com/sites/onduline_vn/files/2024-07/TCVN8793_2011_901830%20-%20Primary%20school.pdf",
+    "xac_nhan": true,
+    "trich": "Diện tích phòng học được xác định với tiêu chuẩn 1,25 m2/học sinh. (3.2) Trường tiểu học được thiết kế tối đa 30 lớp với số học sinh mỗi lớp không lớn hơn 35 học sinh.",
+    "ghi_chu": "Bản thiết kế không ghi sĩ số: so với lớp đủ 35 học sinh (sĩ số tối đa) và chỉ báo gợi ý."
+  },
+  "tcvn8793_5.2.7": {
+    "van_ban": "TCVN 8793:2011 Trường tiểu học - Yêu cầu thiết kế",
+    "dieu": "5.2.7, 5.2.8",
+    "url": "https://vn.onduline.com/sites/onduline_vn/files/2024-07/TCVN8793_2011_901830%20-%20Primary%20school.pdf",
+    "xac_nhan": true,
+    "trich": "Phòng học phải thiết kế có hai cửa ra vào, một cửa bố trí ở đầu lớp, một cửa bố trí ở cuối lớp. Cửa đi phải thiết kế hai cánh, có chiều rộng không nhỏ hơn 1,0 m và mở ra phía hành lang.",
+    "ghi_chu": "Tiêu chuẩn quốc gia, không bắt buộc như quy chuẩn: báo cảnh báo. Kiểm số cửa đi vào phòng học và bề rộng cửa. Vị trí đầu, cuối lớp, số cánh và chiều mở chưa kiểm."
+  },
+  "tcvn4604_3.1.8": {
+    "van_ban": "TCVN 4604:2012 Xí nghiệp công nghiệp - Nhà sản xuất - Tiêu chuẩn thiết kế",
+    "dieu": "3.1.8",
+    "url": "https://www.atld.vn/law/634/content",
+    "xac_nhan": true,
+    "trich": "Chiều cao từ mặt nền hoàn thiện đến mặt dưới của kết cấu đỡ mái của nhà sản xuất một tầng không có cầu trục, cũng như chiều cao mỗi tầng của nhà sản xuất nhiều tầng lấy không nhỏ hơn 3,6 m.",
+    "ghi_chu": "Tiêu chuẩn quốc gia, không bắt buộc như quy chuẩn: báo cảnh báo. Dưới mái tôn đo tới đáy kèo thép thấp nhất; xưởng trong khối thông tầng đo suốt tới đỉnh khối. Xưởng có cầu trục lấy theo yêu cầu công nghệ (mục 3.1.7), cao hơn mức này."
+  },
+  "tcvn4604_4.2.7": {
+    "van_ban": "TCVN 4604:2012 Xí nghiệp công nghiệp - Nhà sản xuất - Tiêu chuẩn thiết kế",
+    "dieu": "4.2.7",
+    "url": "https://www.atld.vn/law/634/content",
+    "xac_nhan": true,
+    "trich": "Chiều dài của cửa mái không được lớn hơn 84 m. Cửa mái nên đặt lùi vào một bước cột cách đầu hồi nhà. CHÚ THÍCH: Nên bố trí cầu thang chữa cháy lên ngang chỗ ngắt quãng giữa hai cửa trời.",
+    "ghi_chu": "Tiêu chuẩn quốc gia, không bắt buộc như quy chuẩn: báo cảnh báo. Bộ dựng đặt cửa trời lùi vào một bước cột từ mỗi đầu hồi; luật kiểm chiều dài."
   }
 }

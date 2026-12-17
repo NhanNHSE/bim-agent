@@ -512,9 +512,11 @@ def _rotate_z(m: Mesh, ang: float) -> Mesh:
 # ───────────────────────────── cầu thang, bậc ─────────────────────────────
 
 
-def u_stair(x0: float, y0: float, x1: float, y1: float, height: float, riser_max: float = 0.175) -> tuple[Parts, dict]:
+def u_stair(x0: float, y0: float, x1: float, y1: float, height: float, riser_max: float = 0.175,
+            slope_deg: float | None = None) -> tuple[Parts, dict]:
     """Cầu thang chữ U trong ô (x0, y0)–(x1, y1), đi lên từ cạnh có toạ độ nhỏ của chiều dài.
 
+    Mặt bậc 0,28 m, hoặc theo độ dốc `slope_deg` (trường tiểu học); ô ngắn quá thì mặt bậc thu lại cho vừa.
     Trả (các phần, thông số) với thông số gồm số bậc, chiều cao và chiều rộng bậc.
     """
     along_x = (x1 - x0) >= (y1 - y0)
@@ -527,7 +529,8 @@ def u_stair(x0: float, y0: float, x1: float, y1: float, height: float, riser_max
         n += 1
     rise = height / n
     n1 = n // 2
-    tread = min(0.28, (length - fw - 0.05) / n1)
+    target = 0.28 if slope_deg is None else rise / math.tan(math.radians(slope_deg))
+    tread = min(target, (length - fw - 0.05) / n1)
     waist = 0.12
     parts: Parts = []
 

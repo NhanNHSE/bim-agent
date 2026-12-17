@@ -48,6 +48,8 @@ from bim_agent.structure.frame import derive_frame
 FLAT = Frame()
 RAILING_PUBLIC = 1.1  # lan can công trình không phải nhà ở cao ít nhất 1,1 m
 RAILING_APARTMENT = 1.4  # lan can ban công, lô gia nhà chung cư cao ít nhất 1,4 m (QCVN 04:2021/BXD mục 2.2.12)
+PRIMARY_RISER, PRIMARY_SLOPE = 0.15, 23.0  # cầu thang trường tiểu học: bậc ≤ 150 mm, dốc 22–24° (TCVN 8793 mục 5.1.9)
+MONITOR_INSET = 8.0  # cửa trời lùi vào từ đầu hồi khi không tìm được hàng cột ngang (TCVN 4604 mục 4.2.7: một bước cột)
 PARAPET_T = 0.11  # bề dày lan can tường lửng
 ROOF_LAYER = 0.05  # lớp chống thấm, láng vữa trên sàn mái bằng
 BASEMENT_SLAB = 0.3  # bản đáy tầng hầm (khớp FrameRules.basement_slab)
@@ -163,9 +165,9 @@ class Assembly:
         self.clads: list[Clad] = []
         self.wall_n: dict[str, int] = {}  # số thứ tự tường bao theo tầng
         self.roof_free: dict[str, tuple[bool, bool, bool, bool]] = {}  # mái tôn: phía nào không giáp mái/khối khác
-        self.metal: dict[str, stl.MetalRoof] = {r.id: self.metal_roof(r) for r in bt.mai if r.kieu == "ton"}
         self.frame: StructFrame = derive_frame(bt, self.st.t_ext, self.st.t_slab,
                                                wood_d=self.st.wood_d if self.wood else None)
+        self.metal: dict[str, stl.MetalRoof] = {r.id: self.metal_roof(r) for r in bt.mai if r.kieu == "ton"}
 
     # ───────────────────────── tiện ích ─────────────────────────
 
@@ -767,9 +769,12 @@ class Assembly:
         over = tuple(r.vuon_m if f else 0.0 for f in free)
         length = (y1 - y0) if along_y else (x1 - x0)
         monitor = None
-        if r.cua_troi:
-            inset = min(8.0, length / 6)
-            monitor = (r.cua_troi_rong_m, round(inset, 6), round(length - inset, 6))
+        if r.cua_troi:  # lùi vào một bước cột từ mỗi đầu hồi (TCVN 4604 mục 4.2.7)
+            inner = [s for s in self.portal_lines((x0, y0, x1, y1), along_y) if EPS < s < length - EPS]
+            fallback = min(MONITOR_INSET, length / 6)
+            start = inner[0] if inner and inner[0] <= length / 3 else fallback
+            end = inner[-1] if inner and inner[-1] >= 2 * length / 3 else length - fallback
+            monitor = (r.cua_troi_rong_m, round(start, 6), round(end, 6))
         return stl.MetalRoof((x0, y0, x1, y1), round(self.bt.top(r.tren_tang) + stl.PURLIN[0], 6), r.doc_deg,
                              over, monitor)  # type: ignore[arg-type]
 
@@ -795,18 +800,22 @@ class Assembly:
 
     def frame_lines(self, mr: stl.MetalRoof) -> list[float]:
         """Toạ độ s của các hàng cột ngang (khung cổng) dưới mái: có cột ở cả hai mép dài."""
-        x0, y0, x1, y1 = mr.rect
+        return self.portal_lines(mr.rect, mr.along_y)
+
+    def portal_lines(self, rect_: Rect, along_y: bool) -> list[float]:
+        """Toạ độ s (dọc nóc, tính từ mép đầu) của các hàng cột có cột ở cả hai mép dài của hình chữ nhật mái."""
+        x0, y0, x1, y1 = rect_
         edge_a, edge_b = set(), set()
         for c in self.frame.columns:
             if c.round:
                 continue
             x, y = c.src
-            if mr.along_y and y0 - EPS <= y <= y1 + EPS:
+            if along_y and y0 - EPS <= y <= y1 + EPS:
                 if abs(x - x0) < EPS:
                     edge_a.add(round(y - y0, 6))
                 if abs(x - x1) < EPS:
                     edge_b.add(round(y - y0, 6))
-            elif not mr.along_y and x0 - EPS <= x <= x1 + EPS:
+            elif not along_y and x0 - EPS <= x <= x1 + EPS:
                 if abs(y - y0) < EPS:
                     edge_a.add(round(x - x0, 6))
                 if abs(y - y1) < EPS:
@@ -1630,6 +1639,8 @@ class Assembly:
 
     def stairs(self) -> None:
         tang = self.bt.tang
+        primary = self.bt.loai_cong_trinh == "truong_hoc" and self.bt.cap_hoc == "tieu_hoc"
+        kw = {"riser_max": PRIMARY_RISER, "slope_deg": PRIMARY_SLOPE} if primary else {}
         for i in range(len(tang) - 1):
             for p in self.bt.phong:
                 if p.tang != tang[i].id or p.loai != "thang":
@@ -1638,7 +1649,7 @@ class Assembly:
                            for q in self.bt.phong):
                     continue
                 x0, y0, x1, y1 = self.clear_rect(p)
-                parts, info = lib.u_stair(x0, y0, x1, y1, tang[i].cao_m)
+                parts, info = lib.u_stair(x0, y0, x1, y1, tang[i].cao_m, **kw)
                 self.add(Element(
                     id=f"CT-{p.id}", ifc_class="IfcStair", predefined="HALF_TURN_STAIR", name="Cầu thang chữ U",
                     storey=p.tang, material=self.m("cau_thang"), origin=(0.0, 0.0, self.bt.elevation(p.tang)),

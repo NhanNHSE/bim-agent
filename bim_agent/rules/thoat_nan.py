@@ -629,7 +629,7 @@ def g4_limit(between: bool, density: float) -> int:
     return next(d for top, d in G4_C[between] if density <= top + EPS) if density <= 5 + EPS else G4_C[between][-1][1]
 
 
-def _room_height(ctx: Context, p: Phong) -> float:
+def room_height(ctx: Context, p: Phong) -> float:
     """Chiều cao lòng phòng: phòng trong khối thông tầng cao suốt tới đỉnh khối."""
     cx, cy = p.hcn.x + p.hcn.rong / 2, p.hcn.y + p.hcn.sau / 2
     for k in ctx.bt.khoi:
@@ -702,8 +702,8 @@ def _workshop(ctx: Context, s: str, rooms: list[Phong]) -> Iterator[Hit]:
     if pt is None:
         return
     area = sum(ctx.clear_area(p) for p in rooms)
-    volume = sum(ctx.clear_area(p) * _room_height(ctx, p) for p in rooms)
-    height = max(_room_height(ctx, p) for p in rooms)
+    volume = sum(ctx.clear_area(p) * room_height(ctx, p) for p in rooms)
+    height = max(room_height(ctx, p) for p in rooms)
     workers = sum(occupants(ctx, p) or 0.0 for p in rooms) if ctx.bt.so_cong_nhan is not None else None
     density = workers / area if workers else 0.0
     lim = g3_limit(volume, height, density)
@@ -736,7 +736,7 @@ def floor_area_limit(group: str | None, storeys: int) -> int | None:
     return None
 
 
-def _above_storeys(ctx: Context) -> list[str]:
+def above_storeys(ctx: Context) -> list[str]:
     above = [t.id for t in ctx.bt.tang if not t.ham]
     kinds = [p.loai for p in ctx.bt.phong if p.tang == above[-1]]
     if len(above) > 1 and all(k in TECH_TOP for k in kinds):
@@ -761,7 +761,7 @@ def height_and_area(ctx: Context):
     bt = ctx.bt
     group = fire_group(bt)
     h = fire_height(ctx)
-    storeys = _above_storeys(ctx)
+    storeys = above_storeys(ctx)
     lim = height_limit(group, bt.cap_hoc, len(_stair_stacks(ctx)))
     if lim is not None:
         h_max, n_max = lim

@@ -296,7 +296,7 @@ def test_metal_roof_slope_ridge_monitor_and_gables(asm):
     p = roof.props
     assert p["doc_phan_tram"] == pytest.approx(10.0, abs=0.1)
     assert p["cao_do_noc_m"] == pytest.approx(9.2 + 1.5 + 0.04, abs=0.02)  # nhịp 30 m, nửa 15 m dốc 10 %
-    assert p["cua_troi_dai_m"] == pytest.approx(40 - 2 * 40 / 6, abs=0.01)
+    assert p["cua_troi_dai_m"] == pytest.approx(40 - 2 * 8, abs=0.01)  # lùi một bước cột 8 m mỗi đầu hồi
     top = max(v[2] for it in roof.items for v in it.mesh.verts)
     assert 11.0 < top < 12.2  # cửa trời nâng ~1 m trên nóc
     gables = [e for e in els(asm, "IfcCovering", "CLADDING") if e.name == "Tôn ốp đầu hồi"]
@@ -378,7 +378,7 @@ def test_bill_prices_steel_by_the_tonne_and_keeps_it_out_of_concrete(asm, tmp_pa
     q = {i.ma: i.khoi_luong for i in items}
     assert "BT_COT" not in q and "COP_PHA_COT" not in q and "BT_DAM" not in q  # khung thép, không bê tông
     assert 20 < q["THEP_KET_CAU"] < 80 and 3 < q["XA_GO"] < 15
-    assert q["LOP_TON_SONG"] > 30 * 40 and q["CUA_TROI"] == pytest.approx(40 - 2 * 40 / 6, abs=0.01)
+    assert q["LOP_TON_SONG"] > 30 * 40 and q["CUA_TROI"] == pytest.approx(40 - 2 * 8, abs=0.01)
     assert q["OP_TON_TUONG"] > 2 * (30 + 40) * (9.2 - 1.5) - 2 * 36 - 10
     assert q["CUA_CUON"] == pytest.approx(2 * 36) and q["CAU_TRUC"] == 5
     assert "THANG_MAY" not in q  # cầu trục không tính là thang máy
