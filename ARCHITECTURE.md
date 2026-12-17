@@ -206,6 +206,20 @@ phiên: out/phien/<ngày-giờ>/  mo-ta.txt, vNNN.json, ifc/, xem/, nhat-ky.json
 - Luật nhà xưởng ở `rules/nha_xuong.py` (tập `NHA_XUONG`, `loai={"nha_xuong"}`, cảnh báo): TCVN 4604 3.1.8 từ nền tới
   đáy kèo (hay chiều cao tầng) từ 3,6 m; 4.2.7 cửa trời dài không quá 84 m. Bộ dựng đặt cửa trời lùi vào một bước
   cột (hàng cột ngang đầu tiên) từ mỗi đầu hồi; không tìm được hàng cột thì lùi `MONITOR_INSET` (8 m, tối đa 1/6).
+- Kết cấu sơ bộ cho công trình không phải nhà ở ở `rules/ket_cau.py` (`CONG_TRINH`, luật bước 4). Luật nhà ở giữ
+  nguyên; mỗi luật công trình làm thay một luật nhà ở (`Rule.thay`, nên `skipped_rules` không còn liệt kê là chưa kiểm):
+  `nhip_dam_cong_trinh` (dầm BTCT 9/12 m, thép đỡ sàn 12/18 m, gỗ 6/8 m: cảnh báo/lỗi), `o_san_cong_trinh` (cạnh ngắn
+  6/9 m, sơ bộ sàn dày cạnh ngắn / 40), `cot_khong_do_cong_trinh` (cột đứng trên dầm sàn dưới → dầm chuyển, cảnh báo;
+  ở tầng trên cùng như tum → gợi ý; không đứng trên dầm nào → lỗi), `dam_thap_thoat_nan` (QCVN 06 3.3.6, 2 m). Nguồn
+  `so_bo_ket_cau_cong_trinh` (kinh nghiệm, chưa xác nhận). Chỉ xét dầm, sàn thật sự được dựng (`built_beams`: id có
+  trong mô hình; `panel_slab`: tấm sàn phủ tâm ô), đáy dầm đo từ cấu kiện (`beam_bottom`, khung thép là tiết diện chữ I
+  thật), phát hiện gom một dòng mỗi mức cho cả công trình. `cua_cat_dam` chạy cho mọi loại, bỏ cửa không có tường chủ
+  (vách kính treo).
+- Khung (`structure/frame.py`) liên quan: `support_beams()` thêm dầm đỡ (`kind = "do"`) ở sàn ngay dưới khối bắt đầu
+  từ tầng trên, theo tim tường các cạnh nằm trên sàn mà chưa có dầm, kéo tới dầm vuông góc gần nhất và chia nhịp ở mỗi
+  dầm cắt qua; đánh số sau các dầm cũ cùng cao độ. `void(k, i)`: cao độ trong lòng khối thông tầng không có dầm lưới bên
+  trong và ô sàn của khối đó (sàn lửng dùng khung riêng của khối thường chồng bên trong). `steel_frame()` xét dầm đỉnh
+  tầng dưới mái tôn theo điểm giữa dầm (chỗ hai mái giáp nhau, đầu dầm nằm ngoài từng mái).
 - Tầng điển hình: `Tang.giong_tang` trỏ tới tầng mẫu. Bản thiết kế lưu (và agent đọc, người dùng sửa) ở dạng gọn.
   `design.typical.expand(bt)` chép phòng, cửa, cột, ban công của tầng mẫu sang từng tầng giống nó, id bản sao là
   `<id gốc>~<id tầng>` (khuôn mẫu cấm `~` trong id, nên bản sao luôn nhận ra được). Ba chỗ nở: `Assembly.__init__`

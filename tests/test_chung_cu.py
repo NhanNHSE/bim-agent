@@ -98,7 +98,7 @@ def tower() -> dict:
              "rong_m": 1.4, "cao_m": 1.6},
             _door("DBC", "CH1", "truoc", 1.6, 2.4, "kinh", cach_m=9),
             {"id": "W2", "loai": "cua_so", "mau": "chu_nhat", "phong": "CH2", "canh": "phai", "cach_m": 3,
-             "rong_m": 1.4, "cao_m": 1.6},
+             "rong_m": 1.4, "cao_m": 1.4},
             _door("DST", "S-TUM", "phai", 1.0, cach_m=1.5),
             _door("DTMT", "TM-TUM", "truoc", 1.0, 2.1, "thang_may"),
         ],

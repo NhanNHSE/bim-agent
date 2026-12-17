@@ -13,8 +13,10 @@
     {"id": "T3", "ten": "Tầng 3", "cao_m": 3.6, "giong_tang": "T2"}
   ],
   "khoi": [
-    {"id": "K-A", "hcn": {"x": 4, "y": 34.0, "rong": 45.6, "sau": 9.6}, "tu_tang": "T1", "den_tang": "T3"},
-    {"id": "K-B", "hcn": {"x": 40.0, "y": 17.0, "rong": 9.6, "sau": 17.0}, "tu_tang": "T1", "den_tang": "T3"}
+    {"id": "K-A", "hcn": {"x": 4, "y": 34.0, "rong": 45.6, "sau": 9.6}, "tu_tang": "T1", "den_tang": "T3",
+     "nhip_x_m": [4.5, 4.5, 4.5, 4.5, 4.5, 4.5, 4.5, 4.5, 3.2, 3.2, 3.2], "nhip_y_m": [2.4, 7.2]},
+    {"id": "K-B", "hcn": {"x": 40.0, "y": 17.0, "rong": 9.6, "sau": 17.0}, "tu_tang": "T1", "den_tang": "T3",
+     "nhip_x_m": [2.4, 7.2], "nhip_y_m": [4.25, 4.25, 4.25, 4.25]}
   ],
   "phong": [
     {"id": "HLA-1", "ten": "Hành lang cánh A", "tang": "T1", "loai": "hanh_lang", "hcn": {"x": 4, "y": 34.0, "rong": 45.6, "sau": 2.4}, "ho": "song_thep", "mo_thong": ["HLB-1"]},
@@ -60,7 +62,7 @@
     {"id": "WP-C-1", "loai": "cua_so", "mau": "chu_nhat", "phong": "C-1", "canh": "phai", "cach_m": 3.6, "rong_m": 2.0, "cao_m": 1.6, "be_cua_m": 0.9},
     {"id": "D-B1-1", "loai": "cua_di", "mau": "go", "phong": "B1-1", "canh": "trai", "cach_m": 1.0, "rong_m": 1.0, "cao_m": 2.4},
     {"id": "D2-B1-1", "loai": "cua_di", "mau": "go", "phong": "B1-1", "canh": "trai", "cach_m": 7.5, "rong_m": 1.0, "cao_m": 2.4},
-    {"id": "WH1-B1-1", "loai": "cua_so", "mau": "chu_nhat", "phong": "B1-1", "canh": "trai", "cach_m": 3.6, "rong_m": 1.8, "cao_m": 1.2, "be_cua_m": 1.2},
+    {"id": "WH1-B1-1", "loai": "cua_so", "mau": "chu_nhat", "phong": "B1-1", "canh": "trai", "cach_m": 3.0, "rong_m": 1.8, "cao_m": 1.2, "be_cua_m": 1.2},
     {"id": "WH2-B1-1", "loai": "cua_so", "mau": "chu_nhat", "phong": "B1-1", "canh": "trai", "cach_m": 5.6, "rong_m": 1.4, "cao_m": 1.2, "be_cua_m": 1.2},
     {"id": "WS1-B1-1", "loai": "cua_so", "mau": "chu_nhat", "phong": "B1-1", "canh": "phai", "cach_m": 2.125, "rong_m": 2.4, "cao_m": 1.6, "be_cua_m": 0.9},
     {"id": "WS2-B1-1", "loai": "cua_so", "mau": "chu_nhat", "phong": "B1-1", "canh": "phai", "cach_m": 6.375, "rong_m": 2.4, "cao_m": 1.6, "be_cua_m": 0.9},
@@ -72,7 +74,7 @@
     {"id": "W-WCB2-1", "loai": "cua_so", "mau": "chu_nhat", "phong": "WCB2-1", "canh": "phai", "cach_m": 1.06, "rong_m": 1.0, "cao_m": 0.8, "be_cua_m": 1.6},
     {"id": "WT-WCB1-1", "loai": "cua_so", "mau": "chu_nhat", "phong": "WCB1-1", "canh": "truoc", "cach_m": 3.6, "rong_m": 1.2, "cao_m": 0.8, "be_cua_m": 1.6},
     {"id": "D-GV-1", "loai": "cua_di", "mau": "go", "phong": "GV-1", "canh": "truoc", "cach_m": 1.0, "rong_m": 1.0, "cao_m": 2.4},
-    {"id": "WH1-GV-1", "loai": "cua_so", "mau": "chu_nhat", "phong": "GV-1", "canh": "truoc", "cach_m": 4.0, "rong_m": 1.8, "cao_m": 1.2, "be_cua_m": 1.2},
+    {"id": "WH1-GV-1", "loai": "cua_so", "mau": "chu_nhat", "phong": "GV-1", "canh": "truoc", "cach_m": 3.25, "rong_m": 1.8, "cao_m": 1.2, "be_cua_m": 1.2},
     {"id": "WH2-GV-1", "loai": "cua_so", "mau": "chu_nhat", "phong": "GV-1", "canh": "truoc", "cach_m": 7.0, "rong_m": 1.8, "cao_m": 1.2, "be_cua_m": 1.2},
     {"id": "WS1-GV-1", "loai": "cua_so", "mau": "chu_nhat", "phong": "GV-1", "canh": "sau", "cach_m": 2.25, "rong_m": 2.4, "cao_m": 1.6, "be_cua_m": 0.9},
     {"id": "WS2-GV-1", "loai": "cua_so", "mau": "chu_nhat", "phong": "GV-1", "canh": "sau", "cach_m": 6.75, "rong_m": 2.4, "cao_m": 1.6, "be_cua_m": 0.9},
@@ -83,7 +85,7 @@
     {"id": "WH-PHT-1", "loai": "cua_so", "mau": "chu_nhat", "phong": "PHT-1", "canh": "truoc", "cach_m": 3.2, "rong_m": 1.4, "cao_m": 1.2, "be_cua_m": 1.2},
     {"id": "WS-PHT-1", "loai": "cua_so", "mau": "chu_nhat", "phong": "PHT-1", "canh": "sau", "cach_m": 2.25, "rong_m": 2.0, "cao_m": 1.6, "be_cua_m": 0.9},
     {"id": "D-TV-1", "loai": "cua_di", "mau": "go", "phong": "TV-1", "canh": "truoc", "cach_m": 1.0, "rong_m": 1.4, "cao_m": 2.4},
-    {"id": "WH1-TV-1", "loai": "cua_so", "mau": "chu_nhat", "phong": "TV-1", "canh": "truoc", "cach_m": 4.0, "rong_m": 1.8, "cao_m": 1.2, "be_cua_m": 1.2},
+    {"id": "WH1-TV-1", "loai": "cua_so", "mau": "chu_nhat", "phong": "TV-1", "canh": "truoc", "cach_m": 3.25, "rong_m": 1.8, "cao_m": 1.2, "be_cua_m": 1.2},
     {"id": "WH2-TV-1", "loai": "cua_so", "mau": "chu_nhat", "phong": "TV-1", "canh": "truoc", "cach_m": 7.0, "rong_m": 1.8, "cao_m": 1.2, "be_cua_m": 1.2},
     {"id": "WS1-TV-1", "loai": "cua_so", "mau": "chu_nhat", "phong": "TV-1", "canh": "sau", "cach_m": 2.25, "rong_m": 2.4, "cao_m": 1.6, "be_cua_m": 0.9},
     {"id": "WS2-TV-1", "loai": "cua_so", "mau": "chu_nhat", "phong": "TV-1", "canh": "sau", "cach_m": 6.75, "rong_m": 2.4, "cao_m": 1.6, "be_cua_m": 0.9},
@@ -101,7 +103,7 @@
     {"id": "WP-C-2", "loai": "cua_so", "mau": "chu_nhat", "phong": "C-2", "canh": "phai", "cach_m": 3.6, "rong_m": 2.0, "cao_m": 1.6, "be_cua_m": 0.9},
     {"id": "D-B1-2", "loai": "cua_di", "mau": "go", "phong": "B1-2", "canh": "trai", "cach_m": 1.0, "rong_m": 1.0, "cao_m": 2.4},
     {"id": "D2-B1-2", "loai": "cua_di", "mau": "go", "phong": "B1-2", "canh": "trai", "cach_m": 7.5, "rong_m": 1.0, "cao_m": 2.4},
-    {"id": "WH1-B1-2", "loai": "cua_so", "mau": "chu_nhat", "phong": "B1-2", "canh": "trai", "cach_m": 3.6, "rong_m": 1.8, "cao_m": 1.2, "be_cua_m": 1.2},
+    {"id": "WH1-B1-2", "loai": "cua_so", "mau": "chu_nhat", "phong": "B1-2", "canh": "trai", "cach_m": 3.0, "rong_m": 1.8, "cao_m": 1.2, "be_cua_m": 1.2},
     {"id": "WH2-B1-2", "loai": "cua_so", "mau": "chu_nhat", "phong": "B1-2", "canh": "trai", "cach_m": 5.6, "rong_m": 1.4, "cao_m": 1.2, "be_cua_m": 1.2},
     {"id": "WS1-B1-2", "loai": "cua_so", "mau": "chu_nhat", "phong": "B1-2", "canh": "phai", "cach_m": 2.125, "rong_m": 2.4, "cao_m": 1.6, "be_cua_m": 0.9},
     {"id": "WS2-B1-2", "loai": "cua_so", "mau": "chu_nhat", "phong": "B1-2", "canh": "phai", "cach_m": 6.375, "rong_m": 2.4, "cao_m": 1.6, "be_cua_m": 0.9},

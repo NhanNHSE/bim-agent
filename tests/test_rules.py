@@ -452,7 +452,8 @@ def test_house_only_rules_do_not_run_for_other_building_types():
     found = check(b)
     assert not any(f.ma in house for f in found), "\n".join(map(str, found))
     assert [f.doi_tuong for f in found if f.ma == "dien_tich_yeu_cau"] == [("P2-ngu",)]
-    assert {r.ma for r in skipped_rules(b)} == house
+    # luật kết cấu công trình làm thay nhịp dầm, ô sàn, cột không đỡ, dầm thấp (Rule.thay) nên không tính là chưa kiểm
+    assert {r.ma for r in skipped_rules(b)} == house - {"nhip_dam", "o_san", "cot_khong_do", "dam_thap"}
     assert skipped_text(b).startswith("Không áp dụng cho trường học (chưa kiểm): ")
     assert "diện tích sử dụng tối thiểu của phòng" in skipped_text(b)
     assert chua_kiem("truong_hoc").startswith("Bộ luật hiện mới có điều khoản cho nhà ở riêng lẻ; với trường học")

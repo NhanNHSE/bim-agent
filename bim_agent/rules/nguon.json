@@ -59,6 +59,14 @@
     "xac_nhan": false,
     "ghi_chu": "Không phải điều khoản quy chuẩn. Kỹ sư kết cấu có chứng chỉ phải tính toán và quyết định."
   },
+  "so_bo_ket_cau_cong_trinh": {
+    "van_ban": "Quy tắc chọn sơ bộ kết cấu công trình không phải nhà ở (kinh nghiệm thiết kế)",
+    "dieu": "",
+    "trich": "Dầm BTCT thường có nhịp kinh tế tới khoảng 9 m; quá 12 m nên dùng dầm thép hoặc bê tông ứng lực trước. Dầm thép đỡ sàn bằng thép hình cán tới khoảng 12 m; quá 18 m cần dầm tổ hợp hoặc dàn. Dầm gỗ tới khoảng 6 m; quá 8 m không hợp lý. Ô sàn có dầm bốn cạnh: cạnh ngắn tới khoảng 6 m với sàn dày thông thường, sàn hai phương dày sơ bộ khoảng cạnh ngắn / 40; cạnh ngắn quá 9 m phải chia ô bằng dầm. Cột tầng trên không có cột bên dưới phải đứng trên dầm, dầm đó thành dầm chuyển.",
+    "url": "",
+    "xac_nhan": false,
+    "ghi_chu": "Không phải điều khoản quy chuẩn hay tiêu chuẩn: ngưỡng chỉ để báo sớm chỗ khung tự sinh có nhịp bất thường. Kỹ sư kết cấu có chứng chỉ phải tính toán và quyết định. Chỉ xét dầm và sàn thật sự được dựng (lòng khối thông tầng, đỉnh tầng dưới mái tôn không có). Kèo mái thép và ban công đua của công trình chưa kiểm."
+  },
   "nguyen_tac": {
     "van_ban": "Nguyên tắc chung",
     "dieu": "",

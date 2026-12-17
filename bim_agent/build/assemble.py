@@ -1423,8 +1423,9 @@ class Assembly:
                        for k in bt.khoi):
                 continue
             floor_above = any(self.active(k, i + 1) and _in_closure(mid, k) for k in bt.khoi)
-            if not floor_above and self.ton_over(b.level, b.a, b.b) is not None:
-                continue  # kèo thép thay dầm đỉnh tầng
+            # kèo thép thay dầm đỉnh tầng; xét điểm giữa vì dầm ở chỗ hai mái tôn giáp nhau có đầu nằm ngoài từng mái
+            if not floor_above and self.ton_over(b.level, mid, mid) is not None:
+                continue
             ca, cb = self.steel_col_at(b.a, b.level), self.steel_col_at(b.b, b.level)
             if ca is None or cb is None:
                 continue

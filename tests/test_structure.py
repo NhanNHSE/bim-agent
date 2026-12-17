@@ -96,6 +96,72 @@ def test_block_starting_upstairs_has_unsupported_columns():
     assert {m.column for m in f.footings}.isdisjoint({c.id for c in hanging})
 
 
+def _setback_grid(b_rect=(0, 2, 9, 6)):
+    """Khối A tầng 1 có lưới 2 × 6 m (đường x 0, 6, 12; y 0, 8); khối B chỉ tầng 2 đặt lệch lưới trên sàn của A."""
+    d = design({"A": (0, 0, 12, 8, "T1", "T1"), "B": (*b_rect, "T2", "T2")}).model_dump()
+    d["khoi"][0].update(nhip_x_m=[6, 6], nhip_y_m=[8])
+    return BanThietKe.model_validate(d)
+
+
+def _on_beam(c, beams) -> bool:
+    for b in beams:
+        lo_x, hi_x = sorted((b.a[0], b.b[0]))
+        lo_y, hi_y = sorted((b.a[1], b.b[1]))
+        if lo_x - 0.12 <= c.x <= hi_x + 0.12 and lo_y - 0.12 <= c.y <= hi_y + 0.12:
+            return True
+    return False
+
+
+def test_setback_block_edges_get_support_beams_on_the_slab_below():
+    """Cạnh khối tầng trên nằm trên sàn tầng dưới mà chưa có dầm: khung thêm dầm đỡ (loại "do") ở sàn dưới, chạy theo
+    tim tường tầng trên, kéo tới dầm vuông góc gần nhất hai đầu và chia nhịp ở mỗi dầm cắt qua; dầm mới đánh số sau
+    các dầm cũ cùng cao độ nên mã dầm cũ giữ nguyên."""
+    f = derive_frame(_setback_grid(), T, SLAB)
+    do = [b for b in f.beams if b.kind == "do"]
+    got = {(b.level, b.a, b.b) for b in do}
+    assert got == {("T1", (0.11, 2.11), (6.0, 2.11)), ("T1", (6.0, 2.11), (11.89, 2.11)),
+                   ("T1", (8.89, 2.11), (8.89, 7.89))}
+    assert all(b.depth == beam_depth(b.span, FrameRules()) and b.width == T for b in do)
+    first_do = min(int(b.id.rsplit("-", 1)[1]) for b in do)
+    assert all(int(b.id.rsplit("-", 1)[1]) < first_do for b in f.beams if b.level == "T1" and b.kind != "do")
+    # mọi cột treo ở tầng 2 giờ đứng trên một dầm của sàn tầng 1
+    t1 = [b for b in f.beams if b.level == "T1"]
+    hanging = [c for c in f.columns if c.unsupported]
+    assert hanging and all(_on_beam(c, t1) for c in hanging)
+
+
+def test_no_support_beams_where_the_upper_edge_is_already_on_a_beam_or_off_the_slab():
+    f = derive_frame(design({"A": (0, 0, 12, 8, "T1", "T2")}), T, SLAB)
+    assert not [b for b in f.beams if b.kind == "do"]
+    # cạnh phải của B trùng đường lưới x = 6: chỉ cạnh y = 2 cần dầm đỡ
+    f = derive_frame(_setback_grid((0, 2, 6, 6)), T, SLAB)
+    assert {(b.a[1], b.b[1]) for b in f.beams if b.kind == "do"} == {(2.11, 2.11)}
+
+
+def test_hall_void_levels_have_no_interior_grid_beams_or_panels():
+    """Khối thông tầng: ở cao độ trong lòng (khối còn tiếp lên tầng trên) không có dầm lưới bên trong và không có ô
+    sàn của khối đó; sàn lửng chỉ dùng dầm, ô của khối thường chồng bên trong (văn phòng trong xưởng)."""
+    from test_nha_xuong import xuong
+
+    bt = BanThietKe.model_validate(xuong())
+    f = derive_frame(bt, T, SLAB)
+    hx0, hy0, hx1, hy1 = 5, 5, 35, 45  # lòng xưởng
+    ox0, oy0, ox1, oy1 = 5, 5, 11, 13  # văn phòng hai tầng trong góc
+    for b in f.beams:
+        if b.level != "T1":
+            continue
+        on_edge = all(min(abs(p[0] - hx0), abs(p[0] - hx1)) <= T or min(abs(p[1] - hy0), abs(p[1] - hy1)) <= T
+                      for p in (b.a, b.b)) and (abs(b.a[0] - b.b[0]) < 1e-6 and min(abs(b.a[0] - hx0),
+                                                abs(b.a[0] - hx1)) <= T or abs(b.a[1] - b.b[1]) < 1e-6
+                                                and min(abs(b.a[1] - hy0), abs(b.a[1] - hy1)) <= T)
+        in_office = all(ox0 - T <= p[0] <= ox1 + T and oy0 - T <= p[1] <= oy1 + T for p in (b.a, b.b))
+        assert on_edge or in_office, b
+    t1 = [p for p in f.panels if p.level == "T1"]
+    assert t1 and all(ox0 <= p.rect[0] and p.rect[2] <= ox1 and oy0 <= p.rect[1] and p.rect[3] <= oy1 for p in t1)
+    # cao độ mái (khối không còn tiếp lên) vẫn có lưới đủ: kèo thép thay dầm ở bước dựng
+    assert [b for b in f.beams if b.level == "T2" and b.kind == "ngang"]
+
+
 def test_declared_round_columns_get_footings():
     bt = design({"A": (0, 2, 5, 8, "T1", "T2")}, cot={"COT-1": (1.0, 1.0, "T1")})
     f = derive_frame(bt, T, SLAB)

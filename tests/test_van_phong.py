@@ -494,8 +494,13 @@ def test_office_sample_builds_clean(tmp_path):
     a = Assembly(bt).run()
     path = write(a.model, tmp_path / "vp.ifc")
     found = [*consistency(bt), *check(bt, a, path)]
-    # cao PCCC 31,6 m (> 28 m) nên luôn nhắc buồng thang N1: bản thiết kế không có ô ghi loại buồng thang
-    assert [f.ma for f in found if f.muc == "canh_bao"] == ["nha_cao_tren_28m"]
+    # cao PCCC 31,6 m (> 28 m) nên luôn nhắc buồng thang N1: bản thiết kế không có ô ghi loại buồng thang. Kết cấu
+    # (người dùng duyệt giữ 2026-12-17): ô sàn 8,4 × 8,4 m với sàn 120 mm; cột góc tầng 8 lùi đứng trên dầm sàn tầng 7
+    # (có dầm đỡ khung tự thêm dưới mép khối tầng 8) → dầm chuyển
+    assert sorted(f.ma for f in found if f.muc == "canh_bao") == [
+        "cot_khong_do_cong_trinh", "nha_cao_tren_28m", "o_san_cong_trinh"]
+    assert {i for f in found if f.ma == "cot_khong_do_cong_trinh" for i in f.doi_tuong} >= {"C-06", "C-07", "C-08",
+                                                                                            "C-12"}
     assert not [f for f in found if f.muc == "loi"], [str(f) for f in found if f.muc != "goi_y"]
     assert {(e.props["vach_kinh"], e.storey) for e in a.model.by_class("IfcCurtainWall")} >= {
         ("VK-TRUOC", "T2"), ("VK-PHAI", "T1"), ("VK8-TRUOC", "T8")}

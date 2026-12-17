@@ -72,7 +72,7 @@ class Beam:
     width: float
     depth: float  # chiều cao toàn phần (giằng: bằng phần dựng; dầm: tính cả bề dày sàn)
     built_depth: float  # phần được dựng (dầm: phần dưới sàn)
-    kind: str  # "bien" (theo cạnh khối) | "ngang" (qua đường chia) | "giang"
+    kind: str  # "bien" (theo cạnh khối) | "ngang" (qua đường chia) | "giang" | "do" (dầm đỡ mép khối tầng trên)
     cut_a: float = 0.0  # phần bỏ ở hai đầu cho tới mép cột
     cut_b: float = 0.0
 
@@ -166,6 +166,11 @@ class _Deriver:
         """Khối cao nhất; bằng nhau thì khối rộng hơn; rồi theo thứ tự khai báo."""
         idx = {k.id: n for n, k in enumerate(self.bt.khoi)}
         return max(khois, key=lambda k: (self.span[k.id][1], _area(self.rects[k.id]), -idx[k.id]))
+
+    def void(self, k: Khoi, i: int) -> bool:
+        """Cao độ đỉnh tầng i nằm trong lòng khối thông tầng k (khối còn tiếp lên tầng trên): không sàn, không dầm
+        lưới bên trong; sàn lửng là khối thường chồng bên trong với khung riêng."""
+        return k.thong_tang and self.active(k, i) and self.active(k, i + 1)
 
     def grid_point(self, p: Pt, k: Khoi) -> bool:
         """p là một giao điểm lưới cột của khối k (kể cả giữa sàn)."""
@@ -373,7 +378,7 @@ class _Deriver:
                 mid = ((p[0] + q[0]) / 2, (p[1] + q[1]) / 2)
                 out.append(self.beam_between(p, q, self.inset(mid, own), level, z_top, kind_edge))
             for k in self.bt.khoi:
-                if not self.active(k, i):
+                if not self.active(k, i) or self.void(k, i):
                     continue
                 x0, y0, x1, y1 = self.rects[k.id]
                 if k.id in self.grid:  # lưới cột: dầm giữa hai cột liền nhau trên mọi đường lưới bên trong
@@ -389,6 +394,7 @@ class _Deriver:
                 for v in vals[1:-1]:
                     p, q = ((r6(x0), v), (r6(x1), v)) if axis == "y" else ((v, r6(y0)), (v, r6(y1)))
                     out.append(self.beam_between(p, q, p, level, z_top, kind_cross))
+        out += self.support_beams(out)  # sau cùng: mã các dầm khác không đổi
         named: list[Beam] = []
         count: dict[str, int] = {}
         for b in out:
@@ -397,6 +403,54 @@ class _Deriver:
             named.append(Beam(bid, b.a, b.b, b.level, b.z_top, b.width, b.depth, b.built_depth, b.kind,
                               b.cut_a, b.cut_b))
         return named
+
+    def support_beams(self, beams: list[Beam]) -> list[Beam]:
+        """Dầm đỡ ("do") ở sàn ngay dưới khối bắt đầu từ tầng trên (tầng lùi, tum): mỗi cạnh của khối đó nằm trên sàn
+        tầng dưới mà chưa có dầm thì thêm dầm theo tim tường tầng trên, kéo tới dầm vuông góc gần nhất ở hai đầu và
+        chia nhịp ở mỗi dầm cắt qua. Đỡ tường và cột tầng trên (cột không có cột bên dưới thành cột đứng trên dầm)."""
+        out: list[Beam] = []
+        tol = self.t / 2 + 0.01
+        width = self.rules.wood_beam_w if self.wood_d else self.t
+        for k in self.bt.khoi:
+            i0 = self.span[k.id][0]
+            if i0 == 0:
+                continue
+            level = self.order[i0 - 1]
+            z_top = r6(self.bt.top(level) - self.t_slab)
+            # sàn tầng dưới: khối có mặt ở tầng i0 − 1, trừ lòng khối thông tầng còn tiếp lên tầng i0
+            slab = [self.rects[kk.id] for kk in self.bt.khoi
+                    if self.active(kk, i0 - 1) and not (kk.thong_tang and self.active(kk, i0))]
+            x0, y0, x1, y1 = self.rects[k.id]
+            h = self.t / 2
+            for horiz, line, lo, hi in ((True, y0 + h, x0, x1), (True, y1 - h, x0, x1),
+                                        (False, x0 + h, y0, y1), (False, x1 - h, y0, y1)):
+                at = [b for b in beams + out if b.level == level]
+                along = [b for b in at if _parallel(b, horiz) and abs(_coord(b.a, not horiz) - line) <= tol]
+                cross = [b for b in at if _parallel(b, not horiz)
+                         and min(_coord(b.a, not horiz), _coord(b.b, not horiz)) - tol <= line
+                         <= max(_coord(b.a, not horiz), _coord(b.b, not horiz)) + tol]
+                stops = sorted({_coord(b.a, horiz): b.width for b in cross}.items())
+                for s0, s1 in _uncovered(lo, hi, [sorted((_coord(b.a, horiz), _coord(b.b, horiz))) for b in along]):
+                    if s1 - s0 < 0.3:
+                        continue
+                    m = (s0 + s1) / 2
+                    mid = (m, line) if horiz else (line, m)
+                    if not any(r[0] + EPS < mid[0] < r[2] - EPS and r[1] + EPS < mid[1] < r[3] - EPS for r in slab):
+                        continue  # cạnh ở ngoài sàn tầng dưới (đua ra) hoặc trùng mép sàn
+                    left = [v for v in stops if v[0] <= s0 + tol]
+                    right = [v for v in stops if v[0] >= s1 - tol]
+                    if not left or not right:
+                        continue  # không có dầm vuông góc nào để gối: luật kết cấu báo cột treo
+                    pts = [v for v in stops if left[-1][0] - EPS <= v[0] <= right[0][0] + EPS]
+                    for (u, wu), (v, wv) in zip(pts, pts[1:], strict=False):
+                        if v - u < 0.3:
+                            continue
+                        a, b = ((r6(u), r6(line)), (r6(v), r6(line))) if horiz else ((r6(line), r6(u)),
+                                                                                   (r6(line), r6(v)))
+                        d = beam_depth(v - u, self.rules)
+                        out.append(Beam("", a, b, level, z_top, width, r6(d), r6(d - self.t_slab), "do",
+                                        r6(wu / 2), r6(wv / 2)))
+        return out
 
     def base_level(self) -> float:
         """Mặt trên giằng móng: cốt sân, hoặc mặt dưới bản đáy khi tầng thấp nhất là tầng hầm."""
@@ -424,7 +478,7 @@ class _Deriver:
         for i, level in enumerate(self.order):
             n = 0
             for k in self.bt.khoi:
-                if not self.active(k, i):
+                if not self.active(k, i) or self.void(k, i):
                     continue
                 x0, y0, x1, y1 = self.rects[k.id]
                 if k.id in self.grid:
@@ -440,6 +494,33 @@ class _Deriver:
                     r = (x0, lo, x1, hi) if axis == "y" else (lo, y0, hi, y1)
                     out.append(Panel(f"O-{level}-{n:02d}", level, tuple(r6(v) for v in r)))
         return out
+
+
+def _parallel(b: Beam, horiz: bool) -> bool:
+    """Dầm b nằm ngang (song song trục x) khi horiz, dọc khi không."""
+    return (abs(b.a[1] - b.b[1]) < EPS) == horiz and math.dist(b.a, b.b) > EPS
+
+
+def _coord(p: Pt, horiz: bool) -> float:
+    """Toạ độ dọc theo đường: x với đường nằm ngang, y với đường dọc."""
+    return p[0] if horiz else p[1]
+
+
+def _uncovered(lo: float, hi: float, covered: list[list[float]]) -> list[tuple[float, float]]:
+    """Các đoạn của [lo, hi] không nằm trong đoạn nào của `covered`."""
+    parts = [(lo, hi)]
+    for a, b in covered:
+        nxt = []
+        for s0, s1 in parts:
+            if b <= s0 or a >= s1:
+                nxt.append((s0, s1))
+                continue
+            if a > s0:
+                nxt.append((s0, a))
+            if b < s1:
+                nxt.append((b, s1))
+        parts = nxt
+    return parts
 
 
 def _even(lo: float, hi: float, step: float) -> list[float]:
