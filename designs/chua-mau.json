@@ -113,8 +113,8 @@
    "mau": "buc_ban",
    "phong": "TIEN-DUONG",
    "canh": "truoc",
-   "cach_m": 1.5,
-   "rong_m": 2.44,
+   "cach_m": 1.58,
+   "rong_m": 2.25,
    "cao_m": 2.7
   },
   {
@@ -173,8 +173,8 @@
    "mau": "buc_ban",
    "phong": "TIEN-DUONG",
    "canh": "truoc",
-   "cach_m": 23.1,
-   "rong_m": 2.44,
+   "cach_m": 23.02,
+   "rong_m": 2.25,
    "cao_m": 2.7
   },
   {

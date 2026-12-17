@@ -215,6 +215,12 @@ phiên: out/phien/<ngày-giờ>/  mo-ta.txt, vNNN.json, ifc/, xem/, nhat-ky.json
   trong mô hình; `panel_slab`: tấm sàn phủ tâm ô), đáy dầm đo từ cấu kiện (`beam_bottom`, khung thép là tiết diện chữ I
   thật), phát hiện gom một dòng mỗi mức cho cả công trình. `cua_cat_dam` chạy cho mọi loại, bỏ cửa không có tường chủ
   (vách kính treo).
+- `cua_trung_cot` (mọi loại, nguồn `nguyen_tac`): lỗ cửa chồng quá 1 cm theo chiều dài tường và theo cao độ lên cột nằm
+  trong tường hoặc đứng cách mặt tường tới `COLUMN_REACH` (0,1 m, cột thép sát mặt trong tường). Xét cả cột BTCT khuất
+  trong tường: ảnh phối cảnh không vẽ chúng (`lo_ra`) nhưng trong IFC cột xuyên qua cửa. Thông báo gợi ý `cach_m` gần
+  nhất ở hai phía tránh được mọi cột và cửa khác trên cùng tường (làm tròn ra ngoài 5 cm), không có thì bảo thu hẹp
+  cửa. `Context.wall_refs` tra được cả id từng lớp của tường nhiều lớp, và `_on_wall` lấy tầng theo cửa: cửa tầng lửng
+  nhà xưởng khoét vào lớp tôn của tường tầng 1 cao suốt hai tầng.
 - Khung (`structure/frame.py`) liên quan: `support_beams()` thêm dầm đỡ (`kind = "do"`) ở sàn ngay dưới khối bắt đầu
   từ tầng trên, theo tim tường các cạnh nằm trên sàn mà chưa có dầm, kéo tới dầm vuông góc gần nhất và chia nhịp ở mỗi
   dầm cắt qua; đánh số sau các dầm cũ cùng cao độ. `void(k, i)`: cao độ trong lòng khối thông tầng không có dầm lưới bên

@@ -192,7 +192,8 @@ def hall(**roof_kw) -> dict:
         "cua": [
             {"id": f"BB{i}", "loai": "cua_di", "mau": "buc_ban", "phong": "TIEN", "canh": "truoc", "cach_m": c,
              "rong_m": w, "cao_m": 2.6}
-            for i, (c, w) in enumerate([(1.65, 2.8), (5.1, 3.1), (9.0, 3.7), (12.9, 3.1), (16.35, 2.8)], start=1)
+            # mỗi cửa lọt giữa hai chân tảng rộng 0,544 m (luật cua_trung_cot); gian đầu hồi cột góc lùi vào trong tường
+            for i, (c, w) in enumerate([(1.73, 2.55), (5.1, 3.05), (9.0, 3.65), (12.9, 3.05), (16.27, 2.55)], start=1)
         ],
         "bac": [{"id": "BAC", "hcn": {"x": 12, "y": 4.8, "rong": 6, "sau": 1.2}, "huong_xuong": "truoc"}],
         "mai": [

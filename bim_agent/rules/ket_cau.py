@@ -10,10 +10,11 @@ from __future__ import annotations
 import math
 from typing import get_args
 
+from bim_agent.build.assemble import WallRef
 from bim_agent.build.model import Extrusion
 from bim_agent.design.check import rect
 from bim_agent.design.schema import LoaiCongTrinh
-from bim_agent.geometry.plan import Rect, point_in_loop
+from bim_agent.geometry.plan import Pt, Rect, point_in_loop
 from bim_agent.rules.base import NHA_O, Context, canh_bao, element_points, goi_y, loi, rule, seg_distance
 from bim_agent.structure.frame import Beam, Panel
 
@@ -28,6 +29,9 @@ BEAM_LIMITS = {"btct": ("BTCT", 9.0, 12.0), "thep": ("thép", 12.0, 18.0), "go":
 PANEL_WARN_CT, PANEL_ERR_CT = 6.0, 9.0
 SLAB_RATIO = 40  # sàn hai phương có dầm bốn cạnh: dày sơ bộ ≈ cạnh ngắn / 40
 GRID_HINT = "thêm đường lưới cột (nhip_x_m/nhip_y_m hoặc luoi_cot_m)"
+COLUMN_REACH = 0.1  # cột đứng cách mặt tường trong khoảng này vẫn chắn cửa (khung thép đặt cột sát mặt trong tường)
+OVERLAP = 0.01  # chồng dưới 1 cm (mép cửa chạm mặt cột) không tính
+CACH_STEP = 0.05  # cach_m gợi ý làm tròn ra ngoài theo bước 5 cm
 EPS = 1e-9
 
 
@@ -136,27 +140,36 @@ def balconies(ctx: Context):
                            b.id)
 
 
+def _on_wall(ctx: Context, c) -> tuple[WallRef, str, Pt, Pt, float, float] | None:
+    """(tường chủ, tầng của cửa, hai đầu đường tim tường, đoạn lo–hi của cửa c đo dọc đường tim từ đầu thứ nhất),
+    hoặc None khi cửa không được dựng hay không có tường chủ (cửa trên vách kính treo). Tầng lấy theo cửa, không theo
+    tường: tường nhà xưởng cao suốt hai tầng thuộc tầng 1 nhưng có cửa sổ của tầng lửng."""
+    e = ctx.elements.get(c.id)
+    if e is None or "tuong" not in e.props:
+        return None
+    w = ctx.wall_refs.get(str(e.props["tuong"]))
+    if w is None:
+        return None
+    u = w.u
+    left = (-u[1], u[0])
+    # đường tim tường: tường bao lấy từ mặt ngoài lùi vào nửa bề dày
+    off = w.t / 2 if w.kind == "ngoai" else 0.0
+    a = (w.a[0] + left[0] * off, w.a[1] + left[1] * off)
+    b = (w.b[0] + left[0] * off, w.b[1] + left[1] * off)
+    _, s_mid = seg_distance((e.origin[0], e.origin[1]), a, b)
+    return w, e.storey, a, b, s_mid - c.rong_m / 2, s_mid + c.rong_m / 2
+
+
 @rule("cua_cat_dam", "ket_cau", "Cửa không cắt qua dầm", "so_bo_ket_cau")
 def openings_under_beams(ctx: Context):
     t = ctx.style.t_ext
     beams = built_beams(ctx)
     for c in ctx.bt.cua:
-        e = ctx.elements.get(c.id)
-        if e is None or "tuong" not in e.props:  # cửa trên vách kính treo không có tường chủ
+        hole = _on_wall(ctx, c)
+        if hole is None:
             continue
-        w = ctx.wall_refs.get(str(e.props["tuong"]))
-        if w is None:
-            continue
-        storey = w.storey
+        _, storey, a, b, lo, hi = hole
         top = ctx.bt.elevation(storey) + c.sill + c.cao_m
-        u = w.u
-        left = (-u[1], u[0])
-        # đường tim tường: tường bao lấy từ mặt ngoài lùi vào nửa bề dày
-        off = w.t / 2 if w.kind == "ngoai" else 0.0
-        a = (w.a[0] + left[0] * off, w.a[1] + left[1] * off)
-        b = (w.b[0] + left[0] * off, w.b[1] + left[1] * off)
-        _, s_mid = seg_distance((e.origin[0], e.origin[1]), a, b)
-        lo, hi = s_mid - c.rong_m / 2, s_mid + c.rong_m / 2
         for beam in beams:
             if beam.level != storey:
                 continue
@@ -180,6 +193,77 @@ def beam_headroom(ctx: Context):
         clear = b.z_top - b.built_depth - ctx.bt.elevation(b.level)
         if clear < HEADROOM - 1e-9:
             yield loi(f"dưới dầm {b.id} chỉ còn {_m(clear)}, thấp hơn {_m(HEADROOM)}", b.id)
+
+
+@rule("cua_trung_cot", "ket_cau", "Cửa không đè lên cột", "nguyen_tac")
+def openings_over_columns(ctx: Context):
+    """Mọi loại: lỗ cửa (dọc tường, theo cao độ) chồng lên cột nằm trong tường hoặc đứng sát mặt tường (khung thép:
+    cột chữ I ở mặt trong tường vẫn chắn lối qua cửa). Cột bê tông khuất trong tường không hiện trên ảnh phối cảnh
+    nhưng vẫn xuyên qua cửa trong mô hình."""
+    cols = []
+    for e in ctx.model.by_class("IfcColumn"):
+        pts = list(element_points(e))
+        if pts:
+            cols.append((e.id, pts, min(p[2] for p in pts), max(p[2] for p in pts)))
+    holes = {}
+    for c in ctx.bt.cua:
+        hole = _on_wall(ctx, c)
+        if hole is not None:
+            z0 = ctx.bt.elevation(hole[1]) + c.sill
+            holes[c.id] = c, hole, z0, z0 + c.cao_m
+    for c, (w, _, a, b, lo, hi), z0, z1 in holes.values():
+        length = math.dist(a, b)
+        u = ((b[0] - a[0]) / length, (b[1] - a[1]) / length)
+        reach = w.t / 2 + COLUMN_REACH
+        hit, blocking = None, []
+        for cid, pts, zmin, zmax in cols:
+            if min(z1, zmax) - max(z0, zmin) <= OVERLAP:
+                continue
+            across = [(p[1] - a[1]) * u[0] - (p[0] - a[0]) * u[1] for p in pts]
+            if max(across) <= -reach + OVERLAP or min(across) >= reach - OVERLAP:
+                continue
+            blocking.append(pts)
+            along = [(p[0] - a[0]) * u[0] + (p[1] - a[1]) * u[1] for p in pts]
+            ov = min(hi, max(along)) - max(lo, min(along))
+            if hit is None and ov > OVERLAP:
+                hit = cid, ov
+        if hit:
+            # cửa khác trên cùng tường, cùng khoảng cao độ: gợi ý không được đẩy cửa chồng lên chúng
+            for d, (w2, _, a2, _, lo2, hi2), dz0, dz1 in holes.values():
+                if d is not c and w2 is w and min(z1, dz1) - max(z0, dz0) > OVERLAP:
+                    blocking.append([(a2[0] + u[0] * s, a2[1] + u[1] * s) for s in (lo2, hi2)])
+            cid, ov = hit
+            yield loi(f"cửa {c.id} đè lên cột {cid} {_m(ov)} theo chiều dài tường; {_clear_of(ctx, c, blocking)}",
+                      c.id, cid)
+
+
+def _clear_of(ctx: Context, c, blocking: list[list]) -> str:
+    """Cách sửa cửa c: vị trí cach_m (từ đầu cạnh phòng tới tâm cửa) gần nhất ở hai phía mà cửa tránh được mọi cột
+    và cửa khác `blocking` trên tường; không có thì nói khoảng trống quanh cửa."""
+    h = next(p for p in ctx.bt.phong if p.id == c.phong).hcn
+    horizontal = c.canh in ("truoc", "sau")
+    start, edge = (h.x, h.rong) if horizontal else (h.y, h.sau)
+    spans = [(min(v) - start, max(v) - start) for v in ([q[0] if horizontal else q[1] for q in pts]
+                                                        for pts in blocking)]
+    half = c.rong_m / 2
+    cur = c.cach_m if c.cach_m is not None else edge / 2
+
+    def free(x: float) -> bool:
+        return half - 1e-6 <= x <= edge - half + 1e-6 and all(
+            min(x + half, s1) - max(x - half, s0) <= OVERLAP for s0, s1 in spans)
+
+    cands = {math.floor((s0 - half) / CACH_STEP + 1e-6) * CACH_STEP for s0, _ in spans}
+    cands |= {math.ceil((s1 + half) / CACH_STEP - 1e-6) * CACH_STEP for _, s1 in spans}
+    below = [x for x in sorted(cands) if x < cur and free(x)]
+    above = [x for x in sorted(cands) if x > cur and free(x)]
+    spots = [f"cach_m = {_n(x)}" for x in below[-1:] + above[:1]]
+    if spots:
+        return "dời cửa tới " + " hoặc ".join(spots)
+    left = max([s1 for s0, s1 in spans if (s0 + s1) / 2 < cur], default=0.0)
+    right = min([s0 for s0, s1 in spans if (s0 + s1) / 2 >= cur], default=edge)
+    gap = math.floor((right - left) / CACH_STEP + 1e-6) * CACH_STEP
+    return (f"chỗ trống quanh cửa chỉ còn {_m(right - left)}: thu hẹp cửa xuống {_n(gap)} m, đặt tâm ở cach_m = "
+            f"{_n((left + right) / 2)}, hoặc đặt cửa sang cạnh khác")
 
 
 # ───────────────────────── công trình không phải nhà ở ─────────────────────────

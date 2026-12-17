@@ -706,7 +706,7 @@
       "mau": "chu_nhat",
       "phong": "VP-B",
       "canh": "trai",
-      "cach_m": 2.8,
+      "cach_m": 3.05,
       "rong_m": 0.75,
       "cao_m": 2.45,
       "be_cua_m": 0.4
@@ -855,7 +855,7 @@
       "mau": "chu_nhat",
       "phong": "WC-T2",
       "canh": "trai",
-      "cach_m": 4.2,
+      "cach_m": 3.6,
       "rong_m": 0.6,
       "cao_m": 2.2,
       "be_cua_m": 0.6
@@ -1023,7 +1023,7 @@
       "mau": "chu_nhat",
       "phong": "WC-T8",
       "canh": "trai",
-      "cach_m": 4.2,
+      "cach_m": 3.6,
       "rong_m": 0.6,
       "cao_m": 2.2,
       "be_cua_m": 0.6

@@ -142,7 +142,15 @@ class Context:
 
     @cached_property
     def wall_refs(self) -> dict[str, WallRef]:
-        return {w.element.id: w for refs in self.asm.walls.values() for w in refs}
+        """Tường theo id, kể cả id từng lớp của tường nhiều lớp (cửa tầng trên khoét vào lớp tôn ốp của tường cao
+        suốt nhà xưởng ghi lớp đó làm tường chủ)."""
+        refs = {}
+        for ws in self.asm.walls.values():
+            for w in ws:
+                refs[w.element.id] = w
+                for part, _, _ in w.parts:
+                    refs.setdefault(part.id, w)
+        return refs
 
     def storey_height(self, s: str) -> float:
         return next(t.cao_m for t in self.bt.tang if t.id == s)

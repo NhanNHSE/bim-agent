@@ -1,5 +1,6 @@
 """Luật kết cấu sơ bộ cho công trình không phải nhà ở (luật bước 4): nhịp dầm và ô sàn theo loại khung, cột không
-có cột đỡ (dầm chuyển), dầm thấp trên đường thoát nạn (QCVN 06 3.3.6), cửa cắt dầm cho mọi loại.
+có cột đỡ (dầm chuyển), dầm thấp trên đường thoát nạn (QCVN 06 3.3.6); cửa cắt dầm và cửa trùng cột cho mọi
+loại.
 
 Chỉ xét dầm và sàn thật sự được dựng (lòng xưởng thông tầng có dầm khung trừu tượng nhưng không dựng). Phát hiện gom
 theo cả công trình (một dòng mỗi mức), không phải mỗi dầm một dòng. Ngưỡng là kinh nghiệm chọn sơ bộ
@@ -231,6 +232,106 @@ def test_openings_without_a_host_wall_are_skipped():
     ctx = ctx_of(d)
     ctx.elements["D-thu"].props.pop("tuong")
     assert [f for f in run_rules(ctx) if f.ma == "cua_cat_dam"] == []
+
+
+# ───────────────────────── cửa trùng cột ─────────────────────────
+
+
+def _window(cach: float) -> dict:
+    """Cửa sổ rộng 1,2 m trên tường trước phòng B-2 (x 15–25) của office(); cột C-04 ở x 17,747–17,967."""
+    return {"id": "W-cot", "loai": "cua_so", "mau": "chu_nhat", "phong": "B-2", "canh": "truoc", "cach_m": cach,
+            "rong_m": 1.2, "cao_m": 1.4}
+
+
+def _clash(d, oid: str | None = None) -> list:
+    return [f for f in check(bt_of(d)) if f.ma == "cua_trung_cot" and (oid is None or f.doi_tuong[0] == oid)]
+
+
+def _sample(name: str, **changes) -> dict:
+    """Căn mẫu designs/<name>.json, sửa vài cửa: changes = {id cửa: {trường: giá trị, None là xoá trường}}."""
+    import json
+
+    from thiet_ke_thu import ROOT
+
+    d = json.loads((ROOT / "designs" / f"{name}.json").read_text(encoding="utf-8"))
+    for c in d["cua"]:
+        for k, v in changes.get(c["id"].replace("-", "_"), {}).items():
+            if v is None:
+                c.pop(k, None)
+            else:
+                c[k] = v
+    return d
+
+
+def test_opening_over_a_column_is_an_error_for_every_building_type():
+    """Thông báo chỉ cách sửa: cach_m gần nhất ở hai phía để cửa ra hẳn khỏi cột (làm tròn ra ngoài theo 5 cm)."""
+    for loai in ("van_phong", "nha_o"):
+        d = office(loai=loai)
+        d["cua"].append(_window(2.857))  # tâm cửa đúng tâm cột C-04
+        found = _clash(d, "W-cot")
+        assert [(f.muc, f.doi_tuong) for f in found] == [("loi", ("W-cot", "C-04-T2"))], loai
+        assert found[0].thong_diep == ("cửa W-cot đè lên cột C-04-T2 0,22 m theo chiều dài tường; dời cửa tới "
+                                       "cach_m = 2,1 hoặc cach_m = 3,6")  # đè hết bề rộng cột
+    r = RULES["cua_trung_cot"]
+    assert r.loai is None and r.nhom == "ket_cau" and r.nguon == "nguyen_tac"
+
+
+def test_opening_beside_or_touching_a_column_is_fine():
+    for cach in (4.5, 3.567, 2.1, 3.6):  # cách xa; mép cửa chạm đúng mặt cột; hai vị trí thông báo gợi ý
+        d = office()
+        d["cua"].append(_window(cach))
+        assert _clash(d, "W-cot") == [], cach
+
+
+def test_suggestions_avoid_every_column_and_neighbouring_opening():
+    """Chùa mẫu trước khi sửa: cửa bức bàn BB1 rộng 2,44 m giữa hai chân tảng chỉ cách nhau 2,29 m. Dời sang trái hay
+    phải đều đè cột, ô kế bên đã có cửa BB2 nên không được gợi ý dời sang đó: thông báo bảo thu hẹp cửa. Làm theo thì
+    hết lỗi."""
+    found = _clash(_sample("chua-mau", BB1={"cach_m": 1.5, "rong_m": 2.44}), "BB1")
+    assert [f.doi_tuong for f in found] == [("BB1", "C-09-T1")]
+    assert found[0].thong_diep.endswith("chỗ trống quanh cửa chỉ còn 2,29 m: thu hẹp cửa xuống 2,25 m, đặt tâm ở "
+                                        "cach_m = 1,58, hoặc đặt cửa sang cạnh khác")
+    assert _clash(_sample("chua-mau", BB1={"cach_m": 1.58, "rong_m": 2.25}), "BB1") == []
+
+
+def test_concrete_column_hidden_in_a_house_wall_still_counts():
+    """Biệt thự mẫu trước khi sửa: cửa sổ vòm W1-ngu-2 đặt giữa cạnh phòng ngủ trùng cột BTCT C-07 (220 × 220) trong
+    tường. Ảnh phối cảnh giấu cột khuất trong tường nên không thấy, nhưng trong mô hình cột xuyên qua cửa."""
+    found = _clash(_sample("biet-thu-mau", W1_ngu_2={"cach_m": None}), "W1-ngu-2")
+    assert [(f.doi_tuong, f.thong_diep.split("; ")[1]) for f in found] == [
+        (("W1-ngu-2", "C-07-T1"), "dời cửa tới cach_m = 1,25 hoặc cach_m = 2,75")]
+
+
+def test_column_standing_just_behind_a_door_in_a_steel_hall_counts():
+    """Xưởng mẫu trước khi sửa: cột thép đứng sát mặt trong tường (không nằm trong tường) giữa cửa cuốn CC3 vẫn chắn
+    lối; cửa CC9 lấn cột; cửa kính DVP lấn mép cánh cột 2,5 cm; cửa sổ W24 phòng họp tầng 2 trùng cột. Căn mẫu hiện tại
+    đã dời cả bốn."""
+    d = _sample("nha-xuong-mau", CC3={"cach_m": 18.0}, CC9={"cach_m": 70.0}, W24={"cach_m": None}, DVP={"cach_m": 9.0})
+    assert sorted(f.doi_tuong[0] for f in _clash(d)) == ["CC3", "CC9", "DVP", "W24"]
+
+
+def test_upper_storey_window_in_a_full_height_hall_wall_is_checked():
+    """Tường xưởng cao suốt hai tầng thuộc tầng 1; cửa sổ tầng lửng W22 khoét vào lớp tôn ốp (ghi lớp đó làm tường chủ)
+    và lấy cao độ theo tầng 2 của nó. Trước khi sửa, W22 nằm ngay trước cột thép C-02."""
+    ctx = ctx_of(_sample("nha-xuong-mau", W22={"cach_m": 8.5}))
+    assert ctx.wall_refs["T1-OT01"] is ctx.wall_refs["T1-TN01"]
+    found = [f for f in run_rules(ctx) if f.ma == "cua_trung_cot"]
+    assert [f.doi_tuong for f in found] == [("W22", "C-02-T1")]
+    assert "0,25 m" in found[0].thong_diep
+
+
+def test_openings_without_a_host_wall_are_not_checked_for_columns():
+    d = office()
+    d["cua"].append(_window(2.857))
+    ctx = ctx_of(d)
+    ctx.elements["W-cot"].props.pop("tuong")
+    assert [f for f in run_rules(ctx) if f.ma == "cua_trung_cot" and f.doi_tuong[0] == "W-cot"] == []
+
+
+@pytest.mark.parametrize("name", ["biet-thu-mau", "chua-mau", "chung-cu-mau", "nha-xuong-mau", "truong-hoc-mau",
+                                  "van-phong-mau"])
+def test_no_sample_has_an_opening_over_a_column(name):
+    assert [str(f) for f in _clash(_sample(name))] == []
 
 
 # ───────────────────────── căn mẫu ─────────────────────────

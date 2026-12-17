@@ -264,7 +264,7 @@
    "mau": "cuon",
    "phong": "P-XB1",
    "canh": "phai",
-   "cach_m": 18.0,
+   "cach_m": 9.0,
    "rong_m": 6.0,
    "cao_m": 6.0
   },
@@ -324,7 +324,7 @@
    "mau": "cuon",
    "phong": "P-XA",
    "canh": "truoc",
-   "cach_m": 70.0,
+   "cach_m": 68.0,
    "rong_m": 4.5,
    "cao_m": 5.0
   },
@@ -334,7 +334,7 @@
    "mau": "kinh",
    "phong": "P-VP1",
    "canh": "truoc",
-   "cach_m": 9.0,
+   "cach_m": 10.0,
    "rong_m": 1.8,
    "cao_m": 2.6
   },
@@ -459,7 +459,7 @@
    "mau": "chu_nhat",
    "phong": "P-VP2",
    "canh": "truoc",
-   "cach_m": 8.5,
+   "cach_m": 10.0,
    "rong_m": 2.4,
    "cao_m": 1.6
   },
@@ -479,6 +479,7 @@
    "mau": "chu_nhat",
    "phong": "P-HOP2",
    "canh": "sau",
+   "cach_m": 2.2,
    "rong_m": 2.4,
    "cao_m": 1.6
   }
