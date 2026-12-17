@@ -374,7 +374,8 @@ def test_storefront_window_starts_at_the_floor_and_is_split_into_panes(asm):
 
 def test_glass_railing(asm):
     r = next(e for e in els(asm, "IfcRailing") if e.id == "BC1-LC")
-    assert r.props["kieu"] == "kinh" and r.name == "Lan can kính" and r.props["cao_m"] == pytest.approx(1.1)
+    # chung cư: lan can cao 1,4 m (QCVN 04:2021/BXD mục 2.2.12)
+    assert r.props["kieu"] == "kinh" and r.name == "Lan can kính" and r.props["cao_m"] == pytest.approx(1.4)
     assert {it.style for it in r.items} == {asm.st.mat("kinh"), asm.st.mat("lan_can_thep")}
     parts = lib.glass_railing([(0.0, 0.0), (4.0, 0.0)], 1.1)
     panes = [m for m, role in parts if role == "kinh"]

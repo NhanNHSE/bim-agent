@@ -156,5 +156,61 @@
     "url": "https://cdn.thuvienphapluat.vn/uploads/DanLuat-BanAn/2026/10/qcvn-06-2022.pdf",
     "xac_nhan": true,
     "ghi_chu": "Chiều cao PCCC theo 1.4.9: tính tới mép dưới cửa sổ cao nhất của tầng trên cùng; mái sử dụng tính tới đỉnh lan can."
+  },
+  "qcvn04_2.2.4.1": {
+    "van_ban": "QCVN 04:2021/BXD Quy chuẩn kỹ thuật quốc gia về nhà chung cư (văn bản hợp nhất số 95 của Bộ Xây dựng ngày 30/9/2026, gồm Sửa đổi 01:2026 hiệu lực 15/12/2026)",
+    "dieu": "2.2.4.1, 1.4.13",
+    "trich": "2.2.4.1 Phải có tối thiểu một phòng ở và một khu vệ sinh. Diện tích sử dụng tối thiểu của căn hộ chung cư không nhỏ hơn 25 m2. 1.4.13 Diện tích sử dụng căn hộ: Diện tích sàn được tính theo kích thước thông thủy của căn hộ: bao gồm diện tích sàn có kể đến tường/vách ngăn các phòng bên trong căn hộ, diện tích ban công, lô gia; không bao gồm diện tích phần sàn có cột/vách chịu lực, có hộp kỹ thuật nằm bên trong căn hộ và diện tích tường/vách bao tòa nhà/căn hộ, tường/vách phân chia giữa các căn hộ. … Đối với ban công, lô gia thì tính toán toàn bộ diện tích sàn, trường hợp có mép tường chung thì tính theo mép trong của tường chung.",
+    "url": "https://moc.gov.vn/Images/FileVanBan/BXD_95-2026-VBHN-TT-BXD_30092026_QCVNvenhachungcu(1).pdf",
+    "xac_nhan": true,
+    "ghi_chu": "Căn hộ dựng thành một không gian (chưa chia phòng) nên chưa kiểm \"tối thiểu một phòng ở và một khu vệ sinh\". Ban công giáp cạnh căn hộ tính vào căn đó. Chưa trừ cột, hộp kỹ thuật nằm trong căn hộ."
+  },
+  "qcvn04_2.2.4.2": {
+    "van_ban": "QCVN 04:2021/BXD Quy chuẩn kỹ thuật quốc gia về nhà chung cư (văn bản hợp nhất số 95 của Bộ Xây dựng ngày 30/9/2026, gồm Sửa đổi 01:2026 hiệu lực 15/12/2026)",
+    "dieu": "2.2.4.2",
+    "trich": "Đối với dự án nhà ở thương mại, phải đảm bảo tỷ lệ căn hộ chung cư có diện tích nhỏ hơn 45 m2 không vượt quá 25 % tổng số căn hộ chung cư của dự án.",
+    "url": "https://moc.gov.vn/Images/FileVanBan/BXD_95-2026-VBHN-TT-BXD_30092026_QCVNvenhachungcu(1).pdf",
+    "xac_nhan": true,
+    "ghi_chu": "Bản thiết kế không ghi loại dự án và chỉ có một tòa, nên chỉ gợi ý, tính trên các căn của tòa này."
+  },
+  "qcvn04_2.2.4.4": {
+    "van_ban": "QCVN 04:2021/BXD Quy chuẩn kỹ thuật quốc gia về nhà chung cư (văn bản hợp nhất số 95 của Bộ Xây dựng ngày 30/9/2026, gồm Sửa đổi 01:2026 hiệu lực 15/12/2026)",
+    "dieu": "2.2.4.4",
+    "trich": "Phòng ngủ phải được thông thoáng, chiếu sáng tự nhiên. Diện tích sử dụng của phòng ngủ trong căn hộ chung cư không được nhỏ hơn 9 m2.",
+    "url": "https://moc.gov.vn/Images/FileVanBan/BXD_95-2026-VBHN-TT-BXD_30092026_QCVNvenhachungcu(1).pdf",
+    "xac_nhan": true,
+    "ghi_chu": "Chưa kiểm thông thoáng, chiếu sáng tự nhiên."
+  },
+  "qcvn04_2.2.10": {
+    "van_ban": "QCVN 04:2021/BXD Quy chuẩn kỹ thuật quốc gia về nhà chung cư (văn bản hợp nhất số 95 của Bộ Xây dựng ngày 30/9/2026, gồm Sửa đổi 01:2026 hiệu lực 15/12/2026)",
+    "dieu": "2.2.10, 1.4.11",
+    "trich": "Trong nhà chung cư, nhà chung cư hỗn hợp: Đối với phòng ở, chiều cao thông thủy không được nhỏ hơn 2,6 m; Đối với phòng bếp và phòng vệ sinh, chiều cao thông thủy không được nhỏ hơn 2,3 m; Đối với tầng hầm, tầng nửa hầm, tầng kỹ thuật, chiều cao thông thủy không nhỏ hơn 2,0 m; … Chiều cao thông thủy của các phòng và các khu vực khác lấy theo nhiệm vụ thiết kế hoặc tiêu chuẩn lựa chọn áp dụng. 1.4.11 Chiều cao thông thủy: Chiều cao từ mặt sàn hoàn thiện đến mặt dưới của kết cấu dầm, sàn hoặc trần đã hoàn thiện hoặc hệ thống kỹ thuật của tầng.",
+    "url": "https://moc.gov.vn/Images/FileVanBan/BXD_95-2026-VBHN-TT-BXD_30092026_QCVNvenhachungcu(1).pdf",
+    "xac_nhan": true,
+    "ghi_chu": "Đo từ mặt sàn tới đáy sàn tầng trên, chưa trừ dầm và trần giả. Phòng ở (mục 1.4: phòng ngủ và phòng sinh hoạt trong căn hộ) gồm căn hộ, phòng ngủ, phòng khách. Chưa kiểm phòng dưới mái dốc."
+  },
+  "qcvn04_2.2.11": {
+    "van_ban": "QCVN 04:2021/BXD Quy chuẩn kỹ thuật quốc gia về nhà chung cư (văn bản hợp nhất số 95 của Bộ Xây dựng ngày 30/9/2026, gồm Sửa đổi 01:2026 hiệu lực 15/12/2026)",
+    "dieu": "2.2.11",
+    "trich": "Cửa sổ của nhà chung cư, nhà chung cư hỗn hợp: Cửa sổ chỉ được làm cửa trượt hoặc cửa lật có cữ an toàn khi mở. … Đối với căn hộ không có ban công hoặc lô gia, phải bố trí tối thiểu một cửa sổ ở tường mặt ngoài nhà có kích thước lỗ cửa thông thủy không nhỏ hơn (600x600) mm phục vụ cứu nạn, cứu hộ.",
+    "url": "https://moc.gov.vn/Images/FileVanBan/BXD_95-2026-VBHN-TT-BXD_30092026_QCVNvenhachungcu(1).pdf",
+    "xac_nhan": true,
+    "ghi_chu": "Lấy bề rộng và chiều cao cửa sổ ghi trong bản thiết kế làm lỗ cửa thông thủy. Chưa kiểm kiểu cánh (trượt, lật có cữ)."
+  },
+  "qcvn04_2.2.12": {
+    "van_ban": "QCVN 04:2021/BXD Quy chuẩn kỹ thuật quốc gia về nhà chung cư (văn bản hợp nhất số 95 của Bộ Xây dựng ngày 30/9/2026, gồm Sửa đổi 01:2026 hiệu lực 15/12/2026)",
+    "dieu": "2.2.12",
+    "trich": "Rào, lan can, ban công và lô gia ngoài việc đảm bảo các yêu cầu an toàn theo quy định của QCXDVN 05:2008/BXD thì chiều cao thông thủy tính từ sàn đến mặt dưới lỗ cửa/bậu cửa sổ trong nhà chung cư, nhà chung cư hỗn hợp không được nhỏ hơn 1,4 m. Các vị trí khác tuân thủ QCXDVN 05:2008/BXD.",
+    "url": "https://moc.gov.vn/Images/FileVanBan/BXD_95-2026-VBHN-TT-BXD_30092026_QCVNvenhachungcu(1).pdf",
+    "xac_nhan": true,
+    "ghi_chu": "Kiểm lan can ban công, lô gia, phòng hở (hành lang hở) và tường chắn của mái có vườn (mái khai thác sử dụng); chung cư được dựng lan can cao 1,4 m. Chưa kiểm: cửa sổ có bậu thấp hơn 1,4 m (mô hình chưa có lan can chắn cửa sổ); mái không khai thác (theo QCXDVN 05:2008/BXD)."
+  },
+  "qcvn04_2.4": {
+    "van_ban": "QCVN 04:2021/BXD Quy chuẩn kỹ thuật quốc gia về nhà chung cư (văn bản hợp nhất số 95 của Bộ Xây dựng ngày 30/9/2026, gồm Sửa đổi 01:2026 hiệu lực 15/12/2026)",
+    "dieu": "2.4.1–2.4.3, 1.4.14",
+    "trich": "2.4.1 Nhà chung cư, nhà chung cư hỗn hợp từ 5 tầng trở lên phải có tối thiểu 1 thang máy, từ 10 tầng trở lên phải có tối thiểu 2 thang máy và đảm bảo lưu lượng người sử dụng theo tiêu chuẩn được lựa chọn áp dụng. CHÚ THÍCH: Trong nhà chung cư, nhà chung cư hỗn hợp có thang máy, tối thiểu phải có 1 thang máy chuyên dụng có kích thước thông thủy của cabin đảm bảo vận chuyển băng ca cấp cứu. 2.4.2 Cần bố trí tối thiểu 1 thang máy cho 200 người cư trú trong tòa nhà không kể số người ở tầng 1 (tầng trệt) hoặc trường hợp tính toán theo số căn hộ thì cần bố trí tối thiểu 1 thang máy cho 70 căn hộ. … 2.4.3 Đối với nhà chung cư, nhà chung cư hỗn hợp có chiều cao PCCC lớn hơn 50 m hoặc nhà có chiều sâu của sàn tầng hầm dưới cùng (tính đến cao độ của lối ra thoát nạn ra ngoài) lớn hơn 9 m, mỗi khoang cháy của nhà phải có tối thiểu một thang máy đáp ứng yêu cầu vận chuyển lực lượng, phương tiện chữa cháy và cứu nạn cứu hộ theo TCVN 6396-72:2010 và TCVN 6396-73:2010. 1.4.14 Số tầng của tòa nhà bao gồm toàn bộ các tầng trên mặt đất (kể cả tầng kỹ thuật, tầng tum) và tầng bán/nửa hầm, không bao gồm tầng áp mái.",
+    "url": "https://moc.gov.vn/Images/FileVanBan/BXD_95-2026-VBHN-TT-BXD_30092026_QCVNvenhachungcu(1).pdf",
+    "xac_nhan": true,
+    "ghi_chu": "Tính theo số căn hộ (70 căn một thang). Bản thiết kế không phân biệt tầng hầm với tầng nửa hầm nên không đếm tầng hầm. Chưa kiểm thang chở băng ca, tải trọng nâng. Bản thiết kế không ghi loại thang máy nên 2.4.3 chỉ cảnh báo."
   }
 }

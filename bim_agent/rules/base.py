@@ -103,11 +103,12 @@ def applies(r: Rule, bt: BanThietKe) -> bool:
 
 
 def skipped_rules(bt: BanThietKe) -> list[Rule]:
-    """Các luật không chạy vì không áp dụng cho loại công trình của bản thiết kế (phần chưa kiểm). Nhà ở riêng lẻ đã
-    có đủ bộ luật theo TCVN 13967, nên luật dành cho công trình khác (vd thoát nạn QCVN 06) không tính là chưa kiểm."""
+    """Luật nhà ở không chạy cho loại công trình của bản thiết kế: phần chưa kiểm của loại đó. Luật viết riêng cho
+    một loại khác (thoát nạn QCVN 06 cho công trình công cộng, QCVN 04 cho chung cư) không tính là chưa kiểm; nhà ở
+    riêng lẻ đã có đủ bộ luật theo TCVN 13967 nên không có phần chưa kiểm."""
     if bt.loai_cong_trinh in NHA_O:
         return []
-    return [r for r in RULES.values() if not applies(r, bt)]
+    return [r for r in RULES.values() if not applies(r, bt) and r.loai is not None and r.loai & NHA_O]
 
 
 class Context:

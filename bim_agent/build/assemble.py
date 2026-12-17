@@ -47,6 +47,7 @@ from bim_agent.structure.frame import derive_frame
 
 FLAT = Frame()
 RAILING_PUBLIC = 1.1  # lan can công trình không phải nhà ở cao ít nhất 1,1 m
+RAILING_APARTMENT = 1.4  # lan can ban công, lô gia nhà chung cư cao ít nhất 1,4 m (QCVN 04:2021/BXD mục 2.2.12)
 PARAPET_T = 0.11  # bề dày lan can tường lửng
 ROOF_LAYER = 0.05  # lớp chống thấm, láng vữa trên sàn mái bằng
 BASEMENT_SLAB = 0.3  # bản đáy tầng hầm (khớp FrameRules.basement_slab)
@@ -154,7 +155,8 @@ class Assembly:
         self.open_edges: dict[str, list[OpenEdge]] = {}  # theo phòng hở, dùng cho lan can, luật lối đi
         self.open_runs: dict[str, list[tuple[P2, P2]]] = {}  # các đoạn không tường đã gộp, theo tầng
         self.glass_runs: dict[str, list[GlassRun]] = {}  # các đoạn vách kính treo, theo tầng
-        self.railing_h = self.st.railing_h if bt.loai_cong_trinh == "nha_o" else max(self.st.railing_h, RAILING_PUBLIC)
+        floor_rail = {"nha_o": 0.0, "chung_cu": RAILING_APARTMENT}.get(bt.loai_cong_trinh, RAILING_PUBLIC)
+        self.railing_h = max(self.st.railing_h, floor_rail)
         self.rooms = {p.id: p for p in bt.phong}
         self.wood = self.st.frame == "go"  # khung gỗ: cột tròn kê chân tảng, xà gỗ (gói truyền thống)
         self.steel = self.st.frame == "thep"  # khung thép chữ I, tường chân gạch ốp tôn (nhà xưởng)

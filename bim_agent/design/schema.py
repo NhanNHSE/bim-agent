@@ -229,10 +229,11 @@ class Mai(_Model):
     doc_deg: float = Field(default=30.0, ge=3.0, le=50.0, description=(
         "độ dốc (độ): mái chóp, mái cong 15–50; mái tôn 3–15 (dốc 10 % ≈ 5,7°)"))
     vuon_m: float = Field(default=0.8, ge=0.0, le=2.0, description="độ vươn mái chóp, mái cong, mái tôn")
-    tuong_chan_m: float = Field(default=1.1, ge=0.0, le=1.5, description="mái bằng: cao tường chắn mái; 0 là không có")
+    tuong_chan_m: float = Field(default=1.1, ge=0.0, le=1.5, description=(
+        "mái bằng: cao tường chắn mái; 0 là không có. Mái có vườn của chung cư: từ 1,4 m"))
     vuon: bool = Field(default=False, description="mái bằng: sân vườn trên mái (thảm cỏ, bồn cây, lối đi quanh mép)")
-    lan_can: Literal["tuong", "kinh"] = Field(
-        default="tuong", description="mái bằng: mép mái là tường chắn mái (tuong) hay lan can kính (kinh, cao ≥ 1,1 m)")
+    lan_can: Literal["tuong", "kinh"] = Field(default="tuong", description=(
+        "mái bằng: mép mái là tường chắn mái (tuong) hay lan can kính (kinh, cao 1,1 m; chung cư 1,4 m)"))
     chong_diem: bool = Field(default=False, description="mái cong: mái hai tầng (chồng diêm)")
     lui_m: float = Field(default=2.0, ge=1.0, le=5.0,
                          description="mái chồng diêm: cổ diêm lùi vào từ mép tường bao nhiêu mét, mọi phía")

@@ -168,7 +168,7 @@ phiên: out/phien/<ngày-giờ>/  mo-ta.txt, vNNN.json, ifc/, xem/, nhat-ky.json
 
 - `loai_cong_trinh` (mặc định `nha_o`) chọn ảnh mốc và bộ luật. Mỗi luật ghi `loai` là tập loại công trình điều khoản
   viết cho (`None`: mọi loại); luật TCVN 13967, mật độ xây dựng, kết cấu sơ bộ BTCT có `loai=NHA_O`.
-  `rules.skipped_rules(bt)` liệt kê luật bị bỏ. Loại khác mang nhãn
+  `rules.skipped_rules(bt)` liệt kê luật nhà ở bị bỏ (luật viết riêng cho loại khác không tính). Loại khác mang nhãn
   `NHAN_CHUA_KIEM` ("Chưa kiểm quy chuẩn và kết cấu") ở màn kết quả, `bao-cao.md`, `kiem-tra.txt` và khung tên bản vẽ.
 - Phần chung của luật an toàn cháy (QCVN 06:2022/BXD) ở `rules/pccc.py`: nhóm F theo loại công trình (Bảng 6), số
   người theo hệ số không gian sàn (Bảng G.9; xưởng theo `so_cong_nhan`), chiều cao PCCC (mục 1.4.9: tới bậu cửa sổ
@@ -187,6 +187,14 @@ phiên: out/phien/<ngày-giờ>/  mo-ta.txt, vNNN.json, ifc/, xem/, nhat-ky.json
   thang tầng 1 ra ngoài không xuyên phòng (3.2.1a). Chùa chưa có nhóm F nên bỏ khoảng cách và chiều cao PCCC.
   Giả định chung: bậc chịu lửa I, cấp S0; nhà xưởng hạng C. Phòng thông nhau (`mo_thong`) gộp thành một gian; lối ra
   ở tầng 1 là cửa ra ngoài của phòng không phụ trợ và cạnh hở, ở tầng trên là cửa vào buồng thang.
+- Luật QCVN 04 cho nhà chung cư ở `rules/chung_cu.py` (tập `CHUNG_CU`, 7 luật, nhóm `quy_chuan`, `loai={"chung_cu"}`):
+  diện tích sử dụng căn hộ từ 25 m² (2.2.4.1; thông thủy cộng toàn bộ ban công giáp cạnh căn, mục 1.4.13), tỷ lệ căn
+  dưới 45 m² (2.2.4.2, chỉ gợi ý vì không biết loại dự án), phòng ngủ từ 9 m² (2.2.4.4), chiều cao thông thủy theo loại
+  phòng (2.2.10), cửa sổ cứu nạn 600 × 600 mm cho căn không có ban công (2.2.11), lan can 1,4 m (2.2.12: đọc
+  `cao_m` của mọi `IfcRailing`, ban công và phòng hở trên tầng 1 không có lan can, tường chắn mái có vườn), số thang
+  máy theo số tầng (mục 1.4.14: kể tum, không kể hầm) và 70 căn một thang (2.4.1, 2.4.2), thang máy chữa cháy khi cao
+  PCCC trên 50 m hay hầm sâu quá 9 m (2.4.3, cảnh báo). Chung cư được dựng lan can 1,4 m
+  (`assemble.RAILING_APARTMENT`; công trình công cộng khác 1,1 m, nhà ở theo gói phong cách).
 - Tầng điển hình: `Tang.giong_tang` trỏ tới tầng mẫu. Bản thiết kế lưu (và agent đọc, người dùng sửa) ở dạng gọn.
   `design.typical.expand(bt)` chép phòng, cửa, cột, ban công của tầng mẫu sang từng tầng giống nó, id bản sao là
   `<id gốc>~<id tầng>` (khuôn mẫu cấm `~` trong id, nên bản sao luôn nhận ra được). Ba chỗ nở: `Assembly.__init__`

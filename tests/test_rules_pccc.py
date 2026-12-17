@@ -137,7 +137,7 @@ def test_workers_spread_over_workshops_by_area():
 
 @pytest.mark.parametrize(("name", "top", "height"), [
     # tầng trên cùng T7 (tum chỉ có thang, thang máy, kho, hành lang: tầng kỹ thuật trên cùng, không tính);
-    # sàn T7 ở 4,2 + 5 × 3,0 = 19,2 m; cửa sổ kho bậu cao nhất 1,6 m → 20,8 m (lan can ban công tới 20,3 m);
+    # sàn T7 ở 4,2 + 5 × 3,0 = 19,2 m; cửa sổ kho bậu cao nhất 1,6 m → 20,8 m (lan can ban công 1,4 m tới 20,6 m);
     # mặt sân −0,45 m → 21,25 m
     ("chung-cu-mau", "T7", 21.25),
     # T8 ở 5,0 + 6 × 3,6 = 26,6 m; mái T8 là vườn trên mái (khai thác sử dụng, chú thích 1): mép trên lan can kính

@@ -12,7 +12,7 @@ from bim_agent.build.assemble import Assembly
 from bim_agent.design.findings import Finding
 from bim_agent.design.schema import NHAN_CHUA_KIEM, TEN_LOAI_CONG_TRINH, BanThietKe
 from bim_agent.design.typical import merge_copies
-from bim_agent.rules import cong_nang, ket_cau, mo_hinh, quy_chuan, thoat_nan  # noqa: F401  (đăng ký luật)
+from bim_agent.rules import chung_cu, cong_nang, ket_cau, mo_hinh, quy_chuan, thoat_nan  # noqa: F401  (đăng ký luật)
 from bim_agent.rules.base import NHOM_TEN, RULES, Context, Nguon, Rule, load_sources, run_rules, skipped_rules
 
 __all__ = ["NHAN_CHUA_KIEM", "NHOM_TEN", "RULES", "Context", "Nguon", "Rule", "chua_kiem", "check", "load_sources",
