@@ -6,6 +6,7 @@ import math
 from dataclasses import dataclass
 
 from backend.building.assembly.assembler import Assembly
+from backend.building.door_swing import door_leaves, leaf_radius
 from backend.design.queries import rect
 from backend.outputs.drawings.axes import AxisGrid, axis_grid, draw_axes
 from backend.outputs.drawings.elements import Panel, Poly, RoomLabel, Text, base_polys, chain, fmt_level, text_width
@@ -117,17 +118,11 @@ def door_tags(asm: Assembly, storey: str, ten_cua: dict[str, str]) -> list[DoorT
         sgn = -1.0 if c.canh in ("truoc", "trai") else 1.0
         # nửa bề dày tường ngăn, hoặc phào chỉ nhô ra ngoài tường bao
         out.append(DoorTag((along, line + sgn * 0.12) if horizontal else (line + sgn * 0.12, along),
-                           (0.0, sgn) if horizontal else (sgn, 0.0), ten_cua[c.id], 0.35 + _leaf_radius(c)))
+                           (0.0, sgn) if horizontal else (sgn, 0.0), ten_cua[c.id], 0.35 + leaf_radius(c)))
     return out
 
 
 TAG_SIZE = 1.6
-
-
-def _leaf_radius(c) -> float:
-    if c.loai != "cua_di" or c.mau in NO_SWING:
-        return 0.0
-    return c.rong_m / 2 if c.rong_m > DOUBLE_LEAF_W else c.rong_m
 
 
 def tag_text(t: DoorTag, k: float, trong: bool = False) -> Text:
@@ -208,9 +203,7 @@ def _free_part(r: tuple[float, float, float, float], obstacles: list[tuple[float
     return best
 
 
-DOUBLE_LEAF_W = 1.3  # cửa rộng hơn mức này vẽ hai cánh
 CUT_HEIGHT = 1.2  # mặt bằng cắt ở cao này trên sàn; cửa sổ có bệ cao hơn thì không bị cắt qua
-NO_SWING = ("cuon", "thang_may")  # cửa cuốn, cửa lùa thang máy: không có cánh quét vào phòng
 
 
 def high_windows(asm: Assembly, storey: str) -> list[Poly]:
@@ -234,40 +227,15 @@ def high_windows(asm: Assembly, storey: str) -> list[Poly]:
 
 
 def door_swings(asm: Assembly, storey: str) -> list[Poly]:
-    """Cánh cửa mở 90° vào phòng ghi trong `cua.phong` và cung quét; cửa rộng hơn 1,3 m vẽ hai cánh."""
+    """Cánh cửa mở 90° vào phòng ghi trong `cua.phong` và cung quét."""
     out: list[Poly] = []
     for c in asm.bt.cua:
         room = asm.rooms.get(c.phong)
-        if c.mau in NO_SWING:
+        if room is None or room.tang != storey:
             continue
-        if c.loai == "cua_di" and room is not None and room.tang == storey:
-            out += _swing(c, room, asm.clear_rect(room))
-    return out
-
-
-def _swing(c, room, clear: tuple[float, float, float, float]) -> list[Poly]:
-    x0, y0, x1, y1 = clear
-    h = room.hcn
-    horizontal = c.canh in ("truoc", "sau")
-    edge = h.rong if horizontal else h.sau
-    along = (h.x if horizontal else h.y) + (c.cach_m if c.cach_m is not None else edge / 2)
-    face = {"truoc": y0, "sau": y1, "trai": x0, "phai": x1}[c.canh]
-    inward = 1.0 if c.canh in ("truoc", "trai") else -1.0
-    lo, hi = along - c.rong_m / 2, along + c.rong_m / 2
-
-    def pt(a: float, d: float) -> V2:
-        return (a, face + inward * d) if horizontal else (face + inward * d, a)
-
-    if c.rong_m > DOUBLE_LEAF_W:
-        leaves = [(lo, 1.0, c.rong_m / 2), (hi, -1.0, c.rong_m / 2)]
-    else:
-        e0, e1 = (x0, x1) if horizontal else (y0, y1)
-        leaves = [(lo, 1.0, c.rong_m)] if lo - e0 <= e1 - hi else [(hi, -1.0, c.rong_m)]
-    out = []
-    for a, sgn, r in leaves:
-        out.append(Poly([pt(a, 0.0), pt(a, r)], False, "door_leaf"))
-        steps = (math.pi / 2 * i / 16 for i in range(17))
-        out.append(Poly([pt(a + sgn * r * math.cos(t), r * math.sin(t)) for t in steps], False, "door_arc"))
+        for leaf in door_leaves(c, room, asm.clear_rect(room)):
+            out.append(Poly([leaf.hinge, leaf.at(leaf.r, math.pi / 2)], False, "door_leaf"))
+            out.append(Poly([leaf.at(leaf.r, math.pi / 2 * i / 16) for i in range(17)], False, "door_arc"))
     return out
 
 

@@ -36,9 +36,9 @@
     {"id": "P2-wc", "ten": "WC chung", "tang": "T2", "loai": "wc", "hcn": {"x": 10.2, "y": 11.0, "rong": 3.2, "sau": 1.6}},
     {"id": "P2-ngu3", "ten": "Phòng ngủ 3", "tang": "T2", "loai": "ngu", "hcn": {"x": 10.2, "y": 12.6, "rong": 3.2, "sau": 3.4}},
 
-    {"id": "P3-tho", "ten": "Phòng thờ", "tang": "T3", "loai": "tho", "hcn": {"x": 4.8, "y": 5.8, "rong": 5.4, "sau": 5.2}},
-    {"id": "P3-thang", "ten": "Sảnh cầu thang", "tang": "T3", "loai": "thang", "hcn": {"x": 4.8, "y": 11.0, "rong": 2.6, "sau": 5.0}, "mo_thong": ["P3-hanhlang"]},
-    {"id": "P3-hanhlang", "ten": "Hành lang", "tang": "T3", "loai": "hanh_lang", "hcn": {"x": 7.4, "y": 11.0, "rong": 2.8, "sau": 1.6}},
+    {"id": "P3-tho", "ten": "Phòng thờ", "tang": "T3", "loai": "tho", "hcn": {"x": 4.8, "y": 5.8, "rong": 5.4, "sau": 4.4}},
+    {"id": "P3-thang", "ten": "Sảnh cầu thang", "tang": "T3", "loai": "thang", "hcn": {"x": 4.8, "y": 10.2, "rong": 2.6, "sau": 5.8}, "mo_thong": ["P3-hanhlang"]},
+    {"id": "P3-hanhlang", "ten": "Hành lang", "tang": "T3", "loai": "hanh_lang", "hcn": {"x": 7.4, "y": 10.2, "rong": 2.8, "sau": 2.4}},
     {"id": "P3-giat", "ten": "Phòng giặt", "tang": "T3", "loai": "giat", "hcn": {"x": 7.4, "y": 12.6, "rong": 2.8, "sau": 3.4}}
   ],
   "cua": [
@@ -87,7 +87,7 @@
     {"id": "W3-tho-3", "loai": "cua_so", "mau": "vom", "phong": "P3-tho", "canh": "truoc", "cach_m": 4.2, "rong_m": 0.9, "cao_m": 2.0, "be_cua_m": 0.8},
     {"id": "W3-tho-4", "loai": "cua_so", "mau": "vom", "phong": "P3-tho", "canh": "trai", "cach_m": 2.6, "rong_m": 0.9, "cao_m": 1.8, "be_cua_m": 0.9},
     {"id": "D3-tho", "loai": "cua_di", "mau": "go", "phong": "P3-tho", "canh": "sau", "cach_m": 4.0, "rong_m": 0.9, "cao_m": 2.2},
-    {"id": "D3-santhuong", "loai": "cua_di", "mau": "kinh", "phong": "P3-hanhlang", "canh": "phai", "rong_m": 0.9, "cao_m": 2.3},
+    {"id": "D3-santhuong", "loai": "cua_di", "mau": "kinh", "phong": "P3-hanhlang", "canh": "phai", "cach_m": 1.6, "rong_m": 0.9, "cao_m": 2.3},
     {"id": "D3-giat", "loai": "cua_di", "mau": "go", "phong": "P3-giat", "canh": "truoc", "rong_m": 0.8, "cao_m": 2.1},
     {"id": "W3-giat-1", "loai": "cua_so", "mau": "chu_nhat", "phong": "P3-giat", "canh": "phai", "rong_m": 1.0, "cao_m": 1.2, "be_cua_m": 1.0},
     {"id": "W3-giat-2", "loai": "cua_so", "mau": "vom", "phong": "P3-giat", "canh": "sau", "rong_m": 0.9, "cao_m": 1.8, "be_cua_m": 0.9},

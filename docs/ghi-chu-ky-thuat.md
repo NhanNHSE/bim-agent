@@ -61,7 +61,8 @@ phiên: out/phien/<ngày-giờ>/  mo-ta.txt, vNNN.json, ifc/, xem/, nhat-ky.json
   (hai lối ra mà bước đầu đi ngược hướng nhau); `farthest` cho điểm xa nhất trong phòng (Bảng G.2b, G.3).
   `BanThietKe.cap_hoc` (tiểu học, THCS, THPT) và `so_cong_nhan` chọn ngưỡng cho trường học và nhà xưởng.
   Sảnh chỉ tính người ở tầng 1 (sảnh đón khách); sảnh thang dưới hầm, ở tum là lối đi phụ trợ (chú thích G.3).
-- Luật thoát nạn QCVN 06 ở `rules/egress_exits.py`, `egress_routes.py`, `fire_limits.py`, phần chung ở `egress_base.py` (tập `EGRESS`, 10 luật, nhóm `quy_chuan`, không áp cho nhà ở):
+- Luật thoát nạn QCVN 06 ở `rules/egress_exits.py`, `egress_routes.py`, `fire_limits.py`, phần chung ở `egress_base.py` (10 luật, nhóm `quy_chuan`, không áp cho nhà ở; phần buồng thang
+  ở `stairwells.py`):
   số lối ra của gian phòng (3.2.5) và của tầng (3.2.6, 3.2.7), lối ra phân tán (3.2.8), kích thước lối ra (3.2.9),
   hành lang (3.3.5, 3.3.6), vế thang (3.4.1–3.4.3), khoảng cách tới lối ra (Phụ lục G), chiều cao PCCC và diện tích
   tầng (Phụ lục H), buồng thang N1 khi cao trên 28 m (3.4.13, chỉ cảnh báo vì bản thiết kế không ghi loại buồng thang),
@@ -142,8 +143,21 @@ phiên: out/phien/<ngày-giờ>/  mo-ta.txt, vNNN.json, ifc/, xem/, nhat-ky.json
   lỗ sàn, thêm lan can `CT-<phòng>-LC` (dọc vế, cao 0,9 m) và `CT-<phòng>-LCT` (mép lỗ sàn tầng trên). `rong_ve_m` là bề
   rộng bản thang, chưa trừ lan can: luật so số này.
 - Dầm rơi vào lòng ô thang được `frame.py::clear_stairs` dời ra mép ô và gác lên hai dầm vuông góc (`kind = "thang"`). Hai
-  mép ô đã có dầm, hoặc không có chỗ gác, thì dầm để nguyên (vd ô thang sâu bằng cả khối nhà có hàng cột giữa): chưa có
-  luật nào báo, chỉ thấy ở số thông thủy trên tờ thang.
+  mép ô đã có dầm, hoặc không có chỗ gác, thì dầm để nguyên (vd ô thang sâu bằng cả khối nhà có hàng cột giữa): luật
+  `tren_dau_*` báo.
+- Luật buồng thang (quyết định 93) ở `rules/stairwells.py`, đo trên thang đã dựng (`asm.stairs`), không trên số khai báo:
+  - `chieu_toi_thang` (nhà ở), `chieu_toi_thoat_nan` (loại khác): từ bậc đầu ra tới tường hoặc lỗ sàn phải sâu ≥ bề rộng vế,
+    ở cả sàn dưới lẫn sàn trên. Cạnh chân thang không có tường (`mo_thong`) thì tính cả sàn phòng bên ngoài.
+  - `loi_vao_thang` (mọi loại): sau cửa phải có sàn; cánh không quét trúng bậc (`building/door_swing.py`, dùng chung với bản
+    vẽ mặt bằng); phòng thang phải thông ở phía chân thang. Cửa thuộc phòng nào thì cánh mở vào phòng đó, nên muốn đổi
+    chiều mở thì khai cửa ở phòng bên kia tường.
+  - `canh_cua_thang` (cảnh báo, không áp nhà ở): cánh mở 90° mà chiếu thang còn hẹp hơn vế tối thiểu.
+  - `tren_dau_thang` (nhà ở), `tren_dau_thoat_nan` (loại khác): `building/overhead.py` đo trên khối 3D từng điểm đặt chân,
+    lấy bề rộng liền còn cao từ 2 m. Dầm, cột nhô vào sát tường được phép nếu phần còn lại đủ vế tối thiểu (0,7 m nhà ở,
+    `required_flight` loại khác). Cột tính theo khung bao: khe giữa hai cánh thép chữ H không phải chỗ đi. Lưới đo 5 cm, sát
+    ngưỡng thì đo lại ở 1 cm.
+  - Chưa làm: chân thang luôn ở cạnh trước hoặc cạnh trái, chưa tự chọn theo lối vào; cửa mở theo chiều thoát (3.2.10) vẫn ở
+    danh sách chưa kiểm.
 - Thang máy (quyết định 40): `slabs.shaft_holes()` khoét sàn cho cả phòng thang và thang máy; `shaft_stacks()` gom
   phòng thang máy chồng nhau, `add_lifts()` đặt một IfcTransportElement `TM-<phòng thấp nhất>` mỗi chồng.
 - Từ vựng chung cư (quyết định 41, 42): `door_shapes.storefront` (cửa sổ `mat_kinh`), `lift_door`, `railing_shapes.glass_railing`

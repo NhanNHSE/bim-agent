@@ -135,7 +135,12 @@ def library_text() -> str:
         "chạy dọc cũng được chia cột ≤ 4,5 m. Chung cư, văn phòng sâu 15–22 m: chia thành các dải khối song song chạy "
         "dọc nhà (dải căn hộ phía trước, dải hành lang giữa, dải căn hộ phía sau), dải nào cũng có cạnh ngắn ≤ 8 m",
         "- cầu thang do máy tự sinh trong phòng loai = thang (thang chữ U); các tầng có thang phải xếp phòng thang "
-        "chồng đúng vị trí nhau",
+        "chồng đúng vị trí nhau. CHÂN THANG luôn ở cạnh trước (phòng thang dài theo chiều sâu) hoặc cạnh trái (dài "
+        "theo bề ngang); lên tới tầng trên cũng bước ra ở cạnh đó. Vế rộng = (bề ngang lọt lòng − 0,1) / 2, và ở mọi "
+        "tầng trước bậc đầu phải trống sâu ít nhất bằng vế. Vì vậy cho cạnh chân thang giáp hành lang, sảnh và ghi "
+        "mo_thong; khi đó phòng thang dài từ 0,28 × số bậc một vế + vế + 0,3 m; cạnh đó có tường và cửa thì dài thêm "
+        "một vế nữa. Số bậc một vế: tầng cao tới 3,15 m là 9, tới 3,5 m là 10, tới 3,85 m là 11, tới 4,2 m là 12. Hai "
+        "bên và cuối phòng thang là bậc thang, lỗ sàn: không đặt cửa đi của phòng khác mở vào đó (lỗi loi_vao_thang)",
         "- lưới cột (khoi.luoi_cot_m, vd 8,4): văn phòng, sàn lớn khai báo lưới cột thay cho cách chia khối hẹp ở "
         "trên. Máy chia đều mỗi cạnh khối thành các nhịp không quá luoi_cot_m, đặt cột ở MỌI giao điểm lưới (kể cả "
         "giữa sàn), dầm chạy theo đường lưới, ô sàn theo ô lưới; khi đó cạnh ngắn của khối không cần ≤ 8 m (khối "
@@ -248,8 +253,9 @@ m²), tức 2 buồng thang bộ đặt xa nhau: hai lối ra cách nhau ít nh�
 trường, sàn văn phòng lớn) cũng cần 2 cửa ra. Ở tầng 1 mỗi buồng thang ra thẳng ngoài trời hoặc qua hành lang, sảnh, \
 không đi xuyên một phòng chức năng. Cửa trên lối ra thoát nạn rộng từ 0,8 m (từ 1,2 m khi phục vụ hơn 50 người), cao \
 từ 1,9 m; hành lang rộng từ 1 m lọt lòng (1,2 m khi hơn 50 người dùng, chung cư khi hơn 15 người); cửa ra khỏi buồng \
-thang ở tầng 1 không hẹp hơn vế thang; đáy dầm trên đường thoát nạn cao từ 2 m. Nhà cao PCCC trên 28 m cần buồng thang \
-không nhiễm khói N1: ghi vào gia_dinh.
+thang ở tầng 1 không hẹp hơn vế thang và mở ra ngoài buồng thang (phong = hành lang, sảnh); cửa mở vào buồng thang ở \
+tầng trên cần chiếu tới sâu từ bề rộng cánh + 0,9 m; đáy dầm trên đường thoát nạn cao từ 2 m. Nhà cao PCCC trên 28 m \
+cần buồng thang không nhiễm khói N1: ghi vào gia_dinh.
 - kiểm chung cư: QCVN 04. Căn hộ từ 25 m² (kể ban công giáp căn), phòng ngủ từ 9 m², phòng ở thông thủy từ 2,6 m (tầng \
 cao từ 3 m); căn hộ không có ban công thì cần một cửa sổ lỗ từ 0,6 m × 0,6 m để cứu nạn; nhà từ 5 tầng (kể tum) có \
 thang máy, từ 10 tầng 2 thang, mỗi thang tối đa 70 căn. Tầng có tổng diện tích căn hộ hơn 500 m² cần 2 buồng thang. \

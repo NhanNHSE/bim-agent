@@ -46,8 +46,9 @@ building/             bản thiết kế → mô hình → file IFC
   library/              hình cửa, cột, lan can, cầu thang; bảng vật liệu; gói phong cách (styles/*.json)
   geometry/             toán hình học thuần: lưới, mặt bằng, mái cong
   frame.py              khung bê tông, khung gỗ tự sinh; steel_shapes.py: tiết diện thép, mái tôn
+  door_swing.py         chỗ cánh cửa quét qua; overhead.py: khoảng trống trên đầu, đo trên khối 3D
   model.py              mô hình trung gian (dữ liệu thuần); ifc_writer.py: nơi duy nhất ghi file IFC
-rules/                bộ luật: công năng, quy chuẩn, thoát nạn, PCCC, kết cấu, trường học, chung cư, nhà xưởng;
+rules/                bộ luật: công năng, quy chuẩn, buồng thang, thoát nạn, PCCC, kết cấu, trường học, chung cư, nhà xưởng;
                       coverage.py: đã kiểm gì và chưa kiểm gì; sources.json: điều khoản trích dẫn
 outputs/              mọi thứ xuất ra từ mô hình
   drawings/             bản vẽ 2D (bắt đầu từ drawing_set.py)

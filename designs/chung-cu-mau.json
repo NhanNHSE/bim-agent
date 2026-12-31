@@ -164,7 +164,19 @@
       "hcn": {
         "x": 19.25,
         "y": 19.8,
-        "rong": 3.75,
+        "rong": 2.55,
+        "sau": 6.0
+      }
+    },
+    {
+      "id": "DIEN-T1",
+      "ten": "Phòng điện nước",
+      "tang": "T1",
+      "loai": "kho",
+      "hcn": {
+        "x": 21.8,
+        "y": 19.8,
+        "rong": 1.2,
         "sau": 6.0
       }
     },
@@ -236,7 +248,19 @@
       "hcn": {
         "x": 19.25,
         "y": 19.8,
-        "rong": 3.75,
+        "rong": 2.55,
+        "sau": 6.0
+      }
+    },
+    {
+      "id": "DIEN-T2",
+      "ten": "Phòng điện nước",
+      "tang": "T2",
+      "loai": "kho",
+      "hcn": {
+        "x": 21.8,
+        "y": 19.8,
+        "rong": 1.2,
         "sau": 6.0
       }
     },
@@ -368,7 +392,19 @@
       "hcn": {
         "x": 19.25,
         "y": 19.8,
-        "rong": 3.75,
+        "rong": 2.55,
+        "sau": 6.0
+      }
+    },
+    {
+      "id": "DIEN-TUM",
+      "ten": "Phòng điện nước",
+      "tang": "TUM",
+      "loai": "kho",
+      "hcn": {
+        "x": 21.8,
+        "y": 19.8,
+        "rong": 1.2,
         "sau": 6.0
       }
     },
@@ -414,9 +450,9 @@
       "id": "D-S-T1",
       "loai": "cua_di",
       "mau": "go",
-      "phong": "S-T1",
-      "canh": "truoc",
-      "cach_m": 1.875,
+      "phong": "HL-T1",
+      "canh": "sau",
+      "cach_m": 12.525,
       "rong_m": 1.0,
       "cao_m": 2.2
     },
@@ -426,7 +462,7 @@
       "mau": "chu_nhat",
       "phong": "S-T1",
       "canh": "sau",
-      "cach_m": 1.875,
+      "cach_m": 1.275,
       "rong_m": 1.2,
       "cao_m": 1.0,
       "be_cua_m": 1.4
@@ -448,6 +484,16 @@
       "phong": "RAC-T1",
       "canh": "truoc",
       "cach_m": 0.775,
+      "rong_m": 0.8,
+      "cao_m": 2.1
+    },
+    {
+      "id": "D-DIEN-T1",
+      "loai": "cua_di",
+      "mau": "go",
+      "phong": "DIEN-T1",
+      "canh": "truoc",
+      "cach_m": 0.6,
       "rong_m": 0.8,
       "cao_m": 2.1
     },
@@ -732,7 +778,7 @@
       "mau": "go",
       "phong": "S-T2",
       "canh": "truoc",
-      "cach_m": 1.875,
+      "cach_m": 1.275,
       "rong_m": 1.0,
       "cao_m": 2.2
     },
@@ -742,7 +788,7 @@
       "mau": "chu_nhat",
       "phong": "S-T2",
       "canh": "sau",
-      "cach_m": 1.875,
+      "cach_m": 1.275,
       "rong_m": 1.2,
       "cao_m": 1.0,
       "be_cua_m": 1.4
@@ -764,6 +810,16 @@
       "phong": "RAC-T2",
       "canh": "truoc",
       "cach_m": 0.775,
+      "rong_m": 0.8,
+      "cao_m": 2.1
+    },
+    {
+      "id": "D-DIEN-T2",
+      "loai": "cua_di",
+      "mau": "go",
+      "phong": "DIEN-T2",
+      "canh": "truoc",
+      "cach_m": 0.6,
       "rong_m": 0.8,
       "cao_m": 2.1
     },
@@ -1034,7 +1090,7 @@
       "mau": "go",
       "phong": "S-TUM",
       "canh": "truoc",
-      "cach_m": 1.875,
+      "cach_m": 1.275,
       "rong_m": 1.0,
       "cao_m": 2.2
     },
@@ -1044,7 +1100,7 @@
       "mau": "chu_nhat",
       "phong": "S-TUM",
       "canh": "sau",
-      "cach_m": 1.875,
+      "cach_m": 1.275,
       "rong_m": 1.2,
       "cao_m": 1.0,
       "be_cua_m": 1.4
@@ -1056,6 +1112,16 @@
       "phong": "RAC-TUM",
       "canh": "truoc",
       "cach_m": 0.775,
+      "rong_m": 0.8,
+      "cao_m": 2.1
+    },
+    {
+      "id": "D-DIEN-TUM",
+      "loai": "cua_di",
+      "mau": "go",
+      "phong": "DIEN-TUM",
+      "canh": "truoc",
+      "cach_m": 0.6,
       "rong_m": 0.8,
       "cao_m": 2.1
     },

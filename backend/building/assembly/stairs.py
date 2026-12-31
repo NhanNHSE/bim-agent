@@ -17,7 +17,7 @@ from backend.building.library.shape_base import Parts
 from backend.building.library.u_stair import GAP, INSET, StairLayout
 from backend.building.model import Element, MeshItem
 from backend.design.queries import rect
-from backend.design.schema import Phong
+from backend.design.schema import BanThietKe, Phong
 
 if TYPE_CHECKING:
     from backend.building.assembly.assembler import Assembly
@@ -40,11 +40,15 @@ class Stair:
         return f"CT-{self.room.id}"
 
 
+def step_limits(bt: BanThietKe) -> dict[str, float]:
+    """Giới hạn bậc riêng của loại công trình, truyền vào `u_stair.layout`."""
+    primary = bt.loai_cong_trinh == "truong_hoc" and bt.cap_hoc == "tieu_hoc"
+    return {"riser_max": PRIMARY_RISER, "slope_deg": PRIMARY_SLOPE} if primary else {}
+
+
 def plan_stairs(asm: Assembly) -> dict[str, Stair]:
     """Id phòng thang tầng dưới → cầu thang đi lên từ phòng đó, xếp theo tầng."""
-    tang = asm.bt.tang
-    primary = asm.bt.loai_cong_trinh == "truong_hoc" and asm.bt.cap_hoc == "tieu_hoc"
-    kw = {"riser_max": PRIMARY_RISER, "slope_deg": PRIMARY_SLOPE} if primary else {}
+    tang, kw = asm.bt.tang, step_limits(asm.bt)
     out = {}
     for lower, upper in zip(tang, tang[1:], strict=False):
         for p in asm.bt.phong:
@@ -91,8 +95,8 @@ def floor_landings(asm: Assembly) -> float:
 # ───────────────────────── cạnh ô thang không có tường ─────────────────────────
 
 
-def _open_spans(asm: Assembly, p: Phong, horizontal: bool, line: float, lo: float,
-                hi: float) -> list[tuple[float, float]]:
+def open_spans(asm: Assembly, p: Phong, horizontal: bool, line: float, lo: float,
+               hi: float) -> list[tuple[float, float]]:
     """Các đoạn không tường của cạnh phòng nằm trên đường `line`, từ lo tới hi (toạ độ mô hình)."""
     mid = ((lo + hi) / 2, line) if horizontal else (line, (lo + hi) / 2)
     if point_on_loops(mid, asm.loops.get(p.tang, [])):
@@ -119,7 +123,7 @@ def open_sides(asm: Assembly, p: Phong, lay: StairLayout) -> dict[str, list[tupl
     else:
         spans = {"ve_1": (False, h.x, h.y, h.y2, oy), "ve_2": (False, h.x2, h.y, h.y2, oy),
                  "chieu_nghi": (True, h.y2, h.x, h.x2, ox)}
-    return {k: [(a - o, b - o) for a, b in _open_spans(asm, p, horiz, line, lo, hi)]
+    return {k: [(a - o, b - o) for a, b in open_spans(asm, p, horiz, line, lo, hi)]
             for k, (horiz, line, lo, hi, o) in spans.items()}
 
 

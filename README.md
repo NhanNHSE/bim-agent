@@ -139,7 +139,7 @@ flowchart LR
 2. **Kiểm tra bằng code, không bằng cảm giác.** Bộ luật kiểm các lỗi như:
    - phòng chồng nhau, phòng nằm ngoài khối nhà, cửa không có tường;
    - diện tích so với yêu cầu, chiều cao thông thủy, ánh sáng tự nhiên;
-   - cầu thang, lan can, hành lang;
+   - cầu thang, lan can, hành lang; cửa mở vào bậc thang, đi thang vướng đầu;
    - mật độ xây dựng, vượt ranh đất;
    - kết cấu sơ bộ: nhịp dầm, cột không có gì đỡ, cửa cắt qua dầm.
 

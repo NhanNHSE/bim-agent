@@ -31,7 +31,8 @@ def test_rules_are_registered_for_non_house_types_with_sources():
     sources = load_sources()
     assert EGRESS_RULES == {"so_loi_ra_tang", "loi_ra_gian_phong", "loi_ra_phan_tan", "kich_thuoc_loi_ra",
                             "hanh_lang_thoat_nan", "ve_thang_thoat_nan", "khoang_cach_thoat_nan", "chieu_cao_pccc",
-                            "nha_cao_tren_28m", "thang_ra_ngoai"}
+                            "nha_cao_tren_28m", "thang_ra_ngoai", "chieu_toi_thoat_nan",
+                            "canh_cua_thang", "tren_dau_thoat_nan"}
     for ma in EGRESS_RULES:
         r = RULES[ma]
         assert r.nhom == "quy_chuan" and "nha_o" not in r.loai and {"van_phong", "chung_cu"} <= r.loai, ma

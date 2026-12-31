@@ -19,12 +19,13 @@ class Topic:
     nguon: tuple[str, ...]  # tiền tố khoá nguồn của các luật mà mục này nói tới
 
 
-EGRESS = Topic("số và kích thước lối ra, hành lang, cầu thang thoát nạn, khoảng cách thoát nạn, chiều cao PCCC "
-               "(QCVN 06:2022 chương 3 và phụ lục G, H)", ("qcvn06_",))
+EGRESS = Topic("số và kích thước lối ra, hành lang, cầu thang thoát nạn (vế, chiếu thang, cánh cửa mở vào buồng thang, "
+               "khoảng trống trên đầu), khoảng cách thoát nạn, chiều cao PCCC (QCVN 06:2022 chương 3 và phụ lục G, H)",
+               ("qcvn06_",))
 EGRESS_PAGODA = Topic("số và kích thước lối ra, hành lang, cầu thang thoát nạn (QCVN 06:2022 chương 3)", ("qcvn06_",))
 STRUCTURE = Topic("kết cấu sơ bộ: nhịp dầm, ô sàn, cột không có cột đỡ, cửa cắt qua dầm hay đè lên cột",
                   ("so_bo_ket_cau", "nguyen_tac"))
-COMMON = Topic("lối đi tới mọi phòng, ranh đất, mái, diện tích người dùng nêu, mô hình IFC",
+COMMON = Topic("lối đi tới mọi phòng, cửa vào buồng thang, ranh đất, mái, diện tích người dùng nêu, mô hình IFC",
                ("nguyen_tac", "yeu_cau_nguoi_dung", "ifc4"))
 
 CHECKED_BY_TYPE: dict[str, tuple[Topic, ...]] = {

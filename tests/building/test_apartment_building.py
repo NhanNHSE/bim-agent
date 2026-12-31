@@ -192,7 +192,7 @@ def test_flat_roof_has_a_waterproof_layer_except_under_the_stair_tower(asm):
     area = 0.0
     for it in roof[0].items:
         area += _poly_area(it.profile) - sum(_poly_area(h) for h in it.holes)
-    assert area == pytest.approx(24 * 12 - 6 * 6, abs=0.01)
+    assert area == pytest.approx(24 * 12 - 6 * 7, abs=0.01)
 
 
 def _poly_area(pts):
@@ -211,7 +211,7 @@ def test_parapet_runs_round_the_roof_edge_but_not_along_the_stair_tower(asm):
     assert x0 >= 5 - 0.031 and x1 <= 29 + 0.031 and y0 >= 8 - 0.031 and y1 <= 20 + 0.031  # mặt ngoài thẳng mặt tường
     tum = parapets(asm, "MAIT")
     assert len(tum) == 1 and tum[0].props["cao_m"] == pytest.approx(0.6)
-    assert tum[0].props["dai_m"] == pytest.approx(24, abs=0.01)
+    assert tum[0].props["dai_m"] == pytest.approx(2 * (6 + 7), abs=0.01)
     assert zrange(tum[0])[1] == pytest.approx(13.8 + 0.6)
 
 
@@ -271,8 +271,8 @@ def test_lifts_link_storeys_for_the_access_rule():
     raw = tower()
     raw["cua"] = [c for c in raw["cua"] if c.get("id") not in ("DS2", "DST")]  # tầng 2 trở lên chỉ đi bằng thang máy
     raw["phong"] = [p for p in raw["phong"] if p["id"] not in ("S-T2", "S-TUM")]
-    raw["phong"] += [_room("S-T2", "Kho", "T2", "kho", _hcn(17, 14, 3, 6)),
-                     _room("S-TUM", "Kho", "TUM", "kho", _hcn(17, 14, 3, 6))]
+    raw["phong"] += [_room("S-T2", "Kho", "T2", "kho", _hcn(17, 13, 3, 7)),
+                     _room("S-TUM", "Kho", "TUM", "kho", _hcn(17, 13, 3, 7))]
     raw["cua"] += [_door("DS2", "S-T2", "truoc", 1.2, cach_m=1.5), _door("DST", "S-TUM", "phai", 1.0, cach_m=1.5)]
     bt = BanThietKe.model_validate(raw)
     assert not [f for f in check(bt) if f.ma == "loi_di"]

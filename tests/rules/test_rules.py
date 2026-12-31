@@ -52,15 +52,15 @@ NHA = {
     "cua": [
         door("D1-chinh", "P1-khach", "truoc", rong=1.2, cao=2.4),
         win("W1-khach", "P1-khach", "truoc", cach_m=1.2),
-        door("D1-bep", "P1-bep", "phai"),
+        door("D1-bep", "P1-bep", "phai", cach_m=1.5),
         win("W1-bep", "P1-bep", "trai"),
-        door("D1-wc", "P1-wc", "phai", rong=0.7),
+        door("D1-wc", "P1-wc", "truoc", rong=0.7),
         door("D2-bc", "P2-ngu", "truoc", cach_m=3.0, rong=1.0),
         win("W2-ngu", "P2-ngu", "truoc", cach_m=1.2),
         door("D2-ngu", "P2-ngu", "sau", cach_m=4.7),
-        door("D2-ngu2", "P2-ngu2", "phai"),
+        door("D2-ngu2", "P2-ngu2", "phai", cach_m=1.0),
         win("W2-ngu2", "P2-ngu2", "trai"),
-        door("D2-wc", "P2-wc", "phai", rong=0.7),
+        door("D2-wc", "P2-wc", "truoc", rong=0.7),
     ],
     "ban_cong": [{"id": "BC", "ten": "Ban công", "tang": "T2", "hcn": H(3, 3, 4, 1)}],
     "mai": [{"id": "MAI", "hcn": H(2, 4, 6, 12), "tren_tang": "T2", "vuon_m": 0.6}],
@@ -189,7 +189,7 @@ def test_unreachable_room():
     d = nha()
     drop(d, "cua", "D2-ngu2")
     found = hits(d, "loi_di", "loi")
-    assert [f.doi_tuong for f in found] == [("P2-ngu2",)]
+    assert [f.doi_tuong for f in found] == [("P2-ngu2",), ("P2-wc",)]  # WC đi qua phòng ngủ 2
 
 
 def test_door_into_thin_air():
@@ -404,7 +404,7 @@ def test_deliberately_wrong_villa_is_caught():
         ("loi_di", "D2-ngu2-hong"),
         ("cua_cat_dam", "W1-thang"),
         ("ban_cong_dua", "BC-ngu2"),
-        ("mai_xuyen_khoi", "MAI-trai"),
+        ("mai_xuyen_khoi", "MAI-trai"), ("tren_dau_thang", "CT-P2-thang"),  # mái lấn đúng vào ô thang
         ("vuot_ranh_dat", "M-C-04"), ("vuot_ranh_dat", "M-C-10"), ("vuot_ranh_dat", "M-C-14"),
         ("vuot_ranh_dat", "M-C-18"),
     }

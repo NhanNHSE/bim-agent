@@ -106,7 +106,8 @@
    },
    "ho": "song_thep",
    "mo_thong": [
-    "HLB-1"
+    "HLB-1",
+    "TA-1"
    ]
   },
   {
@@ -122,7 +123,8 @@
    },
    "ho": "song_thep",
    "mo_thong": [
-    "HLA-1"
+    "HLA-1",
+    "TB-1"
    ]
   },
   {
@@ -135,7 +137,10 @@
     "y": 36.4,
     "rong": 4.5,
     "sau": 7.2
-   }
+   },
+   "mo_thong": [
+    "HLA-1"
+   ]
   },
   {
    "id": "WCA1-1",
@@ -195,7 +200,10 @@
     "y": 21.25,
     "rong": 7.2,
     "sau": 4.25
-   }
+   },
+   "mo_thong": [
+    "HLB-1"
+   ]
   },
   {
    "id": "WCB1-1",
@@ -282,7 +290,8 @@
    },
    "ho": "song_thep",
    "mo_thong": [
-    "HLB-2"
+    "HLB-2",
+    "TA-2"
    ]
   },
   {
@@ -298,7 +307,8 @@
    },
    "ho": "song_thep",
    "mo_thong": [
-    "HLA-2"
+    "HLA-2",
+    "TB-2"
    ]
   },
   {
@@ -311,7 +321,10 @@
     "y": 36.4,
     "rong": 4.5,
     "sau": 7.2
-   }
+   },
+   "mo_thong": [
+    "HLA-2"
+   ]
   },
   {
    "id": "WCA1-2",
@@ -371,7 +384,10 @@
     "y": 21.25,
     "rong": 7.2,
     "sau": 4.25
-   }
+   },
+   "mo_thong": [
+    "HLB-2"
+   ]
   },
   {
    "id": "WCB1-2",
@@ -435,16 +451,6 @@
   }
  ],
  "cua": [
-  {
-   "id": "D-TA-1",
-   "loai": "cua_di",
-   "mau": "go",
-   "phong": "TA-1",
-   "canh": "truoc",
-   "cach_m": 2.25,
-   "rong_m": 1.4,
-   "cao_m": 2.4
-  },
   {
    "id": "W-TA-1",
    "loai": "cua_so",
@@ -625,16 +631,6 @@
    "rong_m": 2.4,
    "cao_m": 1.6,
    "be_cua_m": 0.9
-  },
-  {
-   "id": "D-TB-1",
-   "loai": "cua_di",
-   "mau": "go",
-   "phong": "TB-1",
-   "canh": "trai",
-   "cach_m": 2.125,
-   "rong_m": 1.4,
-   "cao_m": 2.4
   },
   {
    "id": "W-TB-1",
@@ -873,16 +869,6 @@
    "be_cua_m": 0.9
   },
   {
-   "id": "D-TA-2",
-   "loai": "cua_di",
-   "mau": "go",
-   "phong": "TA-2",
-   "canh": "truoc",
-   "cach_m": 2.25,
-   "rong_m": 1.4,
-   "cao_m": 2.4
-  },
-  {
    "id": "W-TA-2",
    "loai": "cua_so",
    "mau": "chu_nhat",
@@ -1062,16 +1048,6 @@
    "rong_m": 2.4,
    "cao_m": 1.6,
    "be_cua_m": 0.9
-  },
-  {
-   "id": "D-TB-2",
-   "loai": "cua_di",
-   "mau": "go",
-   "phong": "TB-2",
-   "canh": "trai",
-   "cach_m": 2.125,
-   "rong_m": 1.4,
-   "cao_m": 2.4
   },
   {
    "id": "W-TB-2",
