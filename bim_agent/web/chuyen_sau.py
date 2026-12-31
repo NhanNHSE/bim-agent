@@ -18,6 +18,7 @@ import re
 import threading
 import time
 import typing
+from collections.abc import Iterable
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -493,11 +494,12 @@ def thiet_ke(d: Path) -> dict[str, Any]:
     }
 
 
-def _ne_cot(design: dict[str, Any], thao_tac: list[dict[str, Any]]) -> dict[str, Any]:
-    """Cửa vừa thêm mà đè lên cột (giao diện không biết cột khuất trong tường): dời tới chỗ gần nhất luật gợi ý, nếu ở
-    đó hết lỗi mà không sinh lỗi khác. Không có chỗ thì để nguyên, kiểm tra nhanh sẽ báo."""
+def _ne_cot(design: dict[str, Any], thao_tac: list[dict[str, Any]], keo: Iterable[str] = ()) -> dict[str, Any]:
+    """Cửa vừa thêm hoặc vừa kéo trên mặt bằng (`keo`) mà đè lên cột (giao diện không biết cột khuất trong tường): dời
+    tới chỗ gần nhất luật gợi ý, nếu ở đó hết lỗi mà không sinh lỗi khác. Không có chỗ thì để nguyên, kiểm tra nhanh
+    sẽ báo."""
     ids = {str(_dict(op.get("gia_tri")).get("id")) for op in thao_tac if op.get("lam") == "them" and
-           op.get("muc") == "cua"}
+           op.get("muc") == "cua"} | set(keo)
     if not ids or len(ids) > 2:  # cả tầng chép lại thì để người dùng xem từng cửa
         return design
 
@@ -518,8 +520,9 @@ def _ne_cot(design: dict[str, Any], thao_tac: list[dict[str, Any]]) -> dict[str,
     return design
 
 
-def sua_nhap(d: Path, thao_tac: list[dict[str, Any]]) -> dict[str, Any]:
-    """Áp một lô thao tác (đúng dạng của công cụ sua_thiet_ke) lên bản nháp. Bản nháp trùng bản gốc thì tự bỏ."""
+def sua_nhap(d: Path, thao_tac: list[dict[str, Any]], keo: Iterable[str] = ()) -> dict[str, Any]:
+    """Áp một lô thao tác (đúng dạng của công cụ sua_thiet_ke) lên bản nháp. `keo`: mã cửa vừa kéo, được tự né cột.
+    Bản nháp trùng bản gốc thì tự bỏ."""
     d = Path(d)
     with _khoa:
         s = Session(d)
@@ -541,7 +544,7 @@ def sua_nhap(d: Path, thao_tac: list[dict[str, Any]]) -> dict[str, Any]:
             loi = _loi_truong(design, e)
             raise LoiKhuon("Chưa lưu: " + "; ".join(f"{x['truong'] or x['muc']} {x['thong_diep']}" for x in loi),
                            loi) from None
-        design = _ne_cot(design, thao_tac)
+        design = _ne_cot(design, thao_tac, keo)
         changes = so_sanh(s.version(tu_ban), design)
         if changes:
             _ghi_nhap(d, {"tu_ban": tu_ban, "luc": time.time(), "ban_thiet_ke": design, "thay_doi": changes})

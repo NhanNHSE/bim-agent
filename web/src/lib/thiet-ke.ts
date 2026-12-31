@@ -172,8 +172,8 @@ export type CaiDat = {
 export type ThaoTac =
   | { lam: "sua"; muc: string; id?: string; gia_tri: Record<string, unknown> }
   | { lam: "them"; muc: string; gia_tri: Record<string, unknown> }
-  | { lam: "xoa"; muc: string; id: string }
-  | { lam: "thay"; muc: string; gia_tri: unknown[] };
+  | { lam: "xoa"; muc: string; id?: string }
+  | { lam: "thay"; muc: string; gia_tri: unknown };
 
 /** Mục chung không có id trong bản thiết kế: khoá bắt đầu bằng "_" (id thật không bao giờ bắt đầu như vậy). */
 export const MUC_CHUNG = {

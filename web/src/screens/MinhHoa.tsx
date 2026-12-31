@@ -8,7 +8,7 @@ const NET = "#3B3F46";
 const NET_NHAT = "#9AA3AF";
 
 /** Mép cửa trên mặt bằng: đoạn thẳng trên cạnh của phòng. */
-function doanCua(h: HCN, c: Cua): [number, number, number, number] {
+export function doanCua(h: HCN, c: Cua): [number, number, number, number] {
   const dai = c.canh === "truoc" || c.canh === "sau" ? h.rong : h.sau;
   const tam = c.cach_m ?? dai / 2;
   const a = tam - c.rong_m / 2;
@@ -19,7 +19,7 @@ function doanCua(h: HCN, c: Cua): [number, number, number, number] {
   return [h.x + h.rong, h.y + a, h.x + h.rong, h.y + b];
 }
 
-function tangCua(bt: BanThietKe, id: string): string | undefined {
+export function tangCua(bt: BanThietKe, id: string): string | undefined {
   const c = (bt.cua ?? []).find((x) => x.id === id);
   if (c) return bt.phong.find((p) => p.id === c.phong)?.tang;
   return (

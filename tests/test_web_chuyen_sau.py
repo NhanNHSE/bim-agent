@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import time
+from pathlib import Path
 
 import pytest
 
@@ -363,3 +364,22 @@ def test_every_kind_of_item_can_be_added_or_removed_and_is_named_in_the_change_l
                 assert cs.so_sanh(d, e)[-1].startswith("Bỏ ") and cs.so_sanh(e, d)[-1].startswith("Thêm ")
                 seen.add(muc)
     assert seen == set(cs.LIST_SECTIONS) - {"doc_xe"}  # căn mẫu nào cũng không có dốc xe
+
+
+def test_only_a_dragged_door_is_moved_off_a_hidden_column():
+    """Cửa kéo trên mặt bằng đè lên cột khuất trong tường thì tự né; cửa sửa bằng số thì giữ đúng số người dùng gõ."""
+    from bim_agent.agent.tools import apply_ops
+
+    d = json.loads(Path("designs/biet-thu-mau.json").read_text(encoding="utf-8"))
+    for c in d["cua"]:
+        for cach in [x / 10 for x in range(8, 45, 2)]:
+            ops = [{"lam": "sua", "muc": "cua", "id": c["id"], "gia_tri": {"cach_m": cach}}]
+            thu = apply_ops(d, ops)
+            loi = [f for f in cs._kiem(thu)[0] if f["muc"] == "loi"]
+            if [f["ma"] for f in loi] != ["cua_trung_cot"] or "dời cửa tới" not in loi[0]["noi_dung"]:
+                continue
+            assert cs._ne_cot(thu, ops) == thu
+            sau = cs._ne_cot(thu, ops, [c["id"]])
+            assert sau != thu and not [f for f in cs._kiem(sau)[0] if f["muc"] == "loi"]
+            return
+    raise AssertionError("không tìm được vị trí cửa nào đè cột để thử")

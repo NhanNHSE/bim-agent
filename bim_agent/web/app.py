@@ -60,6 +60,7 @@ class DonGia(BaseModel):
 
 class ThaoTac(BaseModel):
     thao_tac: list[dict[str, Any]]  # đúng dạng của công cụ sua_thiet_ke; kiểm ở chuyen_sau.sua_nhap
+    keo: list[str] = []  # mã cửa vừa kéo trên mặt bằng: đè lên cột thì được tự dời
 
 
 class QuayLai(BaseModel):
@@ -261,7 +262,7 @@ def create_app(du_an: Path = DU_AN, dist: Path = DIST, chay_nen: bool = True) ->
     @app.put("/api/du-an/{ma}/nhap", response_model=None)
     def sua_nhap(ma: str, body: ThaoTac) -> dict | JSONResponse:
         try:
-            return cs.sua_nhap(kho.dir(ma), body.thao_tac)
+            return cs.sua_nhap(kho.dir(ma), body.thao_tac, body.keo)
         except cs.LoiKhuon as e:
             return JSONResponse({"loi": str(e), "loi_truong": e.loi_truong}, status_code=400)
         except ValueError as e:

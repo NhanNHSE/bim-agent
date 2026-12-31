@@ -8,23 +8,23 @@ import { soTang, tang1, timChon, type BanCong, type BanThietKe, type Cua, type H
 export type KetQua = { ops: ThaoTac[]; chon: string } | { loi: string };
 export type HanhDong = { nhan: string; lam: () => KetQua; xoa?: boolean };
 
-type Canh = "truoc" | "sau" | "trai" | "phai";
-type Doan = [number, number];
-const CANH: Canh[] = ["truoc", "sau", "trai", "phai"];
+export type Canh = "truoc" | "sau" | "trai" | "phai";
+export type Doan = [number, number];
+export const CANH: Canh[] = ["truoc", "sau", "trai", "phai"];
 const DOI: Record<Canh, Canh> = { truoc: "sau", sau: "truoc", trai: "phai", phai: "trai" };
 const TEN_CANH: Record<Canh, string> = { truoc: "phía trước", sau: "phía sau", trai: "bên trái", phai: "bên phải" };
 const E = 1e-6;
-const HO_CUA = 0.2; // khoảng tường tối thiểu giữa cửa mới và góc phòng, tường ngăn, cửa khác
-const HO_GOC = 0.4; // tường ngoài: chừa thêm bề dày tường ở góc nhà
+export const HO_CUA = 0.2; // khoảng tường tối thiểu giữa cửa mới và góc phòng, tường ngăn, cửa khác
+export const HO_GOC = 0.4; // tường ngoài: chừa thêm bề dày tường ở góc nhà
 
-const tron = (x: number) => Math.round(x * 1000) / 1000;
-const tron5 = (x: number) => tron(Math.round(x * 20) / 20);
-const ngang = (c: string) => c === "truoc" || c === "sau";
-const dai = (h: HCN, c: string) => (ngang(c) ? h.rong : h.sau);
+export const tron = (x: number) => Math.round(x * 1000) / 1000;
+export const tron5 = (x: number) => tron(Math.round(x * 20) / 20);
+export const ngang = (c: string) => c === "truoc" || c === "sau";
+export const dai = (h: HCN, c: string) => (ngang(c) ? h.rong : h.sau);
 /** Toạ độ đường thẳng chứa cạnh, và đầu nhỏ của cạnh trên trục dọc theo nó. */
-const duong = (h: HCN, c: string) => (c === "truoc" ? h.y : c === "sau" ? h.y + h.sau : c === "trai" ? h.x : h.x + h.rong);
-const dau = (h: HCN, c: string) => (ngang(c) ? h.x : h.y);
-const tamCua = (c: Cua, h: HCN) => c.cach_m ?? dai(h, c.canh) / 2;
+export const duong = (h: HCN, c: string) => (c === "truoc" ? h.y : c === "sau" ? h.y + h.sau : c === "trai" ? h.x : h.x + h.rong);
+export const dau = (h: HCN, c: string) => (ngang(c) ? h.x : h.y);
+export const tamCua = (c: Cua, h: HCN) => c.cach_m ?? dai(h, c.canh) / 2;
 const chong = (a: HCN, b: HCN) =>
   a.x < b.x + b.rong - E && b.x < a.x + a.rong - E && a.y < b.y + b.sau - E && b.y < a.y + a.sau - E;
 const trongLo = (h: HCN, bt: BanThietKe) =>
@@ -32,9 +32,9 @@ const trongLo = (h: HCN, bt: BanThietKe) =>
 const trong = (a: HCN, b: HCN) =>
   a.x >= b.x - E && a.y >= b.y - E && a.x + a.rong <= b.x + b.rong + E && a.y + a.sau <= b.y + b.sau + E;
 
-const viTriTang = (bt: BanThietKe, id: string) => bt.tang.findIndex((t) => t.id === id);
-const coO = (k: Khoi, i: number, bt: BanThietKe) => viTriTang(bt, k.tu_tang) <= i && i <= viTriTang(bt, k.den_tang);
-const phongCua = (bt: BanThietKe, c: Cua) => bt.phong.find((p) => p.id === c.phong);
+export const viTriTang = (bt: BanThietKe, id: string) => bt.tang.findIndex((t) => t.id === id);
+export const coO = (k: Khoi, i: number, bt: BanThietKe) => viTriTang(bt, k.tu_tang) <= i && i <= viTriTang(bt, k.den_tang);
+export const phongCua = (bt: BanThietKe, c: Cua) => bt.phong.find((p) => p.id === c.phong);
 
 const DS_ID = ["tang", "khoi", "phong", "cua", "cot", "ban_cong", "mai", "bac", "doc_xe", "vach_kinh", "lam", "cau_truc"] as const;
 /** Sinh mã mới theo mã có sẵn: "W-07" → "W-08", "BC" → "BC-2"; không trùng mã nào trong bản, kể cả mã vừa sinh. */
@@ -67,19 +67,19 @@ function tenMoi(ten: string, co: string[]): string {
 // ───────────────────────── cửa ─────────────────────────
 
 /** Phần chung (theo toạ độ dọc cạnh) giữa một cạnh của hình h và cạnh đối của hình o; null nếu không giáp nhau. */
-function giap(h: HCN, c: Canh, o: HCN): Doan | null {
+export function giap(h: HCN, c: Canh, o: HCN): Doan | null {
   if (Math.abs(duong(h, c) - duong(o, DOI[c])) > 1e-3) return null;
   const a = Math.max(dau(h, c), dau(o, c));
   const b = Math.min(dau(h, c) + dai(h, c), dau(o, c) + dai(o, c));
   return b - a > 1e-3 ? [a, b] : null;
 }
 
-function tru(ds: Doan[], [a, b]: Doan): Doan[] {
+export function tru(ds: Doan[], [a, b]: Doan): Doan[] {
   return ds.flatMap(([x, y]) => [[x, Math.min(y, a)], [Math.max(x, b), y]] as Doan[]).filter(([x, y]) => y - x > E);
 }
 
 /** Đoạn của một cửa trên trục dọc theo tường, hoặc null nếu cửa không nằm trên đường thẳng đó. */
-function doanTrenDuong(bt: BanThietKe, c: Cua, tang: string, doc: boolean, line: number): Doan | null {
+export function doanTrenDuong(bt: BanThietKe, c: Cua, tang: string, doc: boolean, line: number): Doan | null {
   const p = phongCua(bt, c);
   if (!p || p.tang !== tang || ngang(c.canh) !== doc || Math.abs(duong(p.hcn, c.canh) - line) > 1e-3) return null;
   const tam = dau(p.hcn, c.canh) + tamCua(c, p.hcn);
@@ -88,7 +88,7 @@ function doanTrenDuong(bt: BanThietKe, c: Cua, tang: string, doc: boolean, line:
 
 /** Các đoạn tường còn trống trên một cạnh của phòng: tường ngoài (ngoai = true) hoặc tường ngăn với phòng khác.
  * Cửa đi ra ngoài ở tầng trên chỉ đặt chỗ có ban công, sân thượng phía bên kia. */
-function doanTrong(bt: BanThietKe, p: Phong, c: Canh, loai: Cua["loai"], ngoai: boolean): Doan[] {
+export function doanTrong(bt: BanThietKe, p: Phong, c: Canh, loai: Cua["loai"], ngoai: boolean): Doan[] {
   const h = p.hcn;
   const canh: Doan = [dau(h, c), dau(h, c) + dai(h, c)];
   const ben = bt.phong.filter((q) => q.tang === p.tang && q.id !== p.id).map((q) => ({ q, d: giap(h, c, q.hcn) }));
@@ -124,11 +124,11 @@ function doanTrong(bt: BanThietKe, p: Phong, c: Canh, loai: Cua["loai"], ngoai: 
 /** Chỗ đặt cửa rộng w trên cạnh: tâm (cách đầu cạnh) ở giữa đoạn trống dài nhất; null nếu không đoạn nào đủ dài. */
 function choDat(bt: BanThietKe, p: Phong, c: Canh, loai: Cua["loai"], w: number, ngoai: boolean): { tam: number; du: number } | null {
   const [a, b] = doanTrong(bt, p, c, loai, ngoai).reduce<Doan>((m, d) => (d[1] - d[0] > m[1] - m[0] ? d : m), [0, 0]);
-  if (b - a < w + 2 * (ngoai && loai === "cua_so" ? HO_GOC : HO_CUA) - E) return null;
+  if (b - a < w + 2 * (ngoai ? HO_GOC : HO_CUA) - E) return null;
   return { tam: tron5((a + b) / 2 - dau(p.hcn, c)), du: b - a };
 }
 
-const laCuaNgoai = (bt: BanThietKe, c: Cua): boolean => {
+export const laCuaNgoai = (bt: BanThietKe, c: Cua): boolean => {
   const p = phongCua(bt, c);
   if (!p) return false;
   const t = dau(p.hcn, c.canh) + tamCua(c, p.hcn);

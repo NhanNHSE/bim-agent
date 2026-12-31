@@ -9,6 +9,7 @@ const LUONG = [
   { name: "khung", cong: 8766 },
   { name: "luong-agent", cong: 8767 },
   { name: "mo-co-san", cong: 8768 },
+  { name: "keo-tha", cong: 8769 },
 ];
 
 // Dọn trước khi máy chủ khởi động (globalSetup chạy sau webServer: máy chủ đã kịp chạy tiếp việc của lần trước và giữ

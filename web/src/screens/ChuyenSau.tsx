@@ -33,13 +33,15 @@ import {
   type ThietKe,
   type Truong,
 } from "../lib/thiet-ke";
+import { opsHoanTac } from "../lib/keo-tha";
 import { hanhDong, type HanhDong } from "../lib/them-xoa";
 import { Link } from "../router";
-import { MatBang, MatDungCua } from "./MinhHoa";
+import { MatBangKeo } from "./MatBangKeo";
+import { MatBang, MatDungCua, tangCua } from "./MinhHoa";
 
 type LoiTruong = { muc: string; id: string | null; truong: string; thong_diep: string };
 /** Gửi một lô thao tác; trả null nếu được, lời lỗi chung, hoặc lỗi từng ô. */
-type Luu = (ops: ThaoTac[], chonSau?: string) => Promise<string | LoiTruong[] | null>;
+type Luu = (ops: ThaoTac[], chonSau?: string, keo?: string[]) => Promise<string | LoiTruong[] | null>;
 
 let khuonMau: Promise<KhuonMau> | null = null;
 const layKhuonMau = () => (khuonMau ??= layJson<KhuonMau>("/api/khuon-mau"));
@@ -666,7 +668,7 @@ function SuaMuc({
   const suaDuoc = c.muc in kh.muc || c.muc === "phong_cach";
   let hinh: ReactNode = null;
   if (c.muc === "cua") hinh = <MatDungCua c={it as unknown as Cua} />;
-  else if (["phong", "ban_cong", "cot", "khoi", "tang", "mai", "bac", "khu_dat"].includes(c.muc))
+  else if (["khoi", "mai", "bac", "khu_dat"].includes(c.muc))
     hinh = <MatBang bt={bt} chon={khoa} />;
   const json = c.muc === "ket_cau" ? null : JSON.stringify(it, null, 2);
   return (
@@ -995,9 +997,22 @@ export default function ChuyenSau({ d }: { d: DuAn }) {
   const [ghiChu, setGhiChu] = useState<string | null>(null);
   const lan = useRef(0); // chỉ nhận câu trả lời mới nhất (sửa liền tay hai ô, hay tải lại đúng lúc đang lưu)
   const dangLuu = useRef(0);
+  const [truoc, setTruoc] = useState<BanThietKe[]>([]); // các bản trước mỗi lần sửa, để hoàn tác từng bước
+  const phimHoanTac = useRef<() => void>(() => undefined);
   const chonMoi = useRef(chonUrl);
   chonMoi.current = chonUrl;
   const sua = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const phim = (e: KeyboardEvent) => {
+      const o = e.target as HTMLElement;
+      if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.key.toLowerCase() !== "z" || o.closest("input, textarea, select")) return;
+      e.preventDefault();
+      phimHoanTac.current();
+    };
+    window.addEventListener("keydown", phim);
+    return () => window.removeEventListener("keydown", phim);
+  }, []);
 
   useEffect(() => {
     layKhuonMau().then(setKh, (e: Error) => setLoi(e.message));
@@ -1015,6 +1030,8 @@ export default function ChuyenSau({ d }: { d: DuAn }) {
       (e: Error) => setLoi(e.message),
     );
   }, [ma, khoaTai]);
+
+  useEffect(() => setTruoc([]), [ma, d.phien_ban, d.ket_qua?.phien_ban]); // bản gốc đã đổi: các bước cũ không còn áp được
 
   const bt = data?.thiet_ke.ban_thiet_ke ?? null;
   // mục mở từ hình 3D có thể là cấu kiện máy tự sinh (tường, phào…): đổi sang mục sinh ra nó
@@ -1062,12 +1079,13 @@ export default function ChuyenSau({ d }: { d: DuAn }) {
     );
   }
 
-  const luu: Luu = async (ops, chonSau) => {
+  const luu: Luu = async (ops, chonSau, keo = []) => {
     const k = ++lan.current;
     dangLuu.current++;
     const luc = chonMoi.current;
     try {
-      const r = await guiJson<ThietKe>(`/api/du-an/${encodeURIComponent(ma)}/nhap`, { thao_tac: ops }, "PUT");
+      const r = await guiJson<ThietKe>(`/api/du-an/${encodeURIComponent(ma)}/nhap`, { thao_tac: ops, keo }, "PUT");
+      setTruoc((x) => [...x.slice(-49), bt]);
       if (k === lan.current) setData((x) => (x ? { ...x, thiet_ke: r } : x));
       // cùng lượt vẽ với dữ liệu mới: mục vừa xoá không kịp báo "không tìm thấy". Trong lúc lưu mà người dùng đã sang
       // mục khác thì ở yên đó
@@ -1086,7 +1104,26 @@ export default function ChuyenSau({ d }: { d: DuAn }) {
       dangLuu.current--;
     }
   };
+  const hoanTac = async () => {
+    const cu = truoc.at(-1);
+    if (!cu || dangLuu.current) return;
+    const k = ++lan.current;
+    dangLuu.current++;
+    try {
+      const r = await guiJson<ThietKe>(`/api/du-an/${encodeURIComponent(ma)}/nhap`, { thao_tac: opsHoanTac(bt, cu) }, "PUT");
+      setTruoc((x) => x.slice(0, -1));
+      if (k === lan.current) setData((x) => (x ? { ...x, thiet_ke: r } : x));
+      // mục đang chọn vừa được thêm ở bước bị hoàn tác thì không còn nữa
+      if (chonMoi.current && r.ban_thiet_ke && !timChon(chonMoi.current, r.ban_thiet_ke)) datChon(tangXem ?? r.ban_thiet_ke.tang[0].id);
+    } catch (e) {
+      setLoi(e instanceof LoiApi ? e.message : String(e));
+    } finally {
+      dangLuu.current--;
+    }
+  };
+  phimHoanTac.current = tk.khoa ? () => undefined : () => void hoanTac();
   const boNhap = async () => {
+    setTruoc([]);
     const k = ++lan.current;
     try {
       const r = await guiJson<ThietKe>(`/api/du-an/${encodeURIComponent(ma)}/nhap`, {}, "DELETE");
@@ -1101,6 +1138,8 @@ export default function ChuyenSau({ d }: { d: DuAn }) {
     // điện thoại: cây ở trên, ô sửa ở dưới; đưa ô sửa vào tầm nhìn
     if (window.matchMedia("(max-width: 900px)").matches) sua.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
+  const muc = timChon(chon, bt)?.muc;
+  const tangXem = muc && ["tang", "phong", "cua", "cot", "ban_cong"].includes(muc) ? (tangCua(bt, chon) ?? chon) : null;
   const doiMo = (k: string) =>
     setMo((m) => {
       const n = new Set(m);
@@ -1117,6 +1156,10 @@ export default function ChuyenSau({ d }: { d: DuAn }) {
       </nav>
       <main className="cot-giua" aria-label="Chỉnh thông số" ref={sua}>
         {loi && <p className="bao-loi">{loi}</p>}
+        {tangXem && (
+          <MatBangKeo key={`mat-bang-${tangXem}`} bt={bt} tang={tangXem} chon={chon} khoa={!!tk.khoa} luu={luu} onChon={chonMuc}
+            hoanTac={truoc.length ? hoanTac : null} moi={tk.nhap ? (tk.kiem_tra?.moi.length ?? 0) : 0} />
+        )}
         <SuaMuc key={chon} khoa={chon} tk={tk} kh={kh} luu={luu} ghiChu={ghiChu} ma={ma} onBo={boNhap} />
         <NhatKy luot={data.nhat_ky} />
       </main>
