@@ -31,6 +31,7 @@ TEN_LOAI = {
     "kho": "kho", "bep": "bếp", "an": "phòng ăn", "lam_viec": "phòng làm việc", "tho": "phòng thờ",
     "giat": "phòng giặt",
 }
+STEP_GAP = 0.05  # khe hở cho phép giữa bậc tam cấp và mép sàn
 PROBE = 0.4  # điểm thử phía bên kia cửa: xa hơn bề dày tường
 NORMAL = {"truoc": (0.0, -1.0), "sau": (0.0, 1.0), "trai": (-1.0, 0.0), "phai": (1.0, 0.0)}
 
@@ -217,6 +218,26 @@ def reachability(ctx: Context):
     for b in ctx.bt.ban_cong:
         if ctx.bt.storey_index(b.tang) > ctx.bt.ground_index and f"bc:{b.id}" not in seen:
             yield canh_bao(f"{b.ten} ({b.id}) không có cửa đi nào ra", b.id)
+
+
+@rule("bac_len_san", "cong_nang", "Bậc tam cấp dẫn lên sàn nhà, sảnh hoặc hiên", "nguyen_tac")
+def steps_reach_floor(ctx: Context):
+    """Cạnh cao của bậc phải áp sát sàn tầng 1 (khối nhà hoặc sảnh, hiên có sàn); hở ra thì bậc đứng giữa sân."""
+    s = ctx.bt.tang_1
+    floors = [*ctx.footprint(s), *(rect(b.hcn) for b in ctx.bt.ban_cong if b.tang == s and b.co_san)]
+    for b in ctx.bt.bac:
+        x0, y0, x1, y1 = rect(b.hcn)
+        nx, ny = NORMAL[b.huong_xuong]
+        edge = [((x0 + x1) / 2 + t * (x1 - x0) * abs(ny), (y0 + y1) / 2 + t * (y1 - y0) * abs(nx))
+                for t in (-0.4, 0.0, 0.4)]
+        half = (y1 - y0) / 2 if ny else (x1 - x0) / 2
+        up = [(px - nx * (half + STEP_GAP), py - ny * (half + STEP_GAP)) for px, py in edge]
+        if all(any(a - 1e-6 <= px <= c + 1e-6 and b0 - 1e-6 <= py <= d + 1e-6 for a, b0, c, d in floors)
+               for px, py in up):
+            continue
+        yield loi(f"bậc tam cấp {b.id} không dẫn lên sàn nào: phía trên bậc là sân trống. Dời bậc sát mép nhà, "
+                  f"hoặc thêm sảnh (ban_cong tầng {s}, co_san = true, lan_can = khong) lấp khoảng giữa bậc và nhà",
+                  b.id)
 
 
 @rule("anh_sang_tu_nhien", "cong_nang", "Phòng ở, bếp, phòng ăn có cửa trên tường ngoài", "tcvn13967_5.8",

@@ -196,8 +196,11 @@ def seg_distance(p: Pt, a: Pt, b: Pt) -> tuple[float, float]:
     return abs(px * uy - py * ux), px * ux + py * uy
 
 
-def run_rules(ctx: Context, groups: Iterable[str] | None = None) -> list[Finding]:
-    """Chạy mọi luật đã đăng ký (lọc theo nhóm nếu có). Luật cần IFC bị bỏ qua khi ctx không có IFC."""
+def run_rules(ctx: Context, groups: Iterable[str] | None = None, hong: list[str] | None = None) -> list[Finding]:
+    """Chạy mọi luật đã đăng ký (lọc theo nhóm nếu có). Luật cần IFC bị bỏ qua khi ctx không có IFC.
+
+    Bình thường luật gặp lỗi thì ném ra ngoài. Truyền `hong` (bản thiết kế còn lỗi dữ liệu) thì luật nào không chạy
+    được trên dữ liệu sai bị bỏ qua, tên luật ghi vào danh sách đó."""
     wanted = set(groups) if groups is not None else None
     out: list[Finding] = []
     for r in RULES.values():
@@ -207,7 +210,14 @@ def run_rules(ctx: Context, groups: Iterable[str] | None = None) -> list[Finding
             continue
         if not applies(r, ctx.bt):
             continue
-        for muc, msg, ids in r.check(ctx):
+        try:
+            hits = list(r.check(ctx))
+        except Exception:
+            if hong is None:
+                raise
+            hong.append(r.ten)
+            continue
+        for muc, msg, ids in hits:
             out.append(Finding(muc, r.ma, msg, tuple(ids), r.nhom, r.nguon))
     order = list(NHOM_TEN)
     return sorted(out, key=lambda f: (MUC_THU_TU[f.muc], order.index(f.nhom)))

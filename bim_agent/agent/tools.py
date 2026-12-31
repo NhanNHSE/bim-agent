@@ -246,13 +246,19 @@ class Toolbox:
         return {"ok": True, "phien_ban": n, **self._quick_check(BanThietKe.model_validate(design))}
 
     def _quick_check(self, bt: BanThietKe) -> dict[str, Any]:
-        """Kiểm trên bản thiết kế: nhất quán, rồi bộ luật (chưa ghi IFC). Mâu thuẫn dữ liệu thì dừng ở bước đầu."""
-        found = consistency(bt)
-        if not any(f.muc == "loi" for f in found):
-            from bim_agent import rules
+        """Kiểm trên bản thiết kế: nhất quán và bộ luật (chưa ghi IFC). Còn lỗi dữ liệu thì vẫn báo cả lỗi luật."""
+        from bim_agent import rules
 
-            found += rules.check(bt)
-        return findings_view(found)
+        data, found = rules.quick_check(bt)
+        view = findings_view([*data, *found])
+        n = sum(f.muc == "loi" for f in data)
+        if n:
+            view["luu_y"] = (f"{n} lỗi đầu danh sách là lỗi dữ liệu, phải hết mới dựng được. Các lỗi còn lại tính trên "
+                             "bản đang sai nên có thể đổi sau khi sửa. Sửa từng chỗ bằng sua_thiet_ke, đừng viết "
+                             "lại cả bản.")
+            if any(f.ma == "chua_kiem_luat" for f in found):
+                view["luu_y"] += " Có luật CHƯA kiểm được: số lỗi có thể tăng ở lần kiểm sau, đó là bình thường."
+        return view
 
     def viet_thiet_ke(self, ban_thiet_ke: dict[str, Any]) -> dict[str, Any]:
         return self._save_and_check(ban_thiet_ke)

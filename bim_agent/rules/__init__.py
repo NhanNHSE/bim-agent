@@ -9,6 +9,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from bim_agent.build.assemble import Assembly
+from bim_agent.design.check import consistency
 from bim_agent.design.findings import Finding
 from bim_agent.design.schema import NHAN_CHUA_KIEM, BanThietKe
 from bim_agent.design.typical import merge_copies
@@ -26,7 +27,7 @@ from bim_agent.rules.base import NHOM_TEN, RULES, Context, Nguon, Rule, load_sou
 from bim_agent.rules.pham_vi import chua_kiem, chua_kiem_cho
 
 __all__ = ["NHAN_CHUA_KIEM", "NHOM_TEN", "RULES", "Context", "Nguon", "Rule", "check", "chua_kiem", "chua_kiem_cho",
-           "load_sources", "text_report"]
+           "load_sources", "quick_check", "text_report"]
 
 
 def check(bt: BanThietKe, asm: Assembly | None = None, ifc_path: str | Path | None = None,
@@ -34,6 +35,31 @@ def check(bt: BanThietKe, asm: Assembly | None = None, ifc_path: str | Path | No
     """Chạy bộ luật. Kèm cả phát hiện của bước lắp mô hình (vd cửa không có tường)."""
     ctx = Context(bt, asm, ifc_path)
     return merge_copies([*ctx.model.findings, *run_rules(ctx, groups)], [t.id for t in bt.tang])
+
+
+def quick_check(bt: BanThietKe) -> tuple[list[Finding], list[Finding]]:
+    """Kiểm nhanh trên bản thiết kế (không ghi IFC): (phát hiện về dữ liệu, phát hiện của bộ luật).
+
+    Còn lỗi dữ liệu thì vẫn chạy bộ luật, để thấy hết việc phải sửa trong một lần (trước 2026-12-31 bộ luật bị bỏ qua
+    trong im lặng: agent thấy "còn 1 lỗi", sửa xong thì hiện ra vài chục lỗi). Phần không chạy được thì nói rõ bằng
+    cảnh báo `chua_kiem_luat`."""
+    data = consistency(bt)
+    if not any(f.muc == "loi" for f in data):
+        return data, check(bt)
+    hong: list[str] = []
+    try:
+        ctx = Context(bt)
+        found = merge_copies([*ctx.model.findings, *run_rules(ctx, hong=hong)], [t.id for t in bt.tang])
+    except Exception:  # dữ liệu sai tới mức không lắp được mô hình (vd tên vật liệu, phòng không có)
+        return data, [Finding("canh_bao", "chua_kiem_luat", "chưa kiểm được công năng, quy chuẩn, kết cấu vì bản "
+                              "thiết kế còn lỗi dữ liệu; sửa lỗi dữ liệu xong có thể hiện thêm lỗi khác")]
+    # mục đã có lỗi dữ liệu thì không báo thêm lần nữa (vd cửa ra ngoài cạnh phòng → "cửa không có tường")
+    bad = {i for f in data if f.muc == "loi" for i in f.doi_tuong}
+    found = [f for f in found if not f.doi_tuong or not set(f.doi_tuong) <= bad]
+    if hong:
+        found.insert(0, Finding("canh_bao", "chua_kiem_luat", f"{len(hong)} luật chưa kiểm được vì bản thiết kế còn "
+                                f"lỗi dữ liệu: {', '.join(hong)}"))
+    return data, found
 
 
 def text_report(findings: list[Finding]) -> str:

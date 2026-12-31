@@ -20,7 +20,7 @@ from bim_agent.design.check import (
     rect,
 )
 from bim_agent.design.findings import MucDo
-from bim_agent.design.schema import BanCong, BanThietKe, Cua, Mai, Phong
+from bim_agent.design.schema import Bac, BanCong, BanThietKe, Cua, Mai, Phong
 from bim_agent.geometry import roof as curved
 from bim_agent.geometry.mesh import P2, Frame, Mesh, box, clip, hip_roof, sweep
 from bim_agent.geometry.plan import (
@@ -1505,6 +1505,11 @@ class Assembly:
         y1 = r[3] - (inset if is_open[2] else 0)
         ic = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
         paths = _open_runs(ic, is_open)
+        if self.bt.storey_index(b.tang) == g:  # sảnh, hiên tầng 1: chừa lối lên ở chỗ có bậc tam cấp
+            for s in self.bt.bac:
+                paths = _cut_runs(paths, *_steps_top(s), inset + 0.1)
+        if not paths:
+            return
         self.add(self.railing(f"{b.id}-LC", b.tang, z, paths, b.lan_can))
         if b.co_san and self.bt.storey_index(b.tang) > g and "tang" in self.st.profiles:
             plane = Frame((0.0, 0.0, z), (1.0, 0.0, 0.0), (0.0, 1.0, 0.0))
@@ -1915,6 +1920,40 @@ def _difference_loops(a: list[Rect], b: list[Rect]) -> list[Loop]:
     g = Grid([*a, *b])
     cells = union_cells(g, a) - union_cells(g, b)
     return loops_from_cells(g, cells) if cells else []
+
+
+def _steps_top(s: Bac) -> tuple[P2, P2]:
+    """Cạnh cao của bậc tam cấp (chỗ bước lên sàn)."""
+    x0, y0, x1, y1 = rect(s.hcn)
+    return {"truoc": ((x0, y1), (x1, y1)), "sau": ((x0, y0), (x1, y0)),
+            "trai": ((x1, y0), (x1, y1)), "phai": ((x0, y0), (x0, y1))}[s.huong_xuong]
+
+
+def _cut_runs(paths: list[list[P2]], a: P2, b: P2, near: float) -> list[list[P2]]:
+    """Bỏ khỏi các đường gấp khúc phần chạy song song và cách đoạn ab không quá `near`; mẩu ngắn hơn 0,3 m bỏ luôn."""
+    axis = 0 if abs(a[1] - b[1]) < EPS else 1
+    cross = 1 - axis
+    lo, hi = sorted((a[axis], b[axis]))
+    out: list[list[P2]] = []
+    for path in paths:
+        cur = [path[0]]
+        for p, q in zip(path, path[1:], strict=False):
+            u0, u1 = sorted((p[axis], q[axis]))
+            c0, c1 = max(u0, lo), min(u1, hi)
+            if abs(p[cross] - q[cross]) > EPS or abs(p[cross] - a[cross]) > near or c1 - c0 < EPS:
+                cur.append(q)
+                continue
+            first, last = (c0, c1) if p[axis] < q[axis] else (c1, c0)
+
+            def at(v: float, c: float = p[cross]) -> P2:
+                return (v, c) if axis == 0 else (c, v)
+
+            cur.append(at(first))
+            out.append(cur)
+            cur = [at(last), q]
+        out.append(cur)
+    out = [[p for i, p in enumerate(r) if i == 0 or math.dist(p, r[i - 1]) > EPS] for r in out]
+    return [r for r in out if polyline_length(r) >= 0.3]
 
 
 def _chain_paths(loop: Loop, li: int, edges: list[OpenEdge], d: float) -> list[list[P2]]:

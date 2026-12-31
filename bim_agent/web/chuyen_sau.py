@@ -26,7 +26,6 @@ from pydantic import BaseModel, ValidationError
 
 from bim_agent.agent.session import Session, replace_file
 from bim_agent.agent.tools import LIST_SECTIONS, EditError, apply_ops
-from bim_agent.design.check import consistency
 from bim_agent.design.schema import (
     HCN,
     TEN_LOAI_CONG_TRINH,
@@ -367,16 +366,15 @@ def so_sanh(a: dict[str, Any], b: dict[str, Any]) -> list[str]:
 
 
 def _kiem(design: dict[str, Any]) -> tuple[list[dict[str, Any]], bool]:
-    """Kiểm trên bản thiết kế (không dựng IFC): tính nhất quán, rồi bộ luật. Trả (phát hiện, còn lỗi dữ liệu)."""
+    """Kiểm trên bản thiết kế (không dựng IFC): tính nhất quán và bộ luật. Trả (phát hiện, còn lỗi dữ liệu)."""
     from bim_agent import rules
     from bim_agent.rules import NHOM_TEN
 
     bt = BanThietKe.model_validate(design)
-    cons = consistency(bt)
+    cons, found = rules.quick_check(bt)
     data_err = any(f.muc == "loi" for f in cons)
     tagged = [(f, "Dữ liệu bản thiết kế") for f in cons]
-    if not data_err:
-        tagged += [(f, NHOM_TEN.get(f.nhom, "Dựng mô hình")) for f in rules.check(bt)]
+    tagged += [(f, NHOM_TEN.get(f.nhom, "Dựng mô hình")) for f in found]
     order = {"loi": 0, "canh_bao": 1, "goi_y": 2}
     tagged.sort(key=lambda x: order[x[0].muc])
     return [{"muc": f.muc, "ma": f.ma, "noi_dung": f.thong_diep, "doi_tuong": list(f.doi_tuong), "nhom_ten": ten}

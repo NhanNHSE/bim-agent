@@ -223,6 +223,9 @@ cạnh (x nhỏ hoặc y nhỏ) tới tâm cửa.
 - Mỗi phòng ở phải có cửa đi tới được từ cửa chính; phòng ngủ, phòng khách, bếp nên có cửa sổ ra ngoài.
 - Ban công, sảnh, sân thượng (và hiên không có hàng cột) nằm ngoài khối nhà (hoặc trên mái bằng của khối thấp hơn \
 với co_san = false). Hiên, hành lang có hàng cột và chung mái với nhà thì làm bằng phòng hở (ho) trong khối nhà.
+- Bậc tam cấp (bac) phải áp sát sàn tầng 1: sát khối nhà, hoặc sát một sảnh (ban_cong ở tầng 1, co_san = true). Cửa \
+chính lùi sau hàng cột sảnh thì nhớ khai sảnh tầng 1 lấp khoảng giữa bậc và cửa. Lan can sảnh tầng 1 tự chừa lối ở \
+chỗ có bậc.
 - Mái (chóp, bằng hoặc cong) đặt lên đỉnh tầng tren_tang của một khối (hcn của mái trùng hcn của khối, hoặc của các \
 dải khối cùng cao).
 - Mô tả nêu diện tích phòng nào thì chép đúng số đó vào dt_yeu_cau_m2 của phòng đó, không tự đổi số này. Đó là \

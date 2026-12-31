@@ -92,7 +92,8 @@ def test_quick_check_reports_new_problems_and_blocks_rebuild_on_data_errors(tmp_
     s = three_rounds(tmp_path)
     t = cs.sua_nhap(s.dir, [{"lam": "sua", "muc": "cua", "id": "D1", "gia_tri": {"rong_m": 4.4}}])
     new = t["kiem_tra"]["moi"]
-    assert [(f["muc"], f["ma"], f["doi_tuong"]) for f in new] == [("loi", "cua_ra_ngoai_canh", ["D1"])]
+    assert [(f["muc"], f["ma"], f["doi_tuong"]) for f in new] == [
+        ("loi", "cua_ra_ngoai_canh", ["D1"]), ("loi", "loi_di", [])]  # cửa chính hỏng nên nhà cũng mất lối vào
     assert new[0]["nhom_ten"] == "Dữ liệu bản thiết kế" and "cạnh quá ngắn" in new[0]["noi_dung"]
     assert t["kiem_tra"]["dung_duoc"] is False
     with pytest.raises(ValueError, match="chưa dựng được"):

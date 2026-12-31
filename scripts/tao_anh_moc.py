@@ -38,6 +38,7 @@ def thiet_ke_mac_dinh(loai: str) -> Path:
 
 
 def main(argv: list[str] | None = None) -> int:
+    sys.stdout.reconfigure(encoding="utf-8")  # cửa sổ lệnh Windows mặc định không in được tiếng Việt
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--loai", default="nha_o", choices=get_args(LoaiCongTrinh), help="loại công trình (mặc định nha_o)")
     ap.add_argument("--thiet-ke", type=Path, help="file bản thiết kế mẫu (mặc định designs/<loai>-mau.json)")
