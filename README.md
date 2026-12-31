@@ -94,9 +94,9 @@ Mọi file đều sinh từ **cùng một mô hình IFC**. Sửa mô hình thì 
 
 <table>
   <tr>
-    <td width="33%"><img src="bim_agent/agent/anh_moc/biet-thu-mau.jpg" alt="Biệt thự"></td>
-    <td width="33%"><img src="bim_agent/agent/anh_moc/chung_cu.jpg" alt="Chung cư"></td>
-    <td width="33%"><img src="bim_agent/agent/anh_moc/van_phong.jpg" alt="Văn phòng"></td>
+    <td width="33%"><img src="backend/agent/reference_images/biet-thu-mau.jpg" alt="Biệt thự"></td>
+    <td width="33%"><img src="backend/agent/reference_images/chung_cu.jpg" alt="Chung cư"></td>
+    <td width="33%"><img src="backend/agent/reference_images/van_phong.jpg" alt="Văn phòng"></td>
   </tr>
   <tr>
     <td><b>Nhà ở</b>: nhà phố, nhà cấp 4, biệt thự, villa. Mái chóp, mái bằng, cửa vòm, phào chỉ, lan can con tiện.</td>
@@ -104,9 +104,9 @@ Mọi file đều sinh từ **cùng một mô hình IFC**. Sửa mô hình thì 
     <td><b>Văn phòng</b>: lưới cột, vách kính treo, lam nhôm, vườn trên mái.</td>
   </tr>
   <tr>
-    <td><img src="bim_agent/agent/anh_moc/truong_hoc.jpg" alt="Trường học"></td>
-    <td><img src="bim_agent/agent/anh_moc/chua.jpg" alt="Chùa"></td>
-    <td><img src="bim_agent/agent/anh_moc/nha_xuong.jpg" alt="Nhà xưởng"></td>
+    <td><img src="backend/agent/reference_images/truong_hoc.jpg" alt="Trường học"></td>
+    <td><img src="backend/agent/reference_images/chua.jpg" alt="Chùa"></td>
+    <td><img src="backend/agent/reference_images/nha_xuong.jpg" alt="Nhà xưởng"></td>
   </tr>
   <tr>
     <td><b>Trường học</b>: dãy phòng học, hành lang hở, lan can, mái tôn.</td>
@@ -183,14 +183,14 @@ git clone https://github.com/NhanNHSE/bim-agent.git && cd bim-agent
 
 python scripts/setup_env.py              # .venv + thư viện Python ghim trong requirements.lock
 python scripts/setup_tools.py            # Blender 5.2.5 LTS + Bonsai 0.9.0 + ảnh vân vật liệu vào .tools/ (có kiểm SHA-256)
-cd web && npm ci && npm run build && cd ..   # giao diện React → web/dist
+cd frontend && npm ci && npm run build && cd ..   # giao diện React → frontend/dist
 
 cp .env.example .env                     # rồi dán key Gemini vào GEMINI_API_KEY=
-.venv/Scripts/python -m bim_agent ai-thu # thử key (tốn 1 lượt gọi)
-.venv/Scripts/python -m bim_agent web    # mở http://127.0.0.1:8765
+.venv/Scripts/python -m backend ai-thu # thử key (tốn 1 lượt gọi)
+.venv/Scripts/python -m backend web    # mở http://127.0.0.1:8765
 ```
 
-Gỡ: xoá `.venv/`, `.tools/`, `web/node_modules/`, `web/dist/`.
+Gỡ: xoá `.venv/`, `.tools/`, `frontend/node_modules/`, `frontend/dist/`.
 
 ### Dùng Gemini miễn phí
 
@@ -206,18 +206,18 @@ Gỡ: xoá `.venv/`, `.tools/`, `web/node_modules/`, `web/dist/`.
 
 ```bash
 # agent thiết kế từ lời mô tả, tự kiểm tra và sửa, rồi xuất trọn bộ
-.venv/Scripts/python -m bim_agent thiet-ke "Nhà cấp 4 mái Thái, 3 phòng ngủ, hiên rộng"
+.venv/Scripts/python -m backend thiet-ke "Nhà cấp 4 mái Thái, 3 phòng ngủ, hiên rộng"
 
 # bản thiết kế có sẵn → IFC, kiểm tra, bản vẽ, khối lượng, chi phí, ảnh, báo cáo
-.venv/Scripts/python -m bim_agent xuat designs/biet-thu-mau.json
+.venv/Scripts/python -m backend xuat designs/biet-thu-mau.json
 
 # chỉ kiểm tra theo bộ luật / chỉ dựng IFC / render một góc
-.venv/Scripts/python -m bim_agent kiem designs/chua-mau.json
-.venv/Scripts/python -m bim_agent dung designs/nha-xuong-mau.json
-.venv/Scripts/python -m bim_agent render out/nha-xuong-mau/model.ifc --views ben_trong
+.venv/Scripts/python -m backend kiem designs/chua-mau.json
+.venv/Scripts/python -m backend dung designs/nha-xuong-mau.json
+.venv/Scripts/python -m backend render out/nha-xuong-mau/model.ifc --views ben_trong
 
 # chạy bộ chấm trên vài ca
-.venv/Scripts/python -m bim_agent cham-ca --ca 02,03 --lan 1
+.venv/Scripts/python -m backend cham-ca --ca 02,03 --lan 1
 ```
 
 Bản thiết kế mẫu của từng loại công trình nằm ở [`designs/`](designs/). Hướng dẫn chi tiết (biến môi trường, kiểm thử
@@ -229,8 +229,8 @@ giao diện, bộ chấm, chạy model AI trên máy): [docs/phat-trien.md](docs
 .venv/Scripts/python -m pytest -m "not blender"   # 467 test, không cần Blender
 .venv/Scripts/python -m pytest -m blender         # render thật bằng Blender
 .venv/Scripts/python -m ruff check .
-(cd web && npx vitest run && npx tsc --noEmit)    # test logic giao diện, kiểm kiểu
-(cd web && npm run e2e)                           # Playwright đi trọn luồng trên trang thật
+(cd frontend && npx vitest run && npx tsc --noEmit)    # test logic giao diện, kiểm kiểu
+(cd frontend && npm run e2e)                           # Playwright đi trọn luồng trên trang thật
 ```
 
 Test và e2e dùng **model giả theo kịch bản**, nên không tốn lượt gọi Gemini. Mọi bước có đầu ra hình ảnh còn được
@@ -250,22 +250,21 @@ nghiệm thu bằng mắt, so với ảnh mốc đã duyệt.
 ## Cấu trúc
 
 ```
-bim_agent/
-  agent/       vòng lặp agent, bộ công cụ, lời dặn, tự chấm ảnh, ảnh mốc theo loại công trình
-  ai/          nguồn AI: Gemini, model chạy trên máy, model giả cho test
-  design/      khuôn mẫu bản thiết kế, kiểm tra tính nhất quán, tầng điển hình
-  geometry/    hình học: ghép phòng, suy ra tường, mái chóp, mái cong
-  library/     thư viện cấu kiện, gói phong cách, bảng vật liệu
-  structure/   khung BTCT sơ bộ tự sinh
-  build/       bản thiết kế → IFC4 (kể cả khung thép, mái tôn, cầu trục)
-  rules/       bộ luật: công năng, quy chuẩn, kết cấu, mô hình
-  quantities/  đo khối lượng từ IFC        cost/      chi phí theo bảng đơn giá
-  drawings/    bản vẽ PDF/DXF              render/    điều khiển Blender
-  eval/        bộ chấm                     web/       máy chủ web
-web/           giao diện React
+backend/       Python
+  design/        khuôn mẫu bản thiết kế, đọc và kiểm nhất quán
+  building/      bản thiết kế → IFC4: tường, mái, thang, khung bê tông, thép, gỗ; thư viện cấu kiện, vật liệu
+  rules/         bộ luật: công năng, quy chuẩn, thoát nạn, PCCC, kết cấu
+  outputs/       bản vẽ, khối lượng, chi phí, ảnh render, báo cáo
+  ai/  agent/    gọi model AI; agent tự thiết kế, kiểm tra, sửa
+  benchmark/     bộ chấm agent
+  server/        máy chủ web
+frontend/      giao diện React
 designs/       bản thiết kế mẫu            eval/      12 ca kiểm thử và bảng điểm
-tests/         pytest                      docs/      thiết kế, hướng dẫn, ảnh
+scripts/       cài môi trường, công cụ     tests/     pytest
+docs/          thiết kế, hướng dẫn, ghi chú kỹ thuật
 ```
+
+Bản đồ mã nguồn và bảng "muốn sửa gì thì mở file nào": [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Giới hạn
 

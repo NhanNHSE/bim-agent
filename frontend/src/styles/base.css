@@ -1,0 +1,249 @@
+/* Token lấy từ bản phác 6 màn đã duyệt (docs/thiet-ke.md 3.6). Đổi màu hay cỡ chữ: sửa ở đây. */
+:root {
+  --nen: #f4f6f9;
+  --mat: #ffffff;
+  --mat-phu: #e9edf2;
+  --vien: #dde1e7;
+  --vien-o: #c4cad3;
+  --chu: #16191f;
+  --chu-phu: #5a6170;
+  --nhan: #1f5fbf;
+  --nhan-dam: #174a96;
+  --nhan-nhat: #e8effa;
+  --vong-focus: #8db0e8;
+  --dat-nen: #e7f6ee;
+  --dat-chu: #05603a;
+  --canh-bao-nen: #fff3e0;
+  --canh-bao-chu: #7a3b00;
+  --loi-nen: #fdecec;
+  --loi-chu: #9b1c1c;
+  --bo-the: 12px;
+  --bo-o: 8px;
+  --cham: 44px;
+  font-family: "Be Vietnam Pro", system-ui, sans-serif;
+  color: var(--chu);
+  background: var(--nen);
+  font-size: 16px;
+  line-height: 1.5;
+  text-wrap: pretty; /* không để một chữ rơi một mình xuống dòng cuối */
+}
+
+* {
+  box-sizing: border-box;
+}
+
+::selection {
+  background: #cddcf5;
+  color: var(--chu);
+}
+
+input,
+textarea {
+  caret-color: var(--nhan);
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+}
+
+a {
+  color: var(--nhan);
+}
+
+a:hover {
+  color: var(--nhan-dam);
+}
+
+textarea:focus,
+select:focus,
+input:focus,
+button:focus-visible,
+a:focus-visible {
+  outline: 3px solid var(--vong-focus);
+  outline-offset: 2px;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+/* ── Đầu trang ── */
+.dau-trang {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 24px;
+  background: var(--mat);
+  border-bottom: 1px solid var(--vien);
+}
+
+.thuong-hieu {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  font-size: 18px;
+  color: var(--chu);
+  text-decoration: none;
+}
+
+.dau-trang nav {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.dau-trang nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--cham);
+  padding: 0 12px;
+  font-size: 14px;
+  color: var(--chu-phu);
+  text-decoration: none;
+}
+
+.dau-trang nav a[aria-current="page"] {
+  color: var(--chu);
+  font-weight: 600;
+}
+
+.dau-trang .gian {
+  flex: 1;
+}
+
+.dau-trang .ghi-chu {
+  font-size: 13px;
+  color: var(--chu-phu);
+}
+
+/* ── Khối dùng chung ── */
+.the {
+  background: var(--mat);
+  border: 1px solid var(--vien);
+  border-radius: var(--bo-the);
+}
+
+.chu-phu {
+  color: var(--chu-phu);
+}
+
+.nut {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: var(--cham);
+  padding: 0 16px;
+  border-radius: var(--bo-o);
+  border: 1px solid var(--vien-o);
+  background: var(--mat);
+  color: var(--chu);
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.nut:hover {
+  background: var(--nen);
+  color: var(--chu);
+}
+
+.nut:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.nut-chinh {
+  min-height: 48px;
+  padding: 0 24px;
+  border: none;
+  background: var(--nhan);
+  color: #fff;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.nut-chinh:hover:not(:disabled) {
+  background: var(--nhan-dam);
+  color: #fff;
+}
+
+.nut-vien-tron {
+  border-radius: 999px;
+  font-size: 14px;
+  padding: 6px 14px;
+}
+
+.nhan {
+  align-self: flex-start;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 999px;
+}
+
+.nhan-dat {
+  background: var(--dat-nen);
+  color: var(--dat-chu);
+}
+
+.nhan-canh-bao {
+  background: var(--canh-bao-nen);
+  color: var(--canh-bao-chu);
+}
+
+.nhan-loi {
+  background: var(--loi-nen);
+  color: var(--loi-chu);
+}
+
+.nhan-trung {
+  background: var(--mat-phu);
+  color: var(--chu-phu);
+}
+
+/* chưa kiểm: không phải lỗi nhưng không được trông như "đạt": chữ và viền màu cảnh báo, nền trong */
+.nhan-chua-kiem {
+  background: transparent;
+  color: var(--canh-bao-chu);
+  box-shadow: inset 0 0 0 1px var(--canh-bao-chu);
+}
+
+.luu-y {
+  padding: 12px 14px;
+  border-radius: var(--bo-o);
+  background: var(--canh-bao-nen);
+  color: var(--canh-bao-chu);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.bao-loi {
+  padding: 12px 14px;
+  border-radius: var(--bo-o);
+  background: var(--loi-nen);
+  color: var(--loi-chu);
+  font-size: 14px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

@@ -1,0 +1,8 @@
+/* Mỗi màn một file. Thứ tự nạp quan trọng: file sau đè file trước. */
+@import "./base.css";
+@import "./start.css";
+@import "./project.css";
+@import "./result.css";
+@import "./documents.css";
+@import "./phone.css";
+@import "./editor.css";

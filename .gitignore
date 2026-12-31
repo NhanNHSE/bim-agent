@@ -40,10 +40,10 @@ CLAUDE.md
 /eval/ket-qua/*/*/
 /eval/ket-qua/*/anh.md
 
-# Giao diện web (đợt 4): bản build, thư viện npm, kết quả e2e; dự án người dùng chỉ để trên máy
-/web/node_modules/
-/web/dist/
-/web/test-results/
-/web/playwright-report/
-/web/e2e/anh/
+# Giao diện web: bản build, thư viện npm, kết quả e2e; dự án người dùng (du-an/) chỉ để trên máy
+/frontend/node_modules/
+/frontend/dist/
+/frontend/test-results/
+/frontend/playwright-report/
+/frontend/e2e/screenshots/
 /du-an/

@@ -30,19 +30,19 @@ python scripts/setup_env.py --relock  # sau khi sửa pyproject.toml: cài lại
 
 Gỡ: xoá thư mục `.venv/`.
 
-## Giao diện web (đợt 4)
+## Giao diện web
 
-Thư viện giao diện cài vào `web/node_modules` (ghim trong `web/package.json` + `web/package-lock.json`); Node ≥ 24 chỉ cần
+Thư viện giao diện cài vào `frontend/node_modules` (ghim trong `frontend/package.json` + `frontend/package-lock.json`); Node ≥ 24 chỉ cần
 để build. Chạy lại an toàn:
 
 ```bash
-cd web && npm ci && npm run build     # cài đúng lockfile, kiểm kiểu TypeScript, build ra web/dist
-python -m bim_agent web               # mở http://127.0.0.1:8765 (chỉ trên máy này; Ctrl+C để tắt)
+cd frontend && npm ci && npm run build     # cài đúng lockfile, kiểm kiểu TypeScript, build ra frontend/dist
+python -m backend web               # mở http://127.0.0.1:8765 (chỉ trên máy này; Ctrl+C để tắt)
 ```
 
-Kiểm thử giao diện: `cd web && npm test` (logic) và `npm run e2e` (Playwright mở trang thật bằng Edge có sẵn trên
-Windows, mỗi file test một máy chủ riêng ở cổng 8766–8769 và chạy song song, dự án thử ở `out/e2e/`, ảnh chụp từng màn ở `web/e2e/anh/`). E2E dùng model giả
-theo kịch bản `web/e2e/kich-ban.json` và render giả (chép ảnh `web/e2e/phoi-canh-mau.png`): không tốn lượt Gemini, không
+Kiểm thử giao diện: `cd frontend && npm test` (logic) và `npm run e2e` (Playwright mở trang thật bằng Edge có sẵn trên
+Windows, mỗi file test một máy chủ riêng ở cổng 8766–8769 và chạy song song, dự án thử ở `out/e2e/`, ảnh chụp từng màn ở `frontend/e2e/screenshots/`). E2E dùng model giả
+theo kịch bản `frontend/e2e/fake-agent.json` và render giả (chép ảnh `frontend/e2e/fake-render.png`): không tốn lượt Gemini, không
 chạy Blender (việc xuất vẫn chạy thật nhưng bỏ render). Luồng e2e đi: mô tả → agent làm → màn kết quả (3D, bấm chọn cấu
 kiện, báo cáo, tải về) → bản vẽ (đổi tờ, phóng to, tải PDF/DXF) → khối lượng (sửa đơn giá, tổng đổi ngay, tải lại trang
 vẫn giữ, về giá mẫu) → sửa bằng lời → hoàn tác → chế độ chuyên sâu (sửa thông số một cửa, bản nháp và kiểm tra nhanh,
@@ -50,21 +50,21 @@ xem dạng mã, kiểm tra đầy đủ và dựng lại thành phiên bản m�
 diện bằng tay theo cách đó:
 
 ```bash
-BIM_AI=gia:web/e2e/kich-ban.json BIM_RENDER=gia:web/e2e/phoi-canh-mau.png BIM_TU_XUAT=0 python -m bim_agent web --du-an out/thu
+BIM_AI=gia:frontend/e2e/fake-agent.json BIM_RENDER=gia:frontend/e2e/fake-render.png BIM_TU_XUAT=0 python -m backend web --du-an out/thu
 ```
 
 Biến môi trường của việc nặng: `BIM_AI=gia:<kịch bản.json>` (model giả), `BIM_RENDER=0` (bỏ render) hoặc
 `BIM_RENDER=gia:<ảnh.png>` (render giả), `BIM_TU_XUAT=0` (không tự xuất hồ sơ khi agent xong).
-Dự án của người dùng lưu ở `du-an/` (không lên git). Gỡ: xoá `web/node_modules/` và `web/dist/`.
+Dự án của người dùng lưu ở `du-an/` (không lên git). Gỡ: xoá `frontend/node_modules/` và `frontend/dist/`.
 
-## Key Gemini (đợt 3)
+## Key Gemini
 
 Agent gọi Gemini bằng key Google AI Studio, gói miễn phí (model mặc định `gemini-3.8-flash`).
 
 ```bash
 cp .env.example .env                       # rồi dán key lấy ở https://aistudio.google.com/apikey vào GEMINI_API_KEY=
-.venv/Scripts/python -m bim_agent ai-thu   # thử key, model, mạng (tốn 1 lượt gọi)
-.venv/Scripts/python scripts/do_model.py   # model nào dùng được với key này (gọi công cụ, đọc ảnh; 2 lượt mỗi model)
+.venv/Scripts/python -m backend ai-thu   # thử key, model, mạng (tốn 1 lượt gọi)
+.venv/Scripts/python scripts/measure_model.py   # model nào dùng được với key này (gọi công cụ, đọc ảnh; 2 lượt mỗi model)
 ```
 
 - Đổi model: đặt `BIM_MODEL=<tên>` trong `.env` hoặc biến môi trường (biến môi trường thắng). Đợt chấm mặc định đặt tên
@@ -86,8 +86,8 @@ Qwen3.5-9B Q4_K_M + phần nhìn ảnh mmproj-F16 (unsloth/Qwen3.5-9B-GGUF, Apac
 
 ```bash
 .venv/Scripts/python scripts/setup_tools.py --ai-local            # tải, kiểm SHA-256; chạy lại an toàn, tải tiếp khi bị ngắt
-BIM_MODEL=qwen3.5-9b .venv/Scripts/python -m bim_agent ai-thu     # thử: tự bật llama-server, trả lời một câu
-BIM_MODEL=qwen3.5-9b .venv/Scripts/python -m bim_agent cham-ca --ca 02,03 --lan 1   # so với Gemini trên bộ chấm
+BIM_MODEL=qwen3.5-9b .venv/Scripts/python -m backend ai-thu     # thử: tự bật llama-server, trả lời một câu
+BIM_MODEL=qwen3.5-9b .venv/Scripts/python -m backend cham-ca --ca 02,03 --lan 1   # so với Gemini trên bộ chấm
 ```
 
 - `BIM_MODEL` trùng tên một model trong mục `models` của `tools.json` thì chạy local; còn lại là Gemini.
@@ -107,38 +107,38 @@ BIM_MODEL=qwen3.5-9b .venv/Scripts/python -m bim_agent cham-ca --ca 02,03 --lan 
   cuộc trò chuyện tràn ngữ cảnh sau 19 lượt gọi). Vẫn giữ Gemini làm mặc định.
 
   ```bash
-  BIM_MODEL=qwen4-35b-a3b BIM_LOCAL_CTX=131072 .venv/Scripts/python -m bim_agent cham-ca --ca 02,03 --lan 1
+  BIM_MODEL=qwen4-35b-a3b BIM_LOCAL_CTX=131072 .venv/Scripts/python -m backend cham-ca --ca 02,03 --lan 1
   ```
 - Gỡ: xoá `models/` và `.tools/llama-*`.
 
-## Dựng và render căn biệt thự mẫu (đợt 1)
+## Dựng và render căn biệt thự mẫu
 
 ```bash
-.venv/Scripts/python -m bim_agent kiem designs/biet-thu-mau.json      # kiểm tra bản thiết kế
-.venv/Scripts/python -m bim_agent dung designs/biet-thu-mau.json      # → out/biet-thu-mau/model.ifc
-.venv/Scripts/python -m bim_agent render out/biet-thu-mau/model.ifc   # → render/*.png + model.glb
-.venv/Scripts/python -m bim_agent render out/nha-xuong-mau/model.ifc --views ben_trong --no-gltf   # ảnh trong lòng nhà
+.venv/Scripts/python -m backend kiem designs/biet-thu-mau.json      # kiểm tra bản thiết kế
+.venv/Scripts/python -m backend dung designs/biet-thu-mau.json      # → out/biet-thu-mau/model.ifc
+.venv/Scripts/python -m backend render out/biet-thu-mau/model.ifc   # → render/*.png + model.glb
+.venv/Scripts/python -m backend render out/nha-xuong-mau/model.ifc --views ben_trong --no-gltf   # ảnh trong lòng nhà
 .venv/Scripts/python -m ruff check .
 .venv/Scripts/python -m pytest -m "not blender"   # không cần Blender (~1 phút, có chạy lõi vẽ bản vẽ)
 .venv/Scripts/python -m pytest -m blender         # render thật (~15 s)
 ```
 
-## Xuất trọn bộ (đợt 2)
+## Xuất trọn bộ
 
 Một lệnh làm hết: dựng IFC, đo khối lượng, kiểm tra theo bộ luật, ước tính chi phí, vẽ bản vẽ 2D, render ảnh, viết báo cáo. Kết quả vào `out/<ten>/`; chạy lại thì ghi đè, kết quả như cũ.
 
 ```bash
-.venv/Scripts/python -m bim_agent xuat designs/biet-thu-mau.json             # trọn bộ, có render (vài phút)
-.venv/Scripts/python -m bim_agent xuat designs/biet-thu-mau-loi.json --no-render   # bản cố tình sai, bỏ render
+.venv/Scripts/python -m backend xuat designs/biet-thu-mau.json             # trọn bộ, có render (vài phút)
+.venv/Scripts/python -m backend xuat designs/biet-thu-mau-loi.json --no-render   # bản cố tình sai, bỏ render
 ```
 
 Mỗi loại công trình khác có một căn cố tình sai `designs/<loai>-mau-loi.json`, sinh từ căn mẫu đã duyệt. Sửa căn mẫu
-thì sinh lại (test `tests/test_rules_mau_loi.py` đỏ nếu quên):
+thì sinh lại (test `tests/rules/test_faulty_designs.py` đỏ nếu quên):
 
 ```bash
-.venv/Scripts/python scripts/tao_mau_loi.py          # sinh lại cả 5 căn sai
-.venv/Scripts/python scripts/tao_mau_loi.py --kiem   # chỉ kiểm file còn khớp, không ghi
-.venv/Scripts/python -m bim_agent kiem designs/chung-cu-mau-loi.json   # xem các lỗi bộ luật bắt được
+.venv/Scripts/python scripts/make_faulty_designs.py          # sinh lại cả 5 căn sai
+.venv/Scripts/python scripts/make_faulty_designs.py --kiem   # chỉ kiểm file còn khớp, không ghi
+.venv/Scripts/python -m backend kiem designs/chung-cu-mau-loi.json   # xem các lỗi bộ luật bắt được
 ```
 
 | File | Nội dung |
@@ -151,7 +151,7 @@ thì sinh lại (test `tests/test_rules_mau_loi.py` đỏ nếu quên):
 | `render/*.png`, `model.glb` | Ảnh phối cảnh và mô hình 3D |
 | `xuat.json` | Nhật ký máy đọc: số lỗi, tổng chi phí, danh sách tờ, thời gian từng bước |
 
-Mã thoát 1 khi bản thiết kế còn lỗi (vẫn xuất đủ file để xem). Đơn giá: `bim_agent/cost/don_gia_tphcm_2026.json` (đơn giá tham khảo TP.HCM 2026, chưa thuế); muốn dùng bảng khác thì chép file, sửa cột `don_gia`, rồi chạy với `--don-gia <file>`. Hệ số hàm lượng thép và mở rộng hố móng: `bim_agent/quantities/he_so.json`.
+Mã thoát 1 khi bản thiết kế còn lỗi (vẫn xuất đủ file để xem). Đơn giá: `backend/outputs/cost/prices_tphcm_2026.json` (đơn giá tham khảo TP.HCM 2026, chưa thuế); muốn dùng bảng khác thì chép file, sửa cột `don_gia`, rồi chạy với `--don-gia <file>`. Hệ số hàm lượng thép và mở rộng hố móng: `backend/outputs/quantities/coefficients.json`.
 
 ## Ca kiểm thử "mô tả → mô hình"
 
@@ -161,11 +161,11 @@ Mã thoát 1 khi bản thiết kế còn lỗi (vẫn xuất đủ file để xe
 python scripts/check_cases.py             # kiểm tra file ca thử (tên lớp IFC kiểm theo đúng schema)
 ```
 
-Bộ chấm agent (đợt 3) chạy agent trên các ca, đọc IFC sinh ra và so với `mong_doi` của từng ca:
+Bộ chấm agent chạy agent trên các ca, đọc IFC sinh ra và so với `mong_doi` của từng ca:
 
 ```bash
-.venv/Scripts/python -m bim_agent cham-ca                    # 12 ca × 3 lần, có render và chấm ảnh
-.venv/Scripts/python -m bim_agent cham-ca --ca 02,03,12 --lan 1 --khong-render   # thử nhanh, ít lượt gọi
+.venv/Scripts/python -m backend cham-ca                    # 12 ca × 3 lần, có render và chấm ảnh
+.venv/Scripts/python -m backend cham-ca --ca 02,03,12 --lan 1 --khong-render   # thử nhanh, ít lượt gọi
 ```
 
 - Kết quả ở `eval/ket-qua/<đợt chấm>/bang-diem.md` (đọc) và `bang-diem.json` (máy đọc); `anh.md` cùng chỗ gom ảnh phối

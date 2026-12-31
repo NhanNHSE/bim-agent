@@ -1,0 +1,178 @@
+/* ── Màn 1: bắt đầu ── */
+.man-bat-dau {
+  max-width: 920px;
+  margin: 0 auto;
+  padding: 56px 24px 48px;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.man-bat-dau h1 {
+  font-size: 36px;
+  line-height: 1.2;
+}
+
+.man-bat-dau .mo-dau {
+  font-size: 17px;
+  line-height: 1.55;
+  color: var(--chu-phu);
+  max-width: 38em; /* khoảng 75 ký tự mỗi dòng */
+}
+
+.o-mo-ta {
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.truong {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.truong label {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.truong textarea {
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.55;
+  padding: 14px 16px;
+  border: 1px solid var(--vien-o);
+  border-radius: var(--bo-o);
+  resize: vertical;
+  color: var(--chu);
+  background: var(--mat);
+}
+
+.hang {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.mau {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.luoi-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.the-du-an {
+  display: flex;
+  flex-direction: column;
+  text-decoration: none;
+  color: var(--chu);
+  overflow: hidden;
+}
+
+.the-du-an:hover {
+  border-color: var(--vien-o);
+  color: var(--chu);
+}
+
+.the-du-an .anh {
+  height: 150px;
+  background: var(--mat-phu);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.the-du-an .anh img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.the-du-an .noi-dung {
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.the-du-an .ten {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+/* Thẻ căn mẫu: nút bấm trông như thẻ dự án */
+.the-mau {
+  padding: 0;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.the-mau:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.co-san {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.co-san h2 {
+  font-size: 20px;
+}
+
+.trong {
+  padding: 28px;
+  text-align: center;
+  color: var(--chu-phu);
+  font-size: 15px;
+}
+
+.buoc {
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.so-buoc {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--nhan);
+}
+
+.buoc .tieu-de {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.buoc .ta {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--chu-phu);
+}
+
+.danh-sach-buoc {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.trang-giua {
+  max-width: 720px;
+  margin: 80px auto;
+  padding: 0 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}

@@ -12,8 +12,8 @@ dependencies = [
     "openpyxl==3.1.5",    # bảng khối lượng và chi phí Excel
     "numpy==2.4.6",       # đo hình học khối lượng (đã có sẵn, kéo theo ifcopenshell)
     "shapely==2.2.0",     # giao mặt bằng tường với cột, dầm (đã có sẵn, kéo theo ifcopenshell)
-    "google-genai==3.7.0",  # gọi Gemini cho agent (đợt 3)
-    "fastapi==0.166.0",   # giao diện web chạy trên máy (đợt 4)
+    "google-genai==3.7.0",  # gọi Gemini cho agent
+    "fastapi==0.166.0",   # giao diện web chạy trên máy
     "uvicorn==0.56.0",    # máy chủ web, chỉ nghe ở 127.0.0.1
 ]
 
@@ -26,7 +26,7 @@ dev = [
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["."]
+pythonpath = [".", "scripts"]
 addopts = "-q"
 markers = [
     "blender: cần Blender + Bonsai trong .tools/ (chậm, mỗi test chạy một tiến trình Blender)",
@@ -36,7 +36,7 @@ markers = [
 [tool.ruff]
 line-length = 120
 target-version = "py311"
-extend-exclude = [".tools", ".agent", "out", "spike"]
+extend-exclude = [".tools", ".agent", "out"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP"]
