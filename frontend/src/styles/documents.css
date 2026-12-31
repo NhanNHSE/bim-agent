@@ -377,3 +377,61 @@
   align-items: flex-start;
   gap: 2px;
 }
+
+/* hạng mục tự thêm: nút sửa và xoá dưới tên, form ở cuối bảng */
+.nut-hang-muc {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0 14px;
+}
+
+.nut-hang-muc .nut-chu {
+  min-height: 24px;
+  font-size: 12px;
+}
+
+.o-form-hm {
+  padding: 10px 0 14px;
+  border-bottom: 1px solid var(--vien);
+}
+
+.them-hang-muc {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+/* bảng cuộn ngang trên điện thoại: form đứng yên và vừa bề rộng màn hình */
+.form-hang-muc,
+.them-hang-muc {
+  position: sticky;
+  left: 0;
+  max-width: min(100%, calc(100vw - 66px));
+}
+
+.form-hang-muc {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border-radius: var(--bo-o);
+  background: var(--nen);
+}
+
+.form-hang-muc .cac-o {
+  display: grid;
+  grid-template-columns: minmax(0, 2.2fr) minmax(0, 0.9fr) minmax(0, 0.8fr) minmax(0, 1.5fr);
+  gap: 10px 12px;
+}
+
+@media (max-width: 720px) {
+  .form-hang-muc .cac-o {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .form-hang-muc .o-truong:first-child,
+  .form-hang-muc .o-truong:last-child {
+    grid-column: 1 / -1;
+  }
+}

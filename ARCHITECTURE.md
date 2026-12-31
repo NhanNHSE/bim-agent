@@ -61,6 +61,7 @@ server/               máy chủ web trên máy
   app.py  routes/       đường dẫn API, mỗi file một nhóm
   projects.py           dự án và trạng thái; job_queue.py, job_worker.py: việc nặng chạy lần lượt ở tiến trình con
   results, costs, glb   dữ liệu màn kết quả, màn chi phí, hình 3D cho trình duyệt
+  cost_edits            người dùng sửa đơn giá, thêm hạng mục ngoài mô hình (cổng, tường rào…)
   draft, editor_form…   màn chuyên sâu: bản nháp, ô nhập, so sánh phiên bản, lịch sử
 ```
 
@@ -91,6 +92,7 @@ styles/               mỗi màn một file; màu và cỡ chữ chung ở base.
 | Thêm hay sửa một luật kiểm tra | file theo nhóm trong `backend/rules/`, rồi khai ở `rules/coverage.py` (quên thì test đỏ) |
 | Sửa đơn giá mẫu, hệ số thép | `backend/outputs/cost/prices_tphcm_2026.json`, `outputs/quantities/coefficients.json` |
 | Thêm hạng mục khối lượng | `backend/outputs/quantities/boq.py` |
+| Đổi gợi ý hạng mục ngoài mô hình (cổng, tường rào…) | `backend/outputs/cost/suggestions.py` |
 | Thêm tờ bản vẽ, đổi cách ghi chú | `backend/outputs/drawings/drawing_set.py`, `plan_view.py`, `elevation_view.py`, `roof_view.py` |
 | Đổi góc máy, ánh sáng, cây cối của ảnh render | `backend/outputs/render/blender/cameras.py`, `landscape.py` |
 | Đổi lời dặn hay công cụ của AI | `backend/agent/prompts.py`, `backend/agent/tools.py` |

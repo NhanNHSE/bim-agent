@@ -88,3 +88,17 @@ def test_csv_one_row_per_item(tmp_path):
         rows = list(csv.DictReader(fh))
     assert [r["ma"] for r in rows] == ["BT_MONG", "BT_COT", "LOP_NGOI"]
     assert rows[1]["thanh_tien"] == "15000000"
+
+
+def test_excel_keeps_own_items_out_of_the_house_price_per_m2(tmp_path):
+    gate = {"ma": "TU_THEM_1", "ten": "Cổng", "don_vi": "bộ", "khoi_luong": 1.0, "don_gia": 15e6}
+    p = {**prices(), "tu_them": [gate]}
+    u = estimate(items(), 100.0, "Nhà thử", p)
+    assert u.tong == pytest.approx(110e6) and u.tren_m2 == pytest.approx(935_000)
+    ws = load_workbook(write_xlsx(u, tmp_path / "chi_phi.xlsx"))["Chi phí"]
+    row = {ws.cell(r, 3).value: r for r in range(1, ws.max_row + 1)}
+    own = f"G{row['Cộng hạng mục tự thêm']}"
+    assert own in ws.cell(row["Cộng trước thuế"], 7).value
+    total, area = f"G{row['TỔNG CỘNG']}", f"G{row['Diện tích sàn (m²)']}"
+    per_m2 = ws.cell(row["Bình quân trên m² sàn (không gồm hạng mục tự thêm)"], 7).value
+    assert per_m2 == f"=({total}-{own}*(1+0.1))/{area}"

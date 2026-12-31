@@ -101,7 +101,7 @@ export function Drawings({ project, result }: { project: Project; result: Projec
           <section className="the khoi tom-tat-chi-phi">
             <span className="chu-phu nho">Chi phí ước tính</span>
             <span className="so-lon">{formatMoney(result.chi_phi.tong)}</span>
-            <span className="chu-phu nho-hon">Phần thô và hoàn thiện cơ bản. Ước tính, không thay dự toán.</span>
+            <span className="chu-phu nho-hon">Phần thô, hoàn thiện cơ bản và hạng mục bạn tự thêm. Ước tính, không thay dự toán.</span>
             <Link href={tabPath(project.ma, "khoi-luong")} className="nho">
               Xem bảng khối lượng
             </Link>

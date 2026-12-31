@@ -1,6 +1,6 @@
 // Chữ và bảng rút ra từ dữ liệu dự án: câu trả lời cho agent, gợi ý sửa, tên file tải, gom bảng chi phí.
-import { capitalize } from "../format";
-import type { BuildingElement, CheckLine, Conflict, CostLine, ProjectResult } from "./types";
+import { capitalize, lowerCase } from "../format";
+import type { BuildingElement, CheckLine, Conflict, CostLine, CostSuggestion, ProjectResult } from "./types";
 
 /** Gom các dòng liền nhau cùng phần (máy chủ đã xếp theo phần), kèm tổng thành tiền của phần. */
 export function groupBySection(lines: CostLine[]): { phan: string; dong: CostLine[]; cong: number }[] {
@@ -13,6 +13,11 @@ export function groupBySection(lines: CostLine[]): { phan: string; dong: CostLin
     } else out.push({ phan: d.phan, dong: [d], cong: d.thanh_tien });
   }
   return out;
+}
+
+/** Gợi ý hạng mục chưa có trong bảng ("Cổng" coi như đã có khi bảng có "Cổng sắt"). */
+export function unusedSuggestions(suggestions: CostSuggestion[], items: Pick<CostLine, "ten">[]): CostSuggestion[] {
+  return suggestions.filter((s) => !items.some((r) => lowerCase(r.ten).startsWith(lowerCase(s.ten))));
 }
 
 /** Chữ trên nhãn đầu mục kiểm tra ở báo cáo. */

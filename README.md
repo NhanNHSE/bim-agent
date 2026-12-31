@@ -72,7 +72,7 @@ Mọi file đều sinh từ **cùng một mô hình IFC**. Sửa mô hình thì 
   </tr>
   <tr>
     <td><b>Bản vẽ 2D.</b> Các tờ A3 cắt từ mô hình; phóng to, tải PDF hoặc DXF từng tờ hay cả bộ.</td>
-    <td><b>Khối lượng và chi phí.</b> Sửa đơn giá ngay trong bảng, tổng tính lại tức thì, tải Excel có công thức.</td>
+    <td><b>Khối lượng và chi phí.</b> Sửa đơn giá ngay trong bảng, thêm hạng mục ngoài mô hình (cổng, tường rào, sân vườn…), tổng tính lại tức thì, tải Excel có công thức.</td>
   </tr>
   <tr>
     <td><img src="docs/anh/giao-dien-hoi-lai.jpg" alt="Agent hỏi lại khi mô tả mâu thuẫn"></td>

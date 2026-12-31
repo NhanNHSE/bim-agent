@@ -145,6 +145,46 @@ test("mô tả → agent làm từng bước, tự sửa lỗi → kết quả: 
   await expect(total).toHaveText(initialTotal);
   await expect(page.getByText(/Bạn đã sửa/)).toHaveCount(0);
 
+  // ── hạng mục ngoài mô hình: gợi ý điền sẵn số lượng, gõ giá; sửa, xoá; tải lại trang vẫn còn ──
+  const ownItem = (name: string) => page.getByRole("row").filter({ hasText: name });
+  await page.getByRole("complementary", { name: "Tóm tắt chi phí" }).getByRole("button", { name: "Thêm hạng mục" }).click();
+  const form = page.getByRole("form", { name: "Thêm hạng mục" });
+  await expect(form.getByLabel("Tên hạng mục")).toBeFocused();
+  await form.getByRole("button", { name: "Thêm", exact: true }).click();
+  await expect(form.getByText("Gõ tên hạng mục")).toBeVisible();
+  await form.getByRole("button", { name: "Tường rào" }).click();
+  await expect(form.getByLabel("Số lượng")).not.toHaveValue("");
+  await expect(form.getByText(/^Chu vi khu đất/)).toBeVisible();
+  await form.getByLabel("Số lượng").fill("62,5");
+  await form.getByLabel(/^Đơn giá/).fill("1.200.000");
+  await page.screenshot({ path: "e2e/screenshots/man-4-them-hang-muc.png", fullPage: true });
+  await form.getByLabel(/^Đơn giá/).press("Enter");
+  await expect(ownItem("Tường rào").getByText("75,0")).toBeVisible();
+  await expect(total).not.toHaveText(initialTotal);
+  await expect(form.getByLabel("Tên hạng mục")).toBeFocused(); // form trống lại để gõ tiếp
+  await expect(form.getByRole("button", { name: "Tường rào" })).toHaveCount(0);
+  await form.getByRole("button", { name: "Cổng" }).click();
+  await form.getByLabel(/^Đơn giá/).fill("20000000");
+  await form.getByRole("button", { name: "Thêm", exact: true }).click();
+  await expect(ownItem("Cổng").getByText("20,0")).toBeVisible();
+  await form.getByRole("button", { name: "Đóng" }).click();
+  await expect(page.getByText(/^Trong đó hạng mục tự thêm: 104,5 triệu đồng/)).toBeVisible();
+
+  await page.getByRole("button", { name: "Sửa Cổng" }).click();
+  const editForm = page.getByRole("form", { name: "Sửa Cổng" });
+  await editForm.getByLabel("Tên hạng mục").fill("Cổng sắt mỹ thuật");
+  await editForm.getByRole("button", { name: "Lưu" }).click();
+  await expect(editForm).toHaveCount(0);
+  await page.getByRole("textbox", { name: /^Đơn giá Cổng sắt/ }).fill("25.000.000");
+  await page.getByRole("textbox", { name: /^Đơn giá Cổng sắt/ }).press("Enter");
+  await expect(ownItem("Cổng sắt").getByText("25,0")).toBeVisible();
+  await page.screenshot({ path: "e2e/screenshots/man-4-hang-muc-tu-them.png", fullPage: true });
+  await page.reload();
+  await page.getByRole("button", { name: "Xoá Cổng sắt mỹ thuật" }).click();
+  await page.getByRole("button", { name: "Bấm lần nữa để xoá Cổng sắt mỹ thuật" }).click();
+  await expect(ownItem("Cổng sắt")).toHaveCount(0);
+  await expect(ownItem("Tường rào")).toHaveCount(1);
+
   // nút lùi của trình duyệt đi qua các thẻ
   await page.goBack();
   await expect(page).toHaveURL(/\/ban-ve$/);
@@ -153,6 +193,8 @@ test("mô tả → agent làm từng bước, tự sửa lỗi → kết quả: 
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.screenshot({ path: "e2e/screenshots/man-4-dien-thoai-khoi-luong.png", fullPage: true });
+  await page.getByRole("table").getByRole("button", { name: "Thêm hạng mục" }).click();
+  await page.screenshot({ path: "e2e/screenshots/man-4-dien-thoai-them-hang-muc.png", fullPage: true });
   await page.getByRole("link", { name: "Bản vẽ 2D" }).click();
   await expect(sheetImage).toBeVisible();
   await page.screenshot({ path: "e2e/screenshots/man-4-dien-thoai-ban-ve.png", fullPage: true });

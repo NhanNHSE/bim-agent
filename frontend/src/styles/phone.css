@@ -150,6 +150,7 @@
 
   .o-gia {
     max-width: 8.5em;
+    margin-top: 0; /* ô giá nằm dưới dòng ghi chú, kéo lên là đè chữ */
   }
 
   .dong-tong .so {

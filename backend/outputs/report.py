@@ -78,13 +78,14 @@ def report_markdown(r: ExportResult, date: str) -> str:
         lines += ["## Chi phí ước tính", "", f"> {DISCLAIMER}", "",
                   f"- Tổng cộng (gồm thuế GTGT {u.vat * 100:.0f} %): **{fmt_billion(u.tong)}** ({fmt_dong(u.tong)})",
                   f"- Diện tích sàn: {thousands(u.dien_tich_san)} m², bình quân **{thousands(u.tren_m2 / 1e6, 2)} "
-                  "triệu đ/m²**"]
+                  f"triệu đ/m²**{' (không gồm hạng mục tự thêm)' if u.tu_them else ''}"]
         if u.ti_le_doi_chieu is not None:
             lines.append(f"- So với chi phí xây dựng/m² sàn theo {u.doi_chieu.get('van_ban', '')} "
                          f"({thousands(u.doi_chieu['chi_phi_xay_dung_dong_m2'] / 1e6, 3)} triệu đ/m²): "
                          f"{u.ti_le_doi_chieu * 100:.0f} %")
         if u.thieu_gia:
-            lines.append(f"- Hạng mục chưa có đơn giá: {', '.join(u.thieu_gia)}")
+            missing = [d.hang_muc.ten for d in u.dong if d.don_gia is None]
+            lines.append(f"- Hạng mục chưa có đơn giá, chưa tính vào tổng: {', '.join(missing)}")
         lines += ["", "| Phần | Thành tiền (trước thuế) |", "|---|---:|"]
         lines += [f"| {k} | {fmt_dong(v)} |" for k, v in u.theo_phan().items()]
         lines += ["", f"Bảng chi tiết có công thức: [chi-phi.xlsx](chi-phi.xlsx). Bảng giá: {u.bang_gia}.", ""]

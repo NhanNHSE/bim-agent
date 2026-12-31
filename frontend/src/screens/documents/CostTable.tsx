@@ -1,79 +1,19 @@
-// Bảng khối lượng và chi phí, ô đơn giá sửa được.
-import { useEffect, useState } from "react";
-import { formatNumber, parsePrice, unitText } from "../../lib/format";
+// Bảng khối lượng và chi phí: các phần đo từ mô hình, hạng mục tự thêm, rồi các dòng tổng.
+import { formatNumber, millions } from "../../lib/format";
 import { groupBySection } from "../../lib/project/text";
-import type { CostData, CostLine } from "../../lib/project/types";
+import type { CostData } from "../../lib/project/types";
+import { CostRow, SectionHeader } from "./CostRow";
+import { OwnItems } from "./OwnItems";
+import type { OwnItemCommands, SavePrices } from "./useCosts";
 
-export type SavePrices = (changes: Record<string, number | null>) => Promise<string | null>;
-const priceText = (x: number | null) => (x === null ? "" : formatNumber(x, 0));
-
-/** Cùng số chữ số lẻ trong một cột để các số thẳng hàng: khối lượng 2 chữ số (đếm cái, bộ thì không), tiền 1 chữ số. */
-const quantityText = (x: number, unit: string) =>
-  ["cái", "bộ"].includes(unit)
-    ? formatNumber(x, 0)
-    : x.toLocaleString("vi-VN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-
-const millions = (dong: number) =>
-  (dong / 1e6).toLocaleString("vi-VN", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-
-function PriceField({ r, savePrices }: { r: CostLine; savePrices: SavePrices }) {
-  const [text, setText] = useState(priceText(r.don_gia));
-  const [error, setError] = useState<string | null>(null);
-  useEffect(() => setText(priceText(r.don_gia)), [r.don_gia]);
-
-  const commit = async () => {
-    const v = parsePrice(text);
-    if (v === undefined) {
-      setError("Gõ số đồng, ví dụ 1.950.000");
-      return;
-    }
-    setError(null);
-    // ô trống: về giá mẫu nếu đã sửa, còn không thì để nguyên
-    if (v === r.don_gia || (v === null && !r.da_sua)) {
-      setText(priceText(r.don_gia));
-      return;
-    }
-    setError(await savePrices({ [r.ma]: v }));
-  };
-
-  const errorId = `loi-gia-${r.ma}`;
-  return (
-    <span className="o-gia-boc">
-      <input
-        className={`o-gia${r.da_sua ? " da-sua" : ""}`}
-        inputMode="numeric"
-        autoComplete="off"
-        value={text}
-        placeholder={r.don_gia === null ? "chưa có giá" : undefined}
-        aria-label={`Đơn giá ${r.ten}, đồng mỗi ${unitText(r.don_vi)}`}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={error ? errorId : undefined}
-        title={r.da_sua ? "Giá bạn sửa" : r.nguon ? `Giá mẫu: ${r.nguon}` : undefined}
-        onChange={(e) => setText(e.target.value)}
-        onBlur={commit}
-        onKeyDown={(e) => {
-          if (e.key === "Enter") e.currentTarget.blur();
-          if (e.key === "Escape") {
-            setText(priceText(r.don_gia));
-            setError(null);
-          }
-        }}
-      />
-      {error && (
-        <span id={errorId} className="loi-o">
-          {error}
-        </span>
-      )}
-      {r.da_sua && !error && (
-        <button type="button" className="nut-chu ve-mau" onClick={() => savePrices({ [r.ma]: null })}>
-          Về giá mẫu {priceText(r.don_gia_mau)}
-        </button>
-      )}
-    </span>
-  );
-}
-
-export function CostTable({ table, savePrices, saving }: { table: CostData; savePrices: SavePrices; saving: boolean }) {
+export function CostTable({ table, savePrices, ownItems, adding, setAdding, saving }: {
+  table: CostData;
+  savePrices: SavePrices;
+  ownItems: OwnItemCommands;
+  adding: boolean;
+  setAdding: (open: boolean) => void;
+  saving: boolean;
+}) {
   return (
     <main className="the khoi bang-kl" aria-label="Bảng khối lượng và chi phí">
       <div className="dau-bang">
@@ -97,54 +37,31 @@ export function CostTable({ table, savePrices, saving }: { table: CostData; save
               Thành tiền (triệu đồng)
             </span>
           </div>
-          {groupBySection(table.dong).map((n) => (
+          {groupBySection(table.dong.filter((r) => !r.tu_them)).map((n) => (
             <div key={n.phan} role="rowgroup">
-              <div role="row" className="dong-phan">
-                <span role="rowheader">{n.phan}</span>
-                <span role="cell" className="so chu-phu">
-                  {millions(n.cong)}
-                </span>
-              </div>
+              <SectionHeader name={n.phan} subtotal={n.cong} />
               {n.dong.map((r) => (
-                <div key={r.ma} role="row" className="dong-kl">
-                  <span role="cell">
-                    <span className="ten-hm">{r.ten}</span>
-                    <span className="cach-tinh">{r.cach_tinh}</span>
-                  </span>
-                  <span role="cell" className="so">
-                    {quantityText(r.khoi_luong, r.don_vi)}
-                  </span>
-                  <span role="cell">{unitText(r.don_vi)}</span>
-                  <span role="cell" className="so">
-                    <PriceField r={r} savePrices={savePrices} />
-                  </span>
-                  <span role="cell" className="so dam">
-                    {r.don_gia === null ? "–" : millions(r.thanh_tien)}
-                  </span>
-                </div>
+                <CostRow key={r.ma} r={r} note={r.cach_tinh} savePrice={(v) => savePrices({ [r.ma]: v })} />
               ))}
             </div>
           ))}
-          <div role="row" className="dong-tong">
-            <span role="rowheader">Cộng trước thuế</span>
-            <span role="cell" className="so">
-              {millions(table.truoc_thue)} triệu đồng
-            </span>
-          </div>
-          <div role="row" className="dong-tong">
-            <span role="rowheader">Thuế GTGT {formatNumber(table.vat * 100, 0)}%</span>
-            <span role="cell" className="so">
-              {millions(table.thue)} triệu đồng
-            </span>
-          </div>
-          <div role="row" className="dong-tong cuoi">
-            <span role="rowheader">Tổng cộng</span>
-            <span role="cell" className="so">
-              {millions(table.tong)} triệu đồng
-            </span>
-          </div>
+          <OwnItems table={table} commands={ownItems} adding={adding} setAdding={setAdding} />
+          <TotalRow name="Cộng trước thuế" amount={table.truoc_thue} />
+          <TotalRow name={`Thuế GTGT ${formatNumber(table.vat * 100, 0)}%`} amount={table.thue} />
+          <TotalRow name="Tổng cộng" amount={table.tong} final />
         </div>
       </div>
     </main>
+  );
+}
+
+function TotalRow({ name, amount, final }: { name: string; amount: number; final?: boolean }) {
+  return (
+    <div role="row" className={`dong-tong${final ? " cuoi" : ""}`}>
+      <span role="rowheader">{name}</span>
+      <span role="cell" className="so">
+        {millions(amount)} triệu đồng
+      </span>
+    </div>
   );
 }

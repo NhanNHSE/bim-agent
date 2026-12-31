@@ -9,8 +9,7 @@ from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
 
-from backend.outputs.cost.estimate import DISCLAIMER, Estimate
-from backend.outputs.quantities.boq import SECTIONS
+from backend.outputs.cost.estimate import COST_SECTIONS, DISCLAIMER, OWN_SECTION, Estimate
 
 CSV_COLUMNS = ["phan", "ma", "hang_muc", "don_vi", "khoi_luong", "don_gia", "thanh_tien", "cach_tinh",
                "nguon_don_gia"]
@@ -53,8 +52,8 @@ class _CostSheet:
     def fill(self) -> None:
         self.ws.title = "Chi phí"
         self._title()
-        present = [p for p in SECTIONS if any(d.hang_muc.phan == p for d in self.u.dong)]
-        subtotals = [self._section(letter, phan) for letter, phan in zip("ABCDEFGHIJ", present, strict=False)]
+        present = [p for p in COST_SECTIONS if any(d.hang_muc.phan == p for d in self.u.dong)]
+        subtotals = {phan: self._section(letter, phan) for letter, phan in zip("ABCDEFGHIJ", present, strict=False)}
         self._totals(subtotals)
         for c, (_, width) in enumerate(XLSX_COLUMNS, start=1):
             self.ws.column_dimensions[get_column_letter(c)].width = width
@@ -107,16 +106,22 @@ class _CostSheet:
         self.row += 1
         return cell.coordinate
 
-    def _totals(self, subtotals: list[str]) -> None:
+    def _totals(self, subtotals: dict[str, str]) -> None:
+        """Các dòng tổng. `subtotals`: phần → ô cộng của phần."""
         ws, u = self.ws, self.u
-        before_tax = self._total("Cộng trước thuế", "=" + "+".join(subtotals))
+        before_tax = self._total("Cộng trước thuế", "=" + "+".join(subtotals.values()))
         vat = self._total(f"Thuế GTGT {u.vat * 100:.0f} %", f"={before_tax}*{u.vat}")
         total = self._total("TỔNG CỘNG", f"={before_tax}+{vat}")
         ws.cell(self.row, 3, "Diện tích sàn (m²)")
         area = ws.cell(self.row, 7, round(u.dien_tich_san, 2))
         area.number_format = QUANTITY
         self.row += 1
-        per_m2 = self._total("Bình quân trên m² sàn", f"={total}/{area.coordinate}")
+        own = subtotals.get(OWN_SECTION)
+        if own is None:
+            per_m2 = self._total("Bình quân trên m² sàn", f"={total}/{area.coordinate}")
+        else:
+            per_m2 = self._total("Bình quân trên m² sàn (không gồm hạng mục tự thêm)",
+                                 f"=({total}-{own}*(1+{u.vat}))/{area.coordinate}")
         reference = u.doi_chieu.get("chi_phi_xay_dung_dong_m2")
         if reference:
             self.row += 1

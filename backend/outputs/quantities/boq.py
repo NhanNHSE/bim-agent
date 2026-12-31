@@ -24,6 +24,7 @@ from backend.outputs.quantities.parts import Parts, volume
 
 COEF_FILE = Path(__file__).with_name("coefficients.json")
 STEEL_T_M3 = 7.85
+STEEL_PARTS = {"mong": "móng", "giang": "giằng", "cot": "cột", "dam": "dầm", "san": "sàn", "thang": "thang"}
 NO_TILES = ("thang", "thang_may", "de_xe", "xuong")  # phòng không lát gạch
 
 Add = Callable[[str, str, str, float, str], None]  # (mã, tên, đơn vị, khối lượng, cách tính)
@@ -107,7 +108,7 @@ def _structure(p: Parts, coef: dict, add: Add) -> None:
              + volume(p.beams) * ratio["dam"] + volume(p.slabs) * ratio["san"]
              + volume(p.stairs) * ratio["thang"]) / 1000
     add("THEP", "Cốt thép (ước theo hàm lượng)", "tấn", steel,
-        "thể tích bê tông × hàm lượng kg/m³: " + ", ".join(f"{k} {v}" for k, v in ratio.items()))
+        "thể tích bê tông × hàm lượng kg/m³: " + ", ".join(f"{ten} {ratio[k]}" for k, ten in STEEL_PARTS.items()))
     _timber_frame(p, add)
     _steel_frame(p, add)
     _masonry(p, add)

@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { capitalize, parsePrice, unitText } from "../format";
+import { capitalize, formatNumber, parsePrice, parseQuantity, quantityText, unitText } from "../format";
 import { headerLabel, parseTab, pickScreen, reportTitle, stepProgress, visibleOnStorey } from "./status";
 import {
   checkLabel, composeAnswer, downloadName, editRequestText, groupBySection, quickSuggestions, splitAssumption,
-  splitOption,
+  splitOption, unusedSuggestions,
 } from "./text";
 import type { Conflict, CostLine, Job, ProjectResult, Step } from "./types";
 
@@ -156,5 +156,30 @@ describe("màn bản vẽ, khối lượng", () => {
       ["Phần ngầm", 2, 15],
       ["Phần thân", 1, 7],
     ]);
+  });
+});
+
+describe("hạng mục chi phí tự thêm", () => {
+  it("đọc số lượng kiểu Việt Nam", () => {
+    expect(parseQuantity("62,5")).toBe(62.5);
+    expect(parseQuantity("2.5")).toBe(2.5);
+    expect(parseQuantity("1.200")).toBe(1200); // chấm ngăn nghìn, như số hiện trong bảng
+    expect(parseQuantity("1.200,75")).toBe(1200.75);
+    expect(parseQuantity("0.500")).toBe(0.5);
+    expect(parseQuantity(" ")).toBeNull();
+    for (const s of ["-3", "ba", "1,2,3", "1.20.000", "5 m"]) expect(parseQuantity(s)).toBeUndefined();
+  });
+  it("đọc lại đúng số đã hiện", () => {
+    for (const x of [1, 62.5, 1200, 12345.678, 0.5]) expect(parseQuantity(formatNumber(x, 3))).toBe(x);
+  });
+  it("đếm bộ, khoản thì không có số lẻ, trừ khi số lượng lẻ", () => {
+    expect(quantityText(1, "bộ")).toBe("1");
+    expect(quantityText(1.5, "bộ")).toBe("1,50");
+    expect(quantityText(1200, "m")).toBe("1.200,00");
+  });
+  it("bỏ gợi ý đã có trong bảng", () => {
+    const s = (ten: string) => ({ ten, don_vi: "bộ", khoi_luong: 1, ghi_chu: "" });
+    const left = unusedSuggestions([s("Cổng"), s("Tường rào")], [{ ten: "cổng sắt mỹ thuật" }]);
+    expect(left.map((x) => x.ten)).toEqual(["Tường rào"]);
   });
 });

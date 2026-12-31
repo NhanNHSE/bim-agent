@@ -84,7 +84,14 @@ export type CostLine = {
   da_sua: boolean;
   thanh_tien: number;
   nguon: string;
+  /** Hạng mục ngoài mô hình do người dùng tự nhập (cổng, tường rào…). */
+  tu_them: boolean;
 };
+
+export type OwnItem = Pick<CostLine, "ten" | "don_vi" | "khoi_luong" | "don_gia">;
+
+/** Gợi ý hạng mục ngoài mô hình: số lượng tính từ khu đất (null: chưa tính được), không có đơn giá. */
+export type CostSuggestion = { ten: string; don_vi: string; khoi_luong: number | null; ghi_chu: string };
 
 export type CostData = {
   phien_ban: number;
@@ -99,6 +106,9 @@ export type CostData = {
   bang_gia: string;
   ghi_chu: string;
   so_da_sua: number;
+  /** Tiền các hạng mục tự thêm, gồm thuế. */
+  tong_tu_them: number;
+  goi_y_them: CostSuggestion[];
   doi_chieu: { van_ban: string; chi_phi_m2: number | null; ti_le: number | null } | null;
   xlsx: string;
   canh_bao?: string[];

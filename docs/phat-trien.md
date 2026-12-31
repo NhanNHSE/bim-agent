@@ -45,7 +45,7 @@ Windows, mỗi file test một máy chủ riêng ở cổng 8766–8769 và ch�
 theo kịch bản `frontend/e2e/fake-agent.json` và render giả (chép ảnh `frontend/e2e/fake-render.png`): không tốn lượt Gemini, không
 chạy Blender (việc xuất vẫn chạy thật nhưng bỏ render). Luồng e2e đi: mô tả → agent làm → màn kết quả (3D, bấm chọn cấu
 kiện, báo cáo, tải về) → bản vẽ (đổi tờ, phóng to, tải PDF/DXF) → khối lượng (sửa đơn giá, tổng đổi ngay, tải lại trang
-vẫn giữ, về giá mẫu) → sửa bằng lời → hoàn tác → chế độ chuyên sâu (sửa thông số một cửa, bản nháp và kiểm tra nhanh,
+vẫn giữ, về giá mẫu; thêm, sửa, xoá hạng mục tự thêm) → sửa bằng lời → hoàn tác → chế độ chuyên sâu (sửa thông số một cửa, bản nháp và kiểm tra nhanh,
 xem dạng mã, kiểm tra đầy đủ và dựng lại thành phiên bản mới, so sánh, quay lại bản cũ, cài đặt agent). Muốn thử giao
 diện bằng tay theo cách đó:
 
@@ -151,7 +151,7 @@ thì sinh lại (test `tests/rules/test_faulty_designs.py` đỏ nếu quên):
 | `render/*.png`, `model.glb` | Ảnh phối cảnh và mô hình 3D |
 | `xuat.json` | Nhật ký máy đọc: số lỗi, tổng chi phí, danh sách tờ, thời gian từng bước |
 
-Mã thoát 1 khi bản thiết kế còn lỗi (vẫn xuất đủ file để xem). Đơn giá: `backend/outputs/cost/prices_tphcm_2026.json` (đơn giá tham khảo TP.HCM 2026, chưa thuế); muốn dùng bảng khác thì chép file, sửa cột `don_gia`, rồi chạy với `--don-gia <file>`. Hệ số hàm lượng thép và mở rộng hố móng: `backend/outputs/quantities/coefficients.json`.
+Mã thoát 1 khi bản thiết kế còn lỗi (vẫn xuất đủ file để xem). Đơn giá: `backend/outputs/cost/prices_tphcm_2026.json` (đơn giá tham khảo TP.HCM 2026, chưa thuế); muốn dùng bảng khác thì chép file, sửa cột `don_gia`, rồi chạy với `--don-gia <file>`. File đó có thể kèm hạng mục ngoài mô hình ở khoá `tu_them` (khuôn ghi đầu file `backend/outputs/cost/estimate.py`). Hệ số hàm lượng thép và mở rộng hố móng: `backend/outputs/quantities/coefficients.json`.
 
 ## Ca kiểm thử "mô tả → mô hình"
 

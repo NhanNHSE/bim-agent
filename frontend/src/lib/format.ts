@@ -30,6 +30,25 @@ export function parsePrice(s: string): number | null | undefined {
   return Number(t.replace(/[.\s]/g, ""));
 }
 
+/** Số lượng người dùng gõ, kiểu Việt Nam: "62,5" → 62.5, "1.200" → 1200 (chấm ngăn nghìn), "2.5" → 2.5; ô trống → null;
+ * sai → undefined. */
+export function parseQuantity(s: string): number | null | undefined {
+  const t = s.trim();
+  if (!t) return null;
+  if (/^[1-9]\d{0,2}([.\s]\d{3})+(,\d+)?$/.test(t)) return Number(t.replace(/[.\s]/g, "").replace(",", "."));
+  return /^\d+([.,]\d+)?$/.test(t) ? Number(t.replace(",", ".")) : undefined;
+}
+
+/** Cùng số chữ số lẻ trong một cột để các số thẳng hàng: khối lượng 2 chữ số (đếm cái, bộ thì không), tiền 1 chữ số. */
+export const quantityText = (x: number, unit: string): string =>
+  ["cái", "bộ", "khoản"].includes(unit) && Number.isInteger(x)
+    ? formatNumber(x, 0)
+    : x.toLocaleString("vi-VN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/** Số triệu đồng cho cột thành tiền. */
+export const millions = (dong: number): string =>
+  (dong / 1e6).toLocaleString("vi-VN", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
 /** Viết hoa chữ đầu (lời nhắn của bộ luật viết thường). */
 export function capitalize(s: string): string {
   return s ? s[0].toLocaleUpperCase("vi-VN") + s.slice(1) : s;
