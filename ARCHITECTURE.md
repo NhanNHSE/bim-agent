@@ -94,6 +94,8 @@ styles/               mỗi màn một file; màu và cỡ chữ chung ở base.
 | Thêm hạng mục khối lượng | `backend/outputs/quantities/boq.py` |
 | Đổi gợi ý hạng mục ngoài mô hình (cổng, tường rào…) | `backend/outputs/cost/suggestions.py` |
 | Thêm tờ bản vẽ, đổi cách ghi chú | `backend/outputs/drawings/drawing_set.py`, `plan_view.py`, `elevation_view.py`, `roof_view.py` |
+| Đổi tờ chi tiết thang | `backend/outputs/drawings/stair_sheets.py` (chọn hình), `stair_plan.py`, `stair_section.py` |
+| Đổi cách chia bậc, chiếu nghỉ, lan can thang | `backend/building/library/u_stair.py`, `building/assembly/stairs.py` |
 | Đổi góc máy, ánh sáng, cây cối của ảnh render | `backend/outputs/render/blender/cameras.py`, `landscape.py` |
 | Đổi lời dặn hay công cụ của AI | `backend/agent/prompts.py`, `backend/agent/tools.py` |
 | Thêm nhà cung cấp model AI | một file mới trong `backend/ai/`, chọn ở `ai/__init__.py` |

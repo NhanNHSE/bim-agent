@@ -1,4 +1,5 @@
-"""Bản vẽ 2D từ file IFC: mặt bằng các tầng và mái, 4 mặt đứng, 2 mặt cắt, thống kê cửa, xuất PDF (A3) và DXF (mm, 1:1).
+"""Bản vẽ 2D từ file IFC: mặt bằng các tầng và mái, 4 mặt đứng, 2 mặt cắt, chi tiết thang, thống kê cửa, xuất PDF (A3)
+và DXF (mm, 1:1).
 
 Luồng: extract (lõi vẽ ifcopenshell.draw → nét theo mét) → sheet (ghi chú, kích thước, cao độ, dàn trang)
 → pdf / dxf.
@@ -16,6 +17,7 @@ from backend.design.schema import UNCHECKED_LABEL
 from backend.outputs.drawings.extract import Bounds, View, extract
 from backend.outputs.drawings.planes import choose_cuts
 from backend.outputs.drawings.sheet import Sheet, build_sheets
+from backend.outputs.drawings.stair_groups import stair_passes
 
 
 @dataclass
@@ -47,7 +49,8 @@ def make_drawings(asm: Assembly, ifc_path: str | Path, out_dir: str | Path, svg_
 
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
-    views = extract(ifc_path, choose_cuts(asm), draw_bounds(asm), storey_ids(asm), svg_cache, roof=bool(asm.bt.mai))
+    views = extract(ifc_path, choose_cuts(asm), draw_bounds(asm), storey_ids(asm), svg_cache, roof=bool(asm.bt.mai),
+                    more=stair_passes(asm))
     sheets = build_sheets(views, asm)
     date = date or datetime.date.today().strftime("%d/%m/%Y")
     png_dir = out / "ban-ve" if png else None

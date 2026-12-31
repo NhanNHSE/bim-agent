@@ -162,7 +162,7 @@ def manual_edit_job(du_an: Path, job: dict[str, Any]) -> dict[str, Any]:
 
     Bản nháp chỉ xoá khi đã dựng xong: bị dừng hay gặp lỗi giữa chừng thì bản đã giao không đổi và bấm dựng lại được.
     """
-    from backend.agent.session import Session
+    from backend.agent.session import Session, remove_file
     from backend.agent.tools import Toolbox
     from backend.ai import ToolCall
     from backend.server.draft import DRAFT_FILE, read_draft
@@ -192,7 +192,7 @@ def manual_edit_job(du_an: Path, job: dict[str, Any]) -> dict[str, Any]:
     d["ket_thuc"] = {"ly_do": "sua_tay", "phien_ban": n,
                      "tom_tat": f"Đã dựng lại bản bạn sửa tay thành phiên bản {n}: {counts_text(built['dem'])}."}
     session.save()
-    (du_an / DRAFT_FILE).unlink(missing_ok=True)
+    remove_file(du_an / DRAFT_FILE)
     if os.environ.get("BIM_TU_XUAT", "1") != "0":
         add_job(du_an, "xuat", {"phien_ban": n})
     return {"trang_thai": "xong", "thong_diep": d["ket_thuc"]["tom_tat"]}

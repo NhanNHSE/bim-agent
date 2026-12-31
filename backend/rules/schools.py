@@ -31,6 +31,7 @@ CLEAR: dict[str, float] = {  # TCVN 8793 Bảng 1, mức dưới của từng h�
 }
 HALL_MIN = 2.1  # 5.1.8
 HALL_RAILING = 1.0  # 5.1.8 chú thích
+STAIR_RAILING = 0.9  # 5.1.9e
 RISER_MAX, TREAD_MIN = 0.15, 0.30  # 5.1.9b
 SLOPE_MIN, SLOPE_MAX = 22.0, 24.0  # 5.1.9a, độ
 MAIN_FLIGHT, MAIN_FLIGHT_MANY, AUX_FLIGHT = 1.8, 2.1, 1.2  # 5.1.9c, d
@@ -187,6 +188,10 @@ def stairs(ctx: Context) -> Iterator[Hit]:
         tail = f"; buồng thang cần dài thêm {half_up(extra)} m (lọt lòng) cho đủ mặt bậc" if extra > 0.005 else ""
         yield warning(f"{e.name} {e.id}: " + ", ".join(problems)
                       + f" (trường tiểu học: bậc ≤ 150 mm, mặt bậc ≥ 300 mm, dốc 22–24°){tail}", e.id)
+    for e in ctx.model.by_class("IfcRailing"):
+        if e.props.get("o_thang") and float(e.props["cao_m"]) < STAIR_RAILING - EPS:
+            yield warning(f"{e.name} {e.id}: cao {millimetres(float(e.props['cao_m']))}, thấp hơn "
+                          f"{millimetres(STAIR_RAILING)} của lan can cầu thang trường tiểu học", e.id)
     for s, group in by_storey.items():
         i = order.index(s)
         n = max(pupils(ctx, t) for t in order[i:i + 2])

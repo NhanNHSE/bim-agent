@@ -1,7 +1,8 @@
 """Chạy lõi vẽ ifcopenshell.draw trên file IFC và đổi SVG của nó về nét vẽ theo toạ độ mét của từng hình chiếu.
 
 Mỗi hình một lượt (`DrawingPass`), mỗi lượt một tiến trình riêng, chạy vài lượt cùng lúc: mặt bằng mọi tầng (lõi vẽ
-tự cắt), 4 mặt đứng, mặt bằng mái nhìn từ trên, và mặt cắt đặt ở chỗ do planes.py chọn. Trừ mặt bằng, các hình đều vẽ
+tự cắt), 4 mặt đứng, mặt bằng mái nhìn từ trên, mặt cắt đặt ở chỗ do planes.py chọn, và mặt cắt dọc từng thang do
+stair_groups.py đặt (chỉ giữ các cấu kiện quanh buồng thang). Trừ mặt bằng, các hình đều vẽ
 bằng "camera" (IfcAnnotation ObjectType DRAWING, thân là hộp kéo theo hướng nhìn) thêm vào bản sao IFC trong bộ nhớ;
 bản 0.9.0.post1 không cho gọi addDrawing từ Python. Mỗi lượt chỉ một camera: khi có nhiều camera, cấu kiện nằm trước
 mặt phẳng của camera này cũng mất khỏi hình của camera kia.
@@ -49,15 +50,15 @@ class Stroke:
 
 @dataclass
 class View:
-    key: str  # "mb_T1", "md_truoc", "mc_a", "mai"
-    kind: str  # "plan" | "elevation" | "section" | "roof"
+    key: str  # "mb_T1", "md_truoc", "mc_a", "mai", "ct_1"
+    kind: str  # "plan" | "elevation" | "section" | "roof" | "stair"
     name: str  # tên do ifcopenshell.draw đặt
     origin: tuple[float, float, float]
     u_axis: tuple[float, float, float]
     v_axis: tuple[float, float, float]
     strokes: list[Stroke] = field(default_factory=list)
     storey: str | None = None  # id tầng (mặt bằng)
-    label: str = ""  # "A", "B" với mặt cắt đặt bằng camera
+    label: str = ""  # "A", "B" với mặt cắt nhà, "1", "2" với mặt cắt thang
 
     def to_view(self, p: tuple[float, float, float]) -> V2:
         d = [p[i] - self.origin[i] for i in range(3)]
@@ -96,14 +97,16 @@ class Camera:
 
 @dataclass(frozen=True)
 class DrawingPass:
-    ten: str  # "mb" (mặt bằng mọi tầng) | "md-truoc"... | "mc-A"... | "mai"
+    ten: str  # "mb" (mặt bằng mọi tầng) | "md-truoc"... | "mc-A"... | "mai" | "ct-1"...
     camera: Camera | None = None
+    giu: tuple[str, ...] | None = None  # chỉ vẽ các cấu kiện (Tag) này; None là vẽ hết
 
     @staticmethod
     def from_dict(d: dict) -> DrawingPass:
         cam = d.get("camera")
+        giu = d.get("giu")
         return DrawingPass(d["ten"], Camera(**{k: tuple(v) if isinstance(v, list) else v for k, v in cam.items()})
-                           if cam else None)
+                           if cam else None, None if giu is None else tuple(giu))
 
 
 def drawing_passes(cuts, bounds: Bounds, roof: bool = True) -> list[DrawingPass]:
@@ -156,6 +159,11 @@ def add_camera(f: ifcopenshell.file, ten: str, cam: Camera) -> None:
 def draw_pass(ifc_path: str | Path, luot: DrawingPass) -> bytes:
     """SVG thô của một lượt (chạy trong tiến trình này)."""
     f = ifcopenshell.open(str(ifc_path))
+    if luot.giu is not None:
+        giu = set(luot.giu)
+        for e in f.by_type("IfcElement"):
+            if (e.Tag or "") not in giu:
+                e.Representation = None
     if luot.camera is None:
         return _draw(f, auto_floorplan=True, door_arcs=True)
     add_camera(f, luot.ten, luot.camera)
@@ -240,6 +248,8 @@ def parse_svg(svg: bytes, ifc_path: str | Path, storey_ids: dict[str, str] | Non
             storey = None
             if ten.startswith("mc-"):
                 kind, label = "section", ten.removeprefix("mc-")
+            elif ten.startswith("ct-"):
+                kind, label = "stair", ten.removeprefix("ct-")
             else:
                 kind = "roof" if ten == "mai" else "elevation"
         view = View(key="", kind=kind, name=name, origin=origin, u_axis=u_axis, v_axis=v_axis, storey=storey,
@@ -281,6 +291,8 @@ def _key(v: View) -> str:
         return f"mb_{v.storey}"
     if v.kind == "roof":
         return "mai"
+    if v.kind == "stair":
+        return f"ct_{v.label}"
     u = v.u_axis
     side = {(1, 0): "truoc", (-1, 0): "sau", (0, 1): "phai", (0, -1): "trai"}[(round(u[0]), round(u[1]))]
     if v.kind == "elevation":
@@ -289,10 +301,12 @@ def _key(v: View) -> str:
 
 
 def extract(ifc_path: str | Path, cuts, bounds: Bounds, storey_ids: dict[str, str] | None = None,
-            svg_cache: str | Path | None = None, roof: bool = True) -> list[View]:
-    """Chạy các lượt vẽ (vài tiến trình cùng lúc) rồi tách hình chiếu. Có thư mục `svg_cache` thì lưu SVG từng lượt ở đó
-    và lần sau đọc lại thay vì vẽ lại (chỉ để thử nhanh; xoá thư mục khi mô hình hoặc chỗ cắt đổi)."""
-    luots = drawing_passes(cuts, bounds, roof)
+            svg_cache: str | Path | None = None, roof: bool = True,
+            more: list[DrawingPass] | None = None) -> list[View]:
+    """Chạy các lượt vẽ (vài tiến trình cùng lúc) rồi tách hình chiếu; `more`: lượt vẽ thêm (mặt cắt thang). Có thư mục
+    `svg_cache` thì lưu SVG từng lượt ở đó và lần sau đọc lại thay vì vẽ lại (chỉ để thử nhanh; xoá thư mục khi mô hình
+    hoặc chỗ cắt đổi)."""
+    luots = drawing_passes(cuts, bounds, roof) + (more or [])
     with tempfile.TemporaryDirectory(prefix="bim-ve-") as tmp:
         d = Path(svg_cache) if svg_cache else Path(tmp)
         d.mkdir(parents=True, exist_ok=True)

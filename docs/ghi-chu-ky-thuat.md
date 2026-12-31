@@ -10,6 +10,16 @@
 - Mặt cắt A-A (y = const, nhìn về phía sau nhà) và B-B (x = const, nhìn sang phải) do `outputs/drawings/planes.py` chọn: một mặt đi dọc vế thang, cả hai tránh trục tường, dầm, cột. Đặt bằng "camera" (IfcAnnotation ObjectType `DRAWING`, thân là hộp kéo theo hướng nhìn) thêm vào bản sao IFC trong bộ nhớ, **mỗi mặt cắt một lượt** (xem bẫy ở mục 8).
 - Mặt bằng: tô tường và cột, cánh cửa mở 90° và cung quét (vẽ lại từ bản thiết kế), tên và diện tích lọt lòng của phòng, chuỗi kích thước theo mép khối, ranh đất, ký hiệu mặt cắt. Mặt đứng, mặt cắt: bỏ nét dưới mặt sân, đường mặt đất, chuỗi kích thước cao độ, ký hiệu cốt.
 - Tỉ lệ chuẩn 1:100 (1:200, 1:500 khi không vừa); hai hình một tờ phải thu nhỏ thì tách mỗi hình một tờ. Khổ A3 ngang, khung tên dọc bên phải có câu "cần kiến trúc sư và kỹ sư có chứng chỉ kiểm tra".
+- Tờ chi tiết thang (quyết định 92), theo thứ tự đọc mã: `stair_groups.py` nối các cầu thang thành chồng, gom tầng có
+  cùng cách chia bậc, gom chồng giống nhau, và tạo lượt vẽ `ct-<số>` (mặt cắt dọc qua vế 2, chỉ đưa vào lõi vẽ các cấu
+  kiện chạm hộp nhìn nên một lượt mất 1–6 giây); `stair_plan.py` lấy tường, cửa từ mặt bằng tầng rồi vẽ bậc, lan can
+  thẳng từ `StairLayout`; `stair_section.py` ghi cao độ, kích thước, khoảng thông thủy và vẽ chi tiết bậc;
+  `stair_sheets.py` chọn hình; `sheet.pack` xếp các hình khác cỡ, mỗi hình một tỉ lệ (1:50; chi tiết 1:10, thu còn 1:20
+  nếu nhờ vậy mà nằm chung tờ với mặt cắt).
+  - Chồng thang cao quá 11,5 m thì cắt lược (`Squeeze`): bỏ đúng một số nguyên lần chiều cao tầng nên hai nửa vẫn khớp;
+    cao độ ghi ra là cao độ thật.
+  - Khoảng thông thủy đo từ mũi bậc vế 2 thẳng lên bê tông hoặc tường bị cắt gần nhất, tính trên nét của lõi vẽ chứ không
+    từ công thức, nên có dầm chạy qua lòng thang thì số này nhỏ hẳn đi và thấy được ngay.
 - DXF: mm thật 1:1 trong model space, mỗi tờ một hàng; lớp `CAT-<loại cấu kiện>`, `NHIN`, `TO-*` (hatch), `KICH-THUOC` (dimension thật), `CHU`, `CAO-DO`, `CUA-DI-MO`, `RANH-DAT`, `MAT-DAT`, `KY-HIEU`.
 
 ## Agent
@@ -73,7 +83,7 @@ phiên: out/phien/<ngày-giờ>/  mo-ta.txt, vNNN.json, ifc/, xem/, nhat-ky.json
   chính 1,8 / 2,1 m (trên 200 học sinh), vế phụ 1,2 m (5.1.9; thang rộng nhất tầng là thang chính), phòng học lấy
   sáng một phía rộng ≤ 7,2 m (5.2.2), diện tích 1,25 m²/học sinh với lớp 35 em (5.2.3, gợi ý), hai cửa từ 1 m (5.2.7,
   5.2.8). Chưa rõ cấp học (`cap_hoc` trống) thì không kiểm; THCS, THPT mới có mục 4.2.4 (chưa đọc được mục 5 của
-  TCVN 8794). Trường tiểu học được dựng cầu thang bậc 150 mm dốc 23° (`circulation.PRIMARY_RISER`, `PRIMARY_SLOPE`).
+  TCVN 8794). Trường tiểu học được dựng cầu thang bậc 150 mm dốc 23° (`stairs.PRIMARY_RISER`, `PRIMARY_SLOPE`).
 - Luật nhà xưởng ở `rules/factories.py` (tập `FACTORY_RULES`, `loai={"nha_xuong"}`, cảnh báo): TCVN 4604 3.1.8 từ nền tới
   đáy kèo (hay chiều cao tầng) từ 3,6 m; 4.2.7 cửa trời dài không quá 84 m. Bộ dựng đặt cửa trời lùi vào một bước
   cột (hàng cột ngang đầu tiên) từ mỗi đầu hồi; không tìm được hàng cột thì lùi `MONITOR_INSET` (8 m, tối đa 1/6).
@@ -127,6 +137,13 @@ phiên: out/phien/<ngày-giờ>/  mo-ta.txt, vNNN.json, ifc/, xem/, nhat-ky.json
 - Mái bằng (`Mai.kieu = "bang"`, quyết định 39): `flat_roof.add_flat_roof()` dựng lớp mái (vai trò `mai_bang`) và tường chắn
   mái `<mái>-TC` (IfcWall PARAPET) theo các đoạn mép ngoài không tựa vào khối cao hơn (`chain_paths`). Phào tầng chỉ
   nhường chỗ cho mái chóp, nên tầng có mái bằng vẫn có gờ phân tầng.
+- Cầu thang (quyết định 92): `library/u_stair.py::layout` chia bậc cho ô thang lọt lòng (bậc rộng 280, chiếu nghỉ sâu
+  bằng bề rộng vế, phần dài thừa dồn về chân thang thành chiếu tới); `assembly/stairs.py` đặt vào từng phòng thang, khoét
+  lỗ sàn, thêm lan can `CT-<phòng>-LC` (dọc vế, cao 0,9 m) và `CT-<phòng>-LCT` (mép lỗ sàn tầng trên). `rong_ve_m` là bề
+  rộng bản thang, chưa trừ lan can: luật so số này.
+- Dầm rơi vào lòng ô thang được `frame.py::clear_stairs` dời ra mép ô và gác lên hai dầm vuông góc (`kind = "thang"`). Hai
+  mép ô đã có dầm, hoặc không có chỗ gác, thì dầm để nguyên (vd ô thang sâu bằng cả khối nhà có hàng cột giữa): chưa có
+  luật nào báo, chỉ thấy ở số thông thủy trên tờ thang.
 - Thang máy (quyết định 40): `slabs.shaft_holes()` khoét sàn cho cả phòng thang và thang máy; `shaft_stacks()` gom
   phòng thang máy chồng nhau, `add_lifts()` đặt một IfcTransportElement `TM-<phòng thấp nhất>` mỗi chồng.
 - Từ vựng chung cư (quyết định 41, 42): `door_shapes.storefront` (cửa sổ `mat_kinh`), `lift_door`, `railing_shapes.glass_railing`

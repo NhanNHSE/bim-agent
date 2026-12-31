@@ -167,6 +167,8 @@ def railings(ctx: Context) -> Iterator[Hit]:
     floor = f"mức tối thiểu {millimetres(RAILING_MIN)} của nhà chung cư"
     for e in ctx.model.by_class("IfcRailing"):
         h = e.props.get("cao_m")
+        if e.props.get("o_thang"):
+            continue  # mục này nói về ban công, lô gia; lan can cầu thang thì không
         if h is not None and float(h) < RAILING_MIN - EPS:
             yield error(f"{e.name} {e.id}: cao {millimetres(float(h))}, thấp hơn {floor}", e.id)
     above = {t.id for t in bt.tang[bt.ground_index + 1:]}

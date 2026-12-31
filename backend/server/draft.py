@@ -21,7 +21,7 @@ from typing import Any
 
 from pydantic import ValidationError
 
-from backend.agent.session import Session, replace_file
+from backend.agent.session import Session, read_text_retry, remove_file, replace_file
 from backend.agent.tools import LIST_SECTIONS, EditError, apply_ops
 from backend.design.schema import BanThietKe
 from backend.server.design_diff import compare_designs
@@ -127,7 +127,7 @@ def _field_errors(design: dict[str, Any], e: ValidationError) -> list[dict[str, 
 def read_draft(d: Path) -> dict[str, Any] | None:
     f = Path(d) / DRAFT_FILE
     try:
-        data = json.loads(f.read_text(encoding="utf-8"))
+        data = json.loads(read_text_retry(f))
     except (OSError, json.JSONDecodeError):
         return None
     return data if isinstance(data, dict) and isinstance(data.get("ban_thiet_ke"), dict) else None
@@ -219,13 +219,13 @@ def edit_draft(d: Path, thao_tac: list[dict[str, Any]], keo: Iterable[str] = ())
         if changes:
             _write_draft(d, {"tu_ban": tu_ban, "luc": time.time(), "ban_thiet_ke": design, "thay_doi": changes})
         else:
-            (d / DRAFT_FILE).unlink(missing_ok=True)
+            remove_file(d / DRAFT_FILE)
     return editor_view(d)
 
 
 def discard_draft(d: Path) -> dict[str, Any]:
     with _lock:
-        (Path(d) / DRAFT_FILE).unlink(missing_ok=True)
+        remove_file(Path(d) / DRAFT_FILE)
         if not _locked_reason(list_jobs(d)):
             requeue_stopped_export(d, delivered_version(Session(d)))
     return editor_view(d)

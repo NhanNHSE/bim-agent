@@ -9,6 +9,7 @@ Quy tắc:
   trên biên, để cột vẫn nằm trong tường ở các tầng trên, nơi chỉ còn khối cao.
 - **Dầm** ở đỉnh mỗi tầng: theo cạnh các khối giữa hai cột liền nhau (cạnh chung của hai khối chỉ có một dầm),
   và dầm ngang nối hai cột đối diện ở mỗi đường chia. Dầm chỉ gồm phần dưới sàn, dài từ mép cột tới mép cột.
+- Dầm ngang rơi vào lòng ô cầu thang thì dời ra mép ô (người đi thang không đụng đầu), gác lên hai dầm vuông góc.
 - **Móng đơn** dưới mọi cột chạm đất; **giằng móng** theo các đường dầm của tầng thấp nhất. Cột đi xuống tầng hầm
   có móng nằm ngay dưới bản đáy hầm.
 - Cột tròn khai báo trong bản thiết kế (`cot`) cũng là cột chịu lực: có móng riêng.
@@ -24,7 +25,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass, field
 
-from backend.building.geometry.plan import Pt, Rect, r6
+from backend.building.geometry.plan import Pt, Rect, r6, rects_overlap
 from backend.design.queries import rect
 from backend.design.schema import BanThietKe, Khoi
 
@@ -73,7 +74,9 @@ class Beam:
     width: float
     depth: float  # chiều cao toàn phần (giằng: bằng phần dựng; dầm: tính cả bề dày sàn)
     built_depth: float  # phần được dựng (dầm: phần dưới sàn)
-    kind: str  # "bien" (theo cạnh khối) | "ngang" (qua đường chia) | "giang" | "do" (dầm đỡ mép khối tầng trên)
+    # "bien" (theo cạnh khối) | "ngang" (qua đường chia) | "giang" | "do" (đỡ mép khối tầng trên) | "thang" (dầm
+    # ngang đã dời ra mép ô cầu thang)
+    kind: str
     cut_a: float = 0.0  # phần bỏ ở hai đầu cho tới mép cột
     cut_b: float = 0.0
 
@@ -399,6 +402,7 @@ class _Deriver:
                     p, q = ((r6(x0), v), (r6(x1), v)) if axis == "y" else ((v, r6(y0)), (v, r6(y1)))
                     out.append(self.beam_between(p, q, p, level, z_top, kind_cross))
         out += self.support_beams(out)  # sau cùng: mã các dầm khác không đổi
+        self.clear_stairs(out)
         named: list[Beam] = []
         count: dict[str, int] = {}
         for b in out:
@@ -456,6 +460,42 @@ class _Deriver:
                                         r6(wu / 2), r6(wv / 2)))
         return out
 
+    def stair_wells(self, i: int) -> list[Rect]:
+        """Các ô cầu thang đi từ tầng i lên tầng i + 1."""
+        lower, upper = ([rect(p.hcn) for p in self.bt.phong if p.loai == "thang" and p.tang == s]
+                        for s in self.order[i:i + 2])
+        return [r for r in lower if any(rects_overlap(r, q) for q in upper)]
+
+    def clear_stairs(self, beams: list[Beam]) -> None:
+        """Dời (tại chỗ) các dầm chạy ngang qua lòng ô cầu thang ra mép ô; không có chỗ gác hai đầu thì để nguyên."""
+        for i, level in enumerate(self.order[:-1]):
+            for well in self.stair_wells(i):
+                for n, b in enumerate(beams):
+                    if b.level == level and _crosses(b, well):
+                        others = [o for m, o in enumerate(beams) if m != n and o.level == level]
+                        beams[n] = self.beside_well(b, well, others) or b
+
+    def beside_well(self, b: Beam, well: Rect, others: list[Beam]) -> Beam | None:
+        horiz, tol = _parallel(b, True), self.t / 2 + 0.01
+        line = _coord(b.a, not horiz)
+        ends = _coord(b.a, horiz), _coord(b.b, horiz)
+        for edge in sorted((well[1], well[3]) if horiz else (well[0], well[2]), key=lambda v: abs(v - line)):
+            if any(_parallel(o, horiz) and abs(_coord(o.a, not horiz) - edge) < b.width
+                   and min(max(ends), max(_coord(o.a, horiz), _coord(o.b, horiz)))
+                   - max(min(ends), min(_coord(o.a, horiz), _coord(o.b, horiz))) > EPS for o in others):
+                continue  # mép này đã có dầm
+            rest = [next((o for o in others if _parallel(o, not horiz) and abs(_coord(o.a, horiz) - e) <= tol
+                          and min(_coord(o.a, not horiz), _coord(o.b, not horiz)) - tol <= edge
+                          <= max(_coord(o.a, not horiz), _coord(o.b, not horiz)) + tol), None) for e in ends]
+            if None in rest:
+                continue
+            u, v = (_coord(o.a, horiz) for o in rest)
+            d = beam_depth(abs(v - u), self.rules)
+            a, c = ((u, r6(edge)), (v, r6(edge))) if horiz else ((r6(edge), u), (r6(edge), v))
+            return Beam("", a, c, b.level, b.z_top, b.width, r6(d), r6(d - self.t_slab), "thang",
+                        *(r6(o.width / 2) for o in rest))
+        return None
+
     def base_level(self) -> float:
         """Mặt trên giằng móng: cốt sân, hoặc mặt dưới bản đáy khi tầng thấp nhất là tầng hầm."""
         t0 = self.bt.tang[0]
@@ -503,6 +543,15 @@ class _Deriver:
 def _parallel(b: Beam, horiz: bool) -> bool:
     """Dầm b nằm ngang (song song trục x) khi horiz, dọc khi không."""
     return (abs(b.a[1] - b.b[1]) < EPS) == horiz and math.dist(b.a, b.b) > EPS
+
+
+def _crosses(b: Beam, well: Rect) -> bool:
+    """Dầm nằm hẳn trong lòng ô cầu thang theo phương ngang dầm, và đi qua ô một đoạn đáng kể."""
+    horiz = _parallel(b, True)
+    lo, hi, u, v = (well[1], well[3], well[0], well[2]) if horiz else (well[0], well[2], well[1], well[3])
+    line, h = _coord(b.a, not horiz), b.width / 2
+    along = min(max(_coord(b.a, horiz), _coord(b.b, horiz)), v) - max(min(_coord(b.a, horiz), _coord(b.b, horiz)), u)
+    return lo + h < line < hi - h and along > 0.3
 
 
 def _coord(p: Pt, horiz: bool) -> float:

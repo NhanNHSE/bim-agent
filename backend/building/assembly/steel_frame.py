@@ -100,8 +100,9 @@ def _needs_beam(asm: Assembly, b: Beam) -> bool:
 
 
 def _add_beam(asm: Assembly, b: Beam) -> None:
-    """Dầm thép giữa hai cột thép, dài từ mép cột tới mép cột."""
-    ca, cb = steel_column_at(asm, b.a, b.level), steel_column_at(asm, b.b, b.level)
+    """Dầm thép giữa hai cột thép, dài từ mép cột tới mép cột (dầm ở mép ô thang: gác lên hai dầm vuông góc)."""
+    end = _on_beam if b.kind == "thang" else steel_column_at
+    ca, cb = end(asm, b.a, b.level), end(asm, b.b, b.level)
     if ca is None or cb is None:
         return
     if abs(b.a[1] - b.b[1]) < EPS:  # dầm ngang (theo x)
@@ -166,6 +167,19 @@ def rafter_bottom(asm: Assembly, roof: steel_shapes.MetalRoof, p: P2, sec: steel
 
 def rafter_section_of(asm: Assembly, roof: steel_shapes.MetalRoof) -> steel_shapes.ISection:
     return steel_shapes.rafter_section(2 * roof.half)
+
+
+def _on_beam(asm: Assembly, p: P2, s: str) -> tuple[float, float, float, float] | None:
+    """Chỗ gác của đầu dầm ở mép ô thang, viết như một cột: dầm đỡ chạy theo hàng cột thép nên lệch khỏi tim khung
+    bằng đúng độ lệch của cột gần nhất cùng hàng."""
+    half = 0.2  # bề rộng cánh dầm đỡ
+    row = [(math.dist(c, p), c, cid) for c, storey, cid in asm.steel_at
+           if storey == s and min(abs(c[0] - p[0]), abs(c[1] - p[1])) < 0.3]
+    if not row:
+        return None
+    _, c, cid = min(row)
+    x, y, _, _ = asm.steel_cols[cid]
+    return (x, p[1], half, half) if abs(c[0] - p[0]) < abs(c[1] - p[1]) else (p[0], y, half, half)
 
 
 def steel_column_at(asm: Assembly, p: P2, s: str) -> tuple[float, float, float, float] | None:

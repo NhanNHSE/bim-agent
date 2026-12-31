@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from backend.building.assembly.spans import difference_loops
+from backend.building.assembly.stairs import stair_hole
 from backend.building.geometry.mesh import P2
 from backend.building.geometry.plan import Grid, group_loops, loops_from_cells, offset_loop, rects_overlap, union_cells
 from backend.building.model import Element, Extrusion
@@ -75,14 +76,11 @@ def shaft_holes(asm: Assembly, i: int) -> list[list[P2]]:
     tang = asm.bt.tang
     if i >= len(tang):
         return []
-    out = []
-    for loai in ("thang", "thang_may"):
-        for p in asm.bt.phong:
-            if p.tang != tang[i - 1].id or p.loai != loai:
-                continue
-            for q in asm.bt.phong:
-                if q.tang == tang[i].id and q.loai == loai and rects_overlap(rect(p.hcn), rect(q.hcn)):
-                    x0, y0, x1, y1 = asm.clear_rect(p)
-                    out.append([(x0, y0), (x0, y1), (x1, y1), (x1, y0)])
-                    break
+    out = [stair_hole(asm, st) for st in asm.stairs.values() if st.room.tang == tang[i - 1].id]
+    for p in asm.bt.phong:
+        if p.tang == tang[i - 1].id and p.loai == "thang_may" and any(
+                q.tang == tang[i].id and q.loai == "thang_may" and rects_overlap(rect(p.hcn), rect(q.hcn))
+                for q in asm.bt.phong):
+            x0, y0, x1, y1 = asm.clear_rect(p)
+            out.append([(x0, y0), (x0, y1), (x1, y1), (x1, y0)])
     return out

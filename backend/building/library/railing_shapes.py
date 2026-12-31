@@ -79,9 +79,9 @@ def steel_railing_gap() -> float:
     return round(STEEL_STEP - STEEL_BAR / 2, 4)
 
 
-def steel_railing(path: Sequence[P2], height: float, z0: float = 0.0) -> Parts:
+def steel_railing(path: Sequence[P2], height: float, z0: float = 0.0, last_post: bool = True) -> Parts:
     """Lan can song thép dọc đường gấp khúc: trụ hộp ở hai đầu, mỗi góc và cách nhau ≤ 2 m, tay vịn liền, thanh dưới
-    cách sàn 6 cm, song đứng giữa các trụ."""
+    cách sàn 6 cm, song đứng giữa các trụ. `last_post`: False khi cuối đường đã có trụ của cấu kiện khác."""
     post, bar = STEEL_POST, STEEL_BAR
     rail_h, rail_w = 0.05, 0.06
     bottom = (0.06, 0.1)  # thanh dưới: từ 6 tới 10 cm
@@ -90,7 +90,7 @@ def steel_railing(path: Sequence[P2], height: float, z0: float = 0.0) -> Parts:
     parts: Parts = [(sweep([(-rail_w / 2, top), (rail_w / 2, top), (rail_w / 2, height), (-rail_w / 2, height)],
                            list(path), False, plane), "lan_can_thep")]
     posts = post_points(path, STEEL_POST_SPAN)
-    for p in posts:
+    for p in posts if last_post else posts[:-1]:
         parts.append((box(p[0] - post / 2, p[1] - post / 2, z0, p[0] + post / 2, p[1] + post / 2, z0 + top),
                       "lan_can_thep"))
     for a, b in runs(posts):

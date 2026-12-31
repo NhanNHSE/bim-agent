@@ -1,4 +1,4 @@
-"""Lối đi lên xuống: bậc tam cấp, dốc xe, cầu thang, thang máy."""
+"""Lối đi lên xuống: bậc tam cấp, dốc xe, thang máy. Cầu thang: stairs.py."""
 
 from __future__ import annotations
 
@@ -17,7 +17,6 @@ from backend.design.schema import Phong
 if TYPE_CHECKING:
     from backend.building.assembly.assembler import Assembly
 
-PRIMARY_RISER, PRIMARY_SLOPE = 0.15, 23.0  # cầu thang trường tiểu học: bậc ≤ 150 mm, dốc 22–24° (TCVN 8793 mục 5.1.9)
 CAR_OPENING_H = 2.4  # cửa xe vào hầm ở chân dốc
 
 
@@ -111,23 +110,3 @@ def add_lifts(asm: Assembly) -> None:
             items=[MeshItem(mesh, asm.m(role)) for mesh, role in door_shapes.lift_cabin(x0, y0, x1, y1, z0)],
             props={"so_tang": len(stack), "hanh_trinh_m": round(asm.bt.elevation(stack[-1].tang) - z0, 3)},
         ))
-
-
-def add_stairs(asm: Assembly) -> None:
-    tang = asm.bt.tang
-    primary = asm.bt.loai_cong_trinh == "truong_hoc" and asm.bt.cap_hoc == "tieu_hoc"
-    kw = {"riser_max": PRIMARY_RISER, "slope_deg": PRIMARY_SLOPE} if primary else {}
-    for i in range(len(tang) - 1):
-        for p in asm.bt.phong:
-            if p.tang != tang[i].id or p.loai != "thang":
-                continue
-            if not any(q.tang == tang[i + 1].id and q.loai == "thang" and rects_overlap(rect(p.hcn), rect(q.hcn))
-                       for q in asm.bt.phong):
-                continue
-            x0, y0, x1, y1 = asm.clear_rect(p)
-            parts, info = stair_shapes.u_stair(x0, y0, x1, y1, tang[i].cao_m, **kw)
-            asm.add(Element(
-                id=f"CT-{p.id}", ifc_class="IfcStair", predefined="HALF_TURN_STAIR", name="Cầu thang chữ U",
-                storey=p.tang, material=asm.m("cau_thang"), origin=(0.0, 0.0, asm.bt.elevation(p.tang)),
-                items=[MeshItem(mesh, asm.m(role)) for mesh, role in parts], props=info,
-            ))

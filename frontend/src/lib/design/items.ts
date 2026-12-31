@@ -53,7 +53,7 @@ export function stripCopySuffix(id: string, design: BanThietKe): string {
 // ("<mái>-HOI1", "<mái>-KEO03"…); dầm ray và vai cột của cầu trục.
 const PART_OF_ITEM = [
   /^CHI-(.+)$/,
-  /^CT-(.+)$/,
+  /^CT-(.+?)(?:-LCT?)?$/,
   /^TM-(.+)$/,
   /^(.+)-(?:SAN|LAT|LC|PHAO|TC|CO|BON)$/,
   /^(.+)-(?:HOI|KEO|XG|CT)\d+$/,

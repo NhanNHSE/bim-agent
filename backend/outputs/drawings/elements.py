@@ -47,7 +47,7 @@ class Poly:
     pts: list[V2]
     closed: bool
     style: str  # cut_conc | cut_wall | cut | proj | ground | site | marker | arrow | door_leaf | door_arc |
-    # axis | hidden | table | slope
+    # axis | hidden | table | slope | rail | anno
     ifc_class: str = ""
 
 
@@ -82,6 +82,12 @@ class Dim:
     horizontal: bool
     # chỗ đặt số khi đoạn quá ngắn: 0 giữa đoạn; ±1 ra ngoài đầu b / đầu a; 2 giữa đoạn nhưng bên kia đường kích thước
     dat: int = 0
+    text: str = ""  # chữ ghi thay cho độ dài, vd "11 x 280 = 3080"
+    mask: bool = False  # nền trắng che nét bên dưới (kích thước nằm trong lòng hình)
+
+    @property
+    def label(self) -> str:
+        return self.text or f"{round(abs(self.b - self.a) * 1000):d}"
 
 
 @dataclass
@@ -99,6 +105,11 @@ class Level:
     v: float  # cao độ (m)
     u_from: float  # nét dẫn từ đây tới ký hiệu
     below: bool = False  # vẽ ký hiệu và số dưới vạch (cốt ngay trên quá sát)
+    z: float | None = None  # cao độ ghi ra khi khác v (hình đã cắt lược bớt các tầng giống nhau)
+
+    @property
+    def label(self) -> str:
+        return fmt_level(self.v if self.z is None else self.z)
 
 
 @dataclass
@@ -117,7 +128,9 @@ class Panel:
     # ghi chú đo bằng mm giấy (kích thước, trục, cốt, tên cửa) thêm khi đã biết tỉ lệ: nhận (hình, mét trên 1 mm giấy)
     annotate: Callable[[Panel, float], None] | None = None
     scales: tuple[int, ...] | None = None  # chỉ dùng các tỉ lệ này (None: tỉ lệ chuẩn của sheet.py)
+    shrinks: bool = False  # được lấy tỉ lệ nhỏ hơn để nằm chung tờ với hình trước (tờ thang)
     co_ti_le: bool = True  # False: bảng chữ, không ghi tỉ lệ dưới hình
+    denom: int = 100  # tỉ lệ 1:denom, đặt khi dàn trang
     _base: tuple[list, ...] | None = field(default=None, repr=False)
 
     def set_scale(self, denom: int) -> None:
@@ -185,6 +198,34 @@ def clip_above(pts: list[V2], closed: bool, v0: float) -> list[list[V2]]:
     if len(cur) > 1:
         out.append(cur)
     return [c for c in out if len(c) > 1]
+
+
+def clip_box(polys: list[Poly], box: tuple[float, float, float, float]) -> list[Poly]:
+    """Phần nằm trong khung (x0, y0, x1, y1): hình kín cắt thành hình kín, nét hở cắt thành nét hở."""
+    from shapely.geometry import LineString, Polygon
+    from shapely.geometry import box as rectangle
+
+    x0, y0, x1, y1 = box
+    keep = rectangle(*box)
+    out = []
+    for p in polys:
+        xs, ys = [q[0] for q in p.pts], [q[1] for q in p.pts]
+        if max(xs) < x0 or min(xs) > x1 or max(ys) < y0 or min(ys) > y1:
+            continue
+        if min(xs) >= x0 and max(xs) <= x1 and min(ys) >= y0 and max(ys) <= y1:
+            out.append(p)
+            continue
+        filled = p.closed and len(p.pts) > 2 and p.style.startswith("cut")
+        ring = p.pts + [p.pts[0]] if p.closed and not filled else p.pts
+        geom = (Polygon(p.pts).buffer(0) if filled else LineString(ring)).intersection(keep)
+        for g in getattr(geom, "geoms", [geom]):
+            if g.is_empty:
+                continue
+            if g.geom_type == "Polygon":
+                out.append(Poly(list(g.exterior.coords)[:-1], True, p.style, p.ifc_class))
+            elif g.geom_type == "LineString":
+                out.append(Poly(list(g.coords), False, p.style, p.ifc_class))
+    return out
 
 
 def join_segments(lines: list[list[V2]]) -> list[list[V2]]:

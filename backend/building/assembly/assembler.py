@@ -10,7 +10,7 @@ import math
 
 from backend.building import steel_shapes
 from backend.building.assembly.balconies import add_balcony
-from backend.building.assembly.circulation import add_entrance_steps, add_lifts, add_ramps, add_stairs
+from backend.building.assembly.circulation import add_entrance_steps, add_lifts, add_ramps
 from backend.building.assembly.concrete_frame import add_declared_columns, add_structure
 from backend.building.assembly.cranes import add_cranes
 from backend.building.assembly.facades import add_curtain_walls, add_fins
@@ -23,6 +23,7 @@ from backend.building.assembly.roofs import add_roofs
 from backend.building.assembly.slabs import add_slabs
 from backend.building.assembly.spaces import add_spaces
 from backend.building.assembly.spans import EPS, in_block
+from backend.building.assembly.stairs import Stair, add_stairs, plan_stairs
 from backend.building.assembly.walls import add_storey_walls
 from backend.building.frame import Frame as StructFrame
 from backend.building.frame import derive_frame
@@ -73,6 +74,7 @@ class Assembly:
         self.clads: list[Clad] = []
         self.steel_cols: dict[str, tuple[float, float, float, float]] = {}  # id cột thép → (x, y, dx, dy)
         self.steel_at: list[tuple[P2, str, str]] = []  # (tâm cột tính sẵn trong khung, tầng, id cột), để nối dầm
+        self.stairs: dict[str, Stair] = {}  # id phòng thang tầng dưới → cầu thang đi lên từ đó
         self.wall_n: dict[str, int] = {}  # số thứ tự tường bao theo tầng
         self.roof_free: dict[str, tuple[bool, bool, bool, bool]] = {}  # mái tôn: phía nào không giáp mái/khối khác
         self.frame: StructFrame = derive_frame(bt, self.st.t_ext, self.st.t_slab,
@@ -83,6 +85,7 @@ class Assembly:
     def run(self) -> Assembly:
         for t in self.bt.tang:
             add_storey_walls(self, t.id)
+        self.stairs = plan_stairs(self)
         for c in self.bt.cua:
             add_opening(self, c)
         add_curtain_walls(self)

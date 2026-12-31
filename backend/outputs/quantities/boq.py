@@ -16,6 +16,7 @@ from pathlib import Path
 from backend.building.assembly.assembler import Assembly
 from backend.building.assembly.railings import PARAPET_T
 from backend.building.assembly.slabs import BASEMENT_SLAB
+from backend.building.assembly.stairs import floor_landings
 from backend.building.library.door_shapes import DOOR_TEMPLATES
 from backend.design.queries import floor_area
 from backend.number_format import compact
@@ -177,8 +178,8 @@ def _finishes(p: Parts, coef: dict, add: Add) -> None:
             w = float(s["rong_ve_m"])
             stair_finish += int(s["so_bac"]) * (float(s["rong_bac_m"]) + float(s["cao_bac_m"])) * w
             stair_finish += float(s["sau_chieu_nghi_m"]) * (2 * w + 0.1)
-    add("OP_THANG", "Ốp đá mặt bậc, cổ bậc, chiếu nghỉ", "m2", stair_finish,
-        "số bậc × (rộng + cao bậc) × rộng vế + chiếu nghỉ")
+    add("OP_THANG", "Ốp đá mặt bậc, cổ bậc, chiếu nghỉ, chiếu tới", "m2", stair_finish + floor_landings(p.asm),
+        "số bậc × (rộng + cao bậc) × rộng vế + chiếu nghỉ + phần sàn trong ô thang")
 
 
 # ───────────────────────── mái ─────────────────────────

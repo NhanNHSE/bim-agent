@@ -52,8 +52,7 @@ def _layer(style: str, ifc_class: str) -> str:
         return "CAT-" + CLASS_LAYER.get(ifc_class, "KHAC")
     return {"proj": "NHIN", "site": "RANH-DAT", "ground": "MAT-DAT", "marker": "KY-HIEU", "arrow": "KY-HIEU",
             "door_leaf": "CUA-DI-MO", "door_arc": "CUA-DI-MO", "axis": "TRUC", "hidden": "KHUAT", "table": "BANG",
-            "slope": "KY-HIEU"}.get(
-        style, "NHIN")
+            "slope": "KY-HIEU", "anno": "CHU", "rail": "NHIN"}.get(style, "NHIN")
 
 
 def _setup(doc) -> None:
@@ -84,7 +83,7 @@ def _setup(doc) -> None:
 
 
 def _panel(msp, sh: Sheet, p: Panel, off: tuple[float, float]) -> None:
-    s = sh.denom  # mm giấy → mm thật
+    s = p.denom  # mm giấy → mm thật
 
     def P(q):
         return (q[0] * 1000 + off[0], q[1] * 1000 + off[1])
@@ -127,8 +126,7 @@ def _panel(msp, sh: Sheet, p: Panel, off: tuple[float, float]) -> None:
         msp.add_lwpolyline([(x0, y), (x + 13 * s, y)], dxfattribs={"layer": "CAO-DO"})
         msp.add_lwpolyline([(x, y), (x - 1.3 * s, y + h * s), (x + 1.3 * s, y + h * s)], close=True,
                            dxfattribs={"layer": "CAO-DO"})
-        text = "±0.000" if abs(lv.v) < 5e-4 else f"{lv.v:+.3f}"
-        msp.add_text(text, height=1.8 * s, dxfattribs={"layer": "CAO-DO", "style": "BIM"}).set_placement(
+        msp.add_text(lv.label, height=1.8 * s, dxfattribs={"layer": "CAO-DO", "style": "BIM"}).set_placement(
             (x + 2 * s, y + (-0.7 if lv.below else 0.7) * s),
             align=TextEntityAlignment.TOP_LEFT if lv.below else TextEntityAlignment.BOTTOM_LEFT)
 
@@ -142,11 +140,11 @@ def _dim(msp, d: Dim, P, s: float) -> None:
     loc = None
     if d.dat:  # đoạn ngắn: đặt chữ số như bản PDF (ra ngoài đầu đoạn, hoặc bên kia đường kích thước)
         length = abs(d.b - d.a) * 1000
-        shift = d.dat * (length / 2 + (text_width(f"{round(length):d}", 1.8) / 2 + 1.8) * s) if abs(d.dat) == 1 else 0.0
+        shift = d.dat * (length / 2 + (text_width(d.label, 1.8) / 2 + 1.8) * s) if abs(d.dat) == 1 else 0.0
         ben = (-1.7 if d.dat == 2 else 1.7) * s
         mx, my = (p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2
         loc = (mx + shift, base[1] + ben) if d.horizontal else (base[0] - ben, my + shift)
-    dim = msp.add_linear_dim(base=base, location=loc, p1=p1, p2=p2, angle=angle, dimstyle="KT",
+    dim = msp.add_linear_dim(base=base, location=loc, p1=p1, p2=p2, angle=angle, dimstyle="KT", text=d.text or "<>",
                              override={"dimscale": s}, dxfattribs={"layer": "KICH-THUOC"})
     dim.render()
 
@@ -157,7 +155,7 @@ def write_dxf(sheets: list[Sheet], path: str | Path, project: str) -> Path:
     msp = doc.modelspace()
     y_top = 0.0
     for sh in sheets:
-        s = sh.denom
+        s = max(p.denom for p in sh.panels)  # chữ tên tờ theo hình thu nhỏ nhiều nhất
         boxes = sh.boxes
         height = max((b[3] - b[1]) * 1000 for b in boxes)
         x = 0.0
@@ -165,9 +163,9 @@ def write_dxf(sheets: list[Sheet], path: str | Path, project: str) -> Path:
             off = (x - b[0] * 1000, y_top - height - b[1] * 1000)
             _panel(msp, sh, p, off)
             cx = x + (b[2] - b[0]) * 500
-            msp.add_text(f"{p.title}  -  TỈ LỆ 1:{s}" if p.co_ti_le else p.title, height=3.0 * s,
+            msp.add_text(f"{p.title}  -  TỈ LỆ 1:{p.denom}" if p.co_ti_le else p.title, height=3.0 * p.denom,
                          dxfattribs={"layer": "CHU", "style": "BIM"}).set_placement(
-                (cx, y_top - height - 8 * s), align=TextEntityAlignment.TOP_CENTER)
+                (cx, y_top - height - 8 * p.denom), align=TextEntityAlignment.TOP_CENTER)
             x += (b[2] - b[0]) * 1000 + GAP_MM
         msp.add_text(f"{sh.number}  {sh.title.upper()}  ({project})", height=4.0 * s,
                      dxfattribs={"layer": "CHU", "style": "BIM"}).set_placement(

@@ -15,10 +15,12 @@ import json
 import os
 import re
 import time
+from collections.abc import Callable
 from pathlib import Path
-from typing import Any
+from typing import Any, TypeVar
 
 VERSION_RE = re.compile(r"^v(\d{3,})\.json$")
+T = TypeVar("T")
 LOG_LIMIT = 4000  # ký tự tối đa của đối số/kết quả ghi vào nhật ký
 
 
@@ -108,28 +110,27 @@ class Session:
         replace_file(tmp, self.dir / "state.json")
 
 
-def read_text_retry(path: Path, wait_s: float = 5.0) -> str:
-    """Đọc file văn bản, đợi khi Windows tạm từ chối vì tiến trình khác đang thay file đó (agent ghi state.json đúng
-    lúc giao diện web đọc). Hết thời gian đợi thì báo lỗi như bình thường."""
+def _when_unlocked(action: Callable[[], T], wait_s: float) -> T:
+    """Chạy `action`, đợi khi Windows tạm từ chối vì file đang được chỗ khác mở (giao diện web đọc đúng lúc agent ghi).
+    Hết thời gian đợi thì báo lỗi như bình thường."""
     deadline = time.monotonic() + wait_s
     while True:
         try:
-            return path.read_text(encoding="utf-8")
+            return action()
         except PermissionError:
             if time.monotonic() > deadline:
                 raise
             time.sleep(0.02)
+
+
+def read_text_retry(path: Path, wait_s: float = 5.0) -> str:
+    return _when_unlocked(lambda: path.read_text(encoding="utf-8"), wait_s)
 
 
 def replace_file(tmp: Path, target: Path, wait_s: float = 5.0) -> None:
-    """os.replace, nhưng đợi khi file đích đang được tiến trình khác đọc (Windows từ chối thay file đang mở: giao diện
-    web đọc state.json đúng lúc agent ghi). Hết thời gian đợi thì báo lỗi như os.replace."""
-    deadline = time.monotonic() + wait_s
-    while True:
-        try:
-            os.replace(tmp, target)
-            return
-        except PermissionError:
-            if time.monotonic() > deadline:
-                raise
-            time.sleep(0.02)
+    _when_unlocked(lambda: os.replace(tmp, target), wait_s)
+
+
+def remove_file(path: Path, wait_s: float = 5.0) -> None:
+    """Xoá file nếu có."""
+    _when_unlocked(lambda: path.unlink(missing_ok=True), wait_s)

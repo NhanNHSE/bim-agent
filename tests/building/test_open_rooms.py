@@ -63,6 +63,11 @@ def asm() -> Assembly:
     return build(school())
 
 
+def edge_rails(a: Assembly) -> dict:
+    """Lan can mép nhà theo id (không kể lan can cầu thang)."""
+    return {e.id: e for e in a.model.by_class("IfcRailing") if not e.props.get("o_thang")}
+
+
 def ext_walls(a: Assembly, s: str):
     return [w for w in a.walls[s] if w.kind == "ngoai"]
 
@@ -121,7 +126,7 @@ def test_partition_between_two_open_rooms_runs_to_the_outer_edge():
     e = w.element
     ys = sorted([e.origin[1], e.origin[1] + e.xdir[1] * e.props["dai_m"]])
     assert ys == pytest.approx([2.0, 4.4 - T_INT / 2])  # tới tận mép ngoài; đầu kia dừng ở mặt tường ngăn dọc
-    assert {r.id for r in a.model.by_class("IfcRailing")} == {"HL1~T2-LC", "HL2~T2-LC"}
+    assert set(edge_rails(a)) == {"HL1~T2-LC", "HL2~T2-LC"}
 
 
 def test_door_on_an_open_edge_has_no_wall():
@@ -136,7 +141,7 @@ def test_door_on_an_open_edge_has_no_wall():
 
 
 def test_railing_runs_along_open_edges_from_the_second_storey(asm):
-    rails = {e.id: e for e in asm.model.by_class("IfcRailing")}
+    rails = edge_rails(asm)
     assert set(rails) == {"HL~T2-LC"}  # tầng 1 đi thẳng ra sân, không có lan can
     r = rails["HL~T2-LC"]
     assert r.storey == "T2" and r.name == "Lan can song thép" and r.predefined == "GUARDRAIL"
@@ -162,7 +167,7 @@ def test_open_room_without_railing():
     raw = school()
     raw["phong"][0]["ho"] = "khong"
     a = build(raw)
-    assert not a.model.by_class("IfcRailing")
+    assert not edge_rails(a)
     assert not covered(a, "T2", (12, 2))
 
 
@@ -174,7 +179,7 @@ def test_balcony_railing_types():
     ]
     a = build(raw)
     st = a.st
-    rails = {e.id: e for e in a.model.by_class("IfcRailing")}
+    rails = edge_rails(a)
     steel, wall = rails["BC1~T2-LC"], rails["BC2~T2-LC"]
     assert steel.name == "Lan can song thép" and steel.props["kieu"] == "song_thep" and steel.props["cao_m"] >= 1.1
     assert wall.name == "Lan can tường lửng" and wall.props["kieu"] == "tuong_lung"
@@ -254,7 +259,7 @@ def test_open_room_school_writes_ifc_and_bill(tmp_path):
     a = build(raw)
     path = write(a.model, tmp_path / "truong.ifc")
     f = ifcopenshell.open(str(path))
-    assert len(f.by_type("IfcRailing")) == 3
+    assert len(f.by_type("IfcRailing")) == 3 + 2  # thêm hai lan can của cầu thang
     assert {r.PredefinedType for r in f.by_type("IfcRailing")} == {"GUARDRAIL"}
     col = next(e for e in a.model.by_class("IfcColumn") if e.id == "CV")
     assert col.name == "Cột vuông" and col.props["canh_m"] == pytest.approx(0.3)
@@ -339,7 +344,7 @@ def test_school_sample_builds_clean():
     assert not [f for f in check(bt) if f.muc in ("loi", "canh_bao")]
     a = Assembly(bt).run()
     assert sum(p.loai == "hoc" for p in a.bt.phong) == 12
-    rails = a.model.by_class("IfcRailing")
+    rails = edge_rails(a).values()
     assert rails and {r.props["kieu"] for r in rails} == {"song_thep"} and {r.storey for r in rails} == {"T2", "T3"}
     st = a.st
     painted = [e for e in a.model.by_class("IfcColumn") if e.group == "ket_cau"

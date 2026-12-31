@@ -7,6 +7,7 @@ Phiên mẫu (helpers/agent_runs.py: three_rounds): v001 thiếu cửa, v002 th�
 from __future__ import annotations
 
 import json
+import threading
 import time
 from pathlib import Path
 
@@ -122,6 +123,19 @@ def test_schema_errors_are_refused_field_by_field_in_vietnamese(tmp_path):
         ("cua", "D1", "rong_m"): "phải lớn hơn 0,3", ("cua", "D1", "cao_m"): "phải là số"}
     with pytest.raises(draft.SchemaError, match="không có cua id 'X9'"):
         draft.edit_draft(s.dir, [{"lam": "sua", "muc": "cua", "id": "X9", "gia_tri": {"rong_m": 1}}])
+    assert not (s.dir / draft.DRAFT_FILE).exists()
+
+
+def test_undoing_the_last_change_waits_for_a_reader_of_the_draft(tmp_path):
+    """Hoàn tác về bản gốc là xoá file bản nháp; Windows không cho xoá file đang có chỗ khác đọc, nên phải đợi."""
+    s = three_rounds(tmp_path)
+    draft.edit_draft(s.dir, WIDER_D1)
+    reader = (s.dir / draft.DRAFT_FILE).open(encoding="utf-8")
+    closing = threading.Timer(0.3, reader.close)
+    closing.start()
+    back = [{"lam": "sua", "muc": "cua", "id": "D1", "gia_tri": {"rong_m": 1.6}}]
+    assert draft.edit_draft(s.dir, back)["nhap"] is None
+    closing.join()
     assert not (s.dir / draft.DRAFT_FILE).exists()
 
 

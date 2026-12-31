@@ -12,7 +12,7 @@ from matplotlib.patches import Circle, PathPatch, Polygon, Rectangle
 from matplotlib.path import Path as MPath
 
 from backend.outputs.drawings.elements import DIM_TEXT, Dim, Level, merged_fills, text_width, wrap_text
-from backend.outputs.drawings.sheet import MARGIN, MARGIN_L, PAPER, STRIP, Sheet, dim_label, panel_title_pos, to_paper
+from backend.outputs.drawings.sheet import MARGIN, MARGIN_L, PAPER, STRIP, Sheet, panel_title_pos, to_paper
 
 PT = 72 / 25.4  # point trên 1 mm
 CAP = 0.73  # chiều cao chữ hoa / cỡ chữ của DejaVu Sans
@@ -35,6 +35,7 @@ LINES = {
     "hidden": (0.18, "#555555", (0, (9, 6))),
     "slope": (0.25, INK, "-"),
     "table": (0.18, INK, "-"),
+    "rail": (0.18, INK, "-"),
 }
 FILLS = {"cut_conc": "#6f6f6f", "cut_wall": "#d4d4d4"}
 DISCLAIMER = ("Bản vẽ sơ bộ, tạo tự động từ mô hình. Không dùng để xin phép hay thi công. "
@@ -88,7 +89,7 @@ def _draw_panel(ax, sh: Sheet, j: int) -> None:
             pts.append(pts[0])
         by_style.setdefault(poly.style, []).append(pts)
     order = {"axis": 0.5, "proj": 1, "site": 1, "hidden": 4, "door_arc": 2, "cut": 3, "cut_conc": 3, "cut_wall": 3,
-             "door_leaf": 3, "ground": 4, "marker": 4}
+             "door_leaf": 3, "ground": 4, "marker": 4, "rail": 4, "slope": 5, "anno": 5}
     for style, segs in by_style.items():
         _lines(ax, segs, style, order.get(style, 2))
     for t in p.texts:
@@ -123,7 +124,7 @@ def _dim(ax, sh: Sheet, j: int, d: Dim) -> None:
     ticks = [[(q[0] - (along[0] + normal[0]) * h, q[1] - (along[1] + normal[1]) * h),
               (q[0] + (along[0] + normal[0]) * h, q[1] + (along[1] + normal[1]) * h)] for q in (a, b)]
     ax.add_collection(LineCollection(ticks, linewidths=0.35 * PT, colors=INK, zorder=5))
-    label = dim_label(d)
+    label = d.label
     size = DIM_TEXT
     length = abs(b[0] - a[0]) + abs(b[1] - a[1])
     mid = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
@@ -132,9 +133,9 @@ def _dim(ax, sh: Sheet, j: int, d: Dim) -> None:
         mid = (mid[0] + along[0] * shift, mid[1] + along[1] * shift)
     ben, va = (-0.8, "top") if d.dat == 2 else (0.8, "bottom")
     if d.horizontal:
-        _text(ax, mid[0], mid[1] + ben, label, size, "center", va)
+        _text(ax, mid[0], mid[1] + ben, label, size, "center", va, mask=d.mask)
     else:
-        _text(ax, mid[0] - ben, mid[1], label, size, "center", va, rotation=90)
+        _text(ax, mid[0] - ben, mid[1], label, size, "center", va, rotation=90, mask=d.mask)
 
 
 def _level(ax, sh: Sheet, j: int, lv: Level) -> None:
@@ -147,8 +148,7 @@ def _level(ax, sh: Sheet, j: int, lv: Level) -> None:
                          edgecolor=INK, linewidth=0.25 * PT, zorder=6))
     ax.add_patch(Polygon([(x, y), (x - 1.3, y + h), (x, y + h)], closed=True, facecolor=INK,
                          edgecolor=INK, linewidth=0.1 * PT, zorder=6))
-    text = "±0.000" if abs(lv.v) < 5e-4 else f"{lv.v:+.3f}"
-    _text(ax, x + 2.0, y - 0.7 if lv.below else y + 0.7, text, 1.8, "left", "top" if lv.below else "bottom")
+    _text(ax, x + 2.0, y - 0.7 if lv.below else y + 0.7, lv.label, 1.8, "left", "top" if lv.below else "bottom")
 
 
 def _title_block(ax, sh: Sheet, project: str, date: str, total: int, note: str | None = None) -> None:
@@ -213,7 +213,7 @@ def sheet_figure(sh: Sheet, project: str, date: str, total: int, note: str | Non
         x, y = panel_title_pos(sh, j)
         _text(ax, x, y + 1.0, p.title, 3.0, "center", "bottom", bold=True)
         if p.co_ti_le:
-            _text(ax, x, y - 1.2, f"TỈ LỆ 1:{sh.denom}", 1.9, "center", "top")
+            _text(ax, x, y - 1.2, f"TỈ LỆ 1:{p.denom}", 1.9, "center", "top")
     _title_block(ax, sh, project, date, total, note)
     return fig
 
