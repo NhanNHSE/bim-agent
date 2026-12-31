@@ -170,6 +170,14 @@ def test_declared_round_columns_get_footings():
     assert "M-COT-1" in {m.id for m in f.footings}
 
 
+def test_declared_column_standing_on_another_declared_column_is_supported():
+    cot = {"A1": (1.0, 1.0, "T1"), "A2": (1.0, 1.0, "T2"), "B2": (3.0, 1.0, "T2")}
+    f = derive_frame(design({"A": (0, 2, 5, 8, "T1", "T2")}, cot=cot), T, SLAB)
+    assert not f.column("A2").unsupported and not f.column("A2").grounded  # nối trên A1, không có móng riêng
+    assert f.column("B2").unsupported == ("T2",)  # dưới không có gì vẫn là lỗi
+    assert {m.id for m in f.footings} & {"M-A1", "M-A2", "M-B2"} == {"M-A1"}
+
+
 def test_beam_depth_rule():
     r = FrameRules()
     assert beam_depth(3.0, r) == 0.30

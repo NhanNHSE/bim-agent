@@ -45,7 +45,7 @@ def ban_giao(s: Session) -> int | None:
 
 def _tin_agent(end: dict[str, Any]) -> str:
     ly_do = end.get("ly_do")
-    if ly_do in ("dat", "hoan_tac", "sua_tay") and end.get("tom_tat"):
+    if ly_do in ("dat", "hoan_tac", "sua_tay", "mo_ban") and end.get("tom_tat"):
         return str(end["tom_tat"])
     if ly_do == "hoi_lai":
         return f"Tôi hỏi lại {len(end.get('mau_thuan', []))} chỗ mâu thuẫn trong mô tả."
@@ -75,7 +75,8 @@ def _nhom(findings: list[dict[str, Any]], s: Session, n: int, nguong: float) -> 
     missing = [re.sub(r"\s*\([^()]*\)", "", str(x)).strip() for x in yc.get("chua_dung_duoc") or []]
     detail = f"Agent ghi {len(yc.get('yeu_cau') or [])} yêu cầu từ mô tả"
     detail += f"; thư viện chưa dựng được: {'; '.join(missing)}" if missing else "; thư viện dựng được tất cả"
-    rows.append({"ten": "Yêu cầu trong mô tả", "chi_tiet": detail, "muc": "canh_bao" if missing else "dat"})
+    if yc or not s.data.get("ban_dau"):  # mở từ căn mẫu hay file: agent chưa đọc mô tả nên không có gì để báo
+        rows.append({"ten": "Yêu cầu trong mô tả", "chi_tiet": detail, "muc": "canh_bao" if missing else "dat"})
     for key in NHOM:
         part = [f for f in findings if (f.get("nhom") or "mo_hinh") == key and f.get("muc") in ("loi", "canh_bao")]
         loi = [f for f in part if f["muc"] == "loi"]
@@ -149,6 +150,8 @@ def ket_qua(d: Path, s: Session, viec: list[dict[str, Any]], nguong: float = 7.0
         files += [{"ten": ten, "dinh_dang": fmt, "url": url(out_dir / name)} for name, ten, fmt in extra
                   if (out_dir / name).exists()]
         files += [{"ten": ANH_TAI[r["goc"]], "dinh_dang": ".png", "url": r["url"]} for r in renders if not r["nhe"]]
+    files.append({"ten": "Bản thiết kế", "dinh_dang": ".json · mở lại ở trang đầu, sửa tiếp được",
+                  "url": f"{base}/ban-thiet-ke/ban-v{n:03d}.json"})
 
     ban_ve = None
     if exported and summary.get("ban_ve"):

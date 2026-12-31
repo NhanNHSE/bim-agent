@@ -1,6 +1,6 @@
 // Màn 1: mô tả công trình. Ô Tỉnh/thành và Phong cách ẩn tới khi có thật (quyết định 27).
-import { useEffect, useState } from "react";
-import { guiJson, layJson, LoiApi, type MoTaMau } from "../api";
+import { useEffect, useRef, useState } from "react";
+import { guiFile, guiJson, layJson, LoiApi, type CanMau, type MoTaMau } from "../api";
 import { Link, navigate } from "../router";
 
 export type DuAnTomTat = {
@@ -41,6 +41,77 @@ const BUOC = [
   ],
   ["Nhận mô hình và hồ sơ", "Xem 3D, ảnh đẹp, file IFC, bản vẽ PDF và DXF, bảng khối lượng và chi phí ước tính."],
 ];
+
+/** Bắt đầu không cần agent: mở một căn mẫu đã duyệt, hoặc mở lại file bản thiết kế đã lưu. */
+function CoSan() {
+  const [ds, setDs] = useState<CanMau[]>([]);
+  const [dang, setDang] = useState<string | null>(null);
+  const [loi, setLoi] = useState<string | null>(null);
+  const chonFile = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    layJson<CanMau[]>("/api/can-mau").then(setDs, (e: Error) => setLoi(e.message));
+  }, []);
+  const mo = async (khoa: string, gui: () => Promise<{ ma: string }>) => {
+    setDang(khoa);
+    setLoi(null);
+    try {
+      navigate(`/du-an/${(await gui()).ma}`);
+    } catch (e) {
+      setLoi(e instanceof LoiApi ? e.message : String(e));
+      setDang(null);
+    }
+  };
+  return (
+    <section id="co-san" aria-labelledby="tieu-de-co-san" className="co-san">
+      <div className="hang-giua">
+        <h2 id="tieu-de-co-san">Bắt đầu từ bản có sẵn</h2>
+        <button type="button" className="nut nut-nho" disabled={dang !== null} onClick={() => chonFile.current?.click()}>
+          {dang === "file" ? "Đang mở…" : "Mở file bản thiết kế"}
+        </button>
+        <input
+          ref={chonFile}
+          type="file"
+          accept=".json,application/json"
+          hidden
+          aria-label="Chọn file bản thiết kế"
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            e.target.value = ""; // chọn lại đúng file đó lần nữa vẫn nhận
+            if (f) mo("file", () => guiFile<{ ma: string }>("/api/du-an/tu-file", f));
+          }}
+        />
+      </div>
+      <p className="chu-phu nho">
+        Không cần agent, không gọi AI: mở một căn mẫu rồi tự sửa phòng, cửa, vật liệu ở chế độ chuyên sâu; bản vẽ và chi phí
+        xuất đủ như thường. File bản thiết kế (.json) tải ở mục “Tải về” của mỗi dự án, chép sang máy khác mở lại được.
+      </p>
+      {loi && (
+        <p className="bao-loi" role="alert">
+          {loi}
+        </p>
+      )}
+      <div className="luoi-3">
+        {ds.map((m) => (
+          <button
+            key={m.ma}
+            type="button"
+            className="the the-du-an the-mau"
+            disabled={dang !== null}
+            onClick={() => mo(m.ma, () => guiJson<{ ma: string }>("/api/du-an/tu-mau", { ma: m.ma }))}
+          >
+            <span className="anh">
+              <img src={m.anh} alt="" loading="lazy" />
+            </span>
+            <span className="noi-dung">
+              <span className="ten">{m.ten}</span>
+              <span className="chu-phu nho-hon">{dang === m.ma ? "Đang mở…" : m.ta}</span>
+            </span>
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+}
 
 export default function BatDau() {
   const [moTa, setMoTa] = useState("");
@@ -131,6 +202,8 @@ export default function BatDau() {
         </p>
       </form>
 
+      <CoSan />
+
       <section id="du-an" aria-labelledby="tieu-de-du-an" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
         <h2 id="tieu-de-du-an" style={{ fontSize: 20 }}>
           Dự án gần đây
@@ -138,7 +211,7 @@ export default function BatDau() {
         {loi && <p className="bao-loi">{loi}</p>}
         {duAn === null && <p className="chu-phu">Đang tải…</p>}
         {duAn?.length === 0 && !loi && (
-          <div className="the trong">Chưa có dự án nào. Viết mô tả ở trên rồi bấm “Bắt đầu thiết kế”.</div>
+          <div className="the trong">Chưa có dự án nào. Viết mô tả rồi bấm “Bắt đầu thiết kế”, hoặc mở một căn mẫu ở trên.</div>
         )}
         {duAn && duAn.length > 0 && (
           <div className="luoi-3">

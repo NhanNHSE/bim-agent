@@ -168,7 +168,12 @@ export type CaiDat = {
   viec_nang: number;
   luong_render: number;
 };
-export type ThaoTac = { lam: "sua"; muc: string; id?: string; gia_tri: Record<string, unknown> };
+/** Đúng dạng thao tác của công cụ sua_thiet_ke (máy chủ: apply_ops). */
+export type ThaoTac =
+  | { lam: "sua"; muc: string; id?: string; gia_tri: Record<string, unknown> }
+  | { lam: "them"; muc: string; gia_tri: Record<string, unknown> }
+  | { lam: "xoa"; muc: string; id: string }
+  | { lam: "thay"; muc: string; gia_tri: unknown[] };
 
 /** Mục chung không có id trong bản thiết kế: khoá bắt đầu bằng "_" (id thật không bao giờ bắt đầu như vậy). */
 export const MUC_CHUNG = {
@@ -198,7 +203,7 @@ export function tang1(bt: BanThietKe): string | undefined {
 }
 
 /** "tầng 1–2" theo thứ tự tầng trên mặt đất (người đọc nhớ số tầng hơn mã tầng); tầng hầm gọi theo tên. */
-function soTang(bt: BanThietKe, a: string, b?: string): string {
+export function soTang(bt: BanThietKe, a: string, b?: string): string {
   const ham = bt.tang.filter((t) => t.ham).length;
   const so1 = (id: string) => bt.tang.findIndex((t) => t.id === id) - ham + 1;
   const ten = (id: string) => {

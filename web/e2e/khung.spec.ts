@@ -12,7 +12,7 @@ test("màn 1 mở được, không lỗi console, mô tả mẫu điền vào ô
 
   const batDau = page.getByRole("button", { name: "Bắt đầu thiết kế" });
   await expect(batDau).toBeDisabled();
-  await page.getByRole("button", { name: /Biệt thự/ }).click();
+  await page.getByRole("form", { name: "Nhập mô tả" }).getByRole("button", { name: /Biệt thự/ }).click();
   await expect(page.getByLabel("Mô tả công trình")).toHaveValue(/mái Thái/i);
   await expect(batDau).toBeEnabled();
 

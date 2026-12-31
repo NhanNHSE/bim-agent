@@ -71,7 +71,8 @@ def test_result_summary_for_the_handed_over_version(tmp_path):
     assert k["anh_render"] == [{"goc": "phoi_canh", "ten": "Ảnh xem trước nhẹ",
                                 "url": f"{base}/file/xem/v003/phoi_canh.png", "nhe": True}]
     assert [(f["ten"], f["url"]) for f in k["tai_ve"]] == [("Mô hình BIM", f"{base}/file/ifc/v003.ifc"),
-                                                          ("Mô hình 3D", f"{base}/mo-hinh/3")]
+                                                          ("Mô hình 3D", f"{base}/mo-hinh/3"),
+                                                          ("Bản thiết kế", f"{base}/ban-thiet-ke/ban-v003.json")]
     assert k["dang_xuat"] is False and k["hoan_tac"] is None and k["goi_y"] == [] and k["loi"] == []
     assert k["hoi_thoai"] == [
         {"ai": "nguoi", "noi_dung": MO_TA},
@@ -98,8 +99,9 @@ def test_result_uses_the_exported_files_once_ready(tmp_path):
     base = f"/api/du-an/{s.dir.name}/file/xuat/v003"
     assert [(f["ten"], f["dinh_dang"]) for f in k["tai_ve"]] == [
         ("Mô hình BIM", ".ifc · mở bằng Revit, ArchiCAD"), ("Mô hình 3D", ".glb"), ("Bản vẽ", ".pdf · 9 tờ"),
-        ("Bản vẽ CAD", ".dxf"), ("Khối lượng, chi phí", ".xlsx"), ("Ảnh phối cảnh", ".png"), ("Ảnh tầm mắt", ".png")]
-    assert k["tai_ve"][0]["url"] == f"{base}/model.ifc" and k["tai_ve"][-1]["url"] == f"{base}/render/tam_mat.png"
+        ("Bản vẽ CAD", ".dxf"), ("Khối lượng, chi phí", ".xlsx"), ("Ảnh phối cảnh", ".png"), ("Ảnh tầm mắt", ".png"),
+        ("Bản thiết kế", ".json · mở lại ở trang đầu, sửa tiếp được")]
+    assert k["tai_ve"][0]["url"] == f"{base}/model.ifc" and k["tai_ve"][-2]["url"] == f"{base}/render/tam_mat.png"
     assert k["dem"] == {"loi": 0, "canh_bao": 1, "goi_y": 1} and k["chi_phi"]["tong"] == 2.0e9
     assert k["canh_bao"] == [{"nhom_ten": "Công năng", "noi_dung": "hành lang hẹp 1,1 m", "doi_tuong": ["P1"]}]
     assert k["goi_y"] == ["phòng ngủ nên rộng hơn"]

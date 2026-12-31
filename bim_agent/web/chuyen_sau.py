@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import threading
 import time
 import typing
@@ -48,7 +49,7 @@ from bim_agent.library.components import DOOR_TEMPLATES, WINDOW_TEMPLATES
 from bim_agent.library.styles import HERE as LIBRARY
 from bim_agent.library.styles import available_styles, load_materials
 from bim_agent.web.cai_dat import GIOI_HAN, MAC_DINH, doc_cai_dat
-from bim_agent.web.hang_doi import HOAT_DONG, danh_sach_viec, them_viec
+from bim_agent.web.hang_doi import HOAT_DONG, danh_sach_viec, them_viec, xuat_lai_neu_bi_ngung
 from bim_agent.web.ket_qua import ban_giao
 from bim_agent.web.tien_trinh import _dem, _thao_tac, cac_luot, doc_nhat_ky, tieu_de_luot
 
@@ -246,7 +247,7 @@ def _ten_muc(muc: str, it: dict[str, Any]) -> str:
     if muc in ("tang", "ban_cong"):
         return str(it.get("ten") or i)
     head = {"khoi": "Khối", "cot": "Cột", "mai": "Mái", "bac": "Bậc tam cấp", "doc_xe": "Dốc xe",
-            "vach_kinh": "Vách kính", "lam": "Lam"}[muc]
+            "vach_kinh": "Vách kính", "lam": "Lam", "cau_truc": "Cầu trục"}[muc]
     return f"{head} {i}"
 
 
@@ -492,6 +493,31 @@ def thiet_ke(d: Path) -> dict[str, Any]:
     }
 
 
+def _ne_cot(design: dict[str, Any], thao_tac: list[dict[str, Any]]) -> dict[str, Any]:
+    """Cửa vừa thêm mà đè lên cột (giao diện không biết cột khuất trong tường): dời tới chỗ gần nhất luật gợi ý, nếu ở
+    đó hết lỗi mà không sinh lỗi khác. Không có chỗ thì để nguyên, kiểm tra nhanh sẽ báo."""
+    ids = {str(_dict(op.get("gia_tri")).get("id")) for op in thao_tac if op.get("lam") == "them" and
+           op.get("muc") == "cua"}
+    if not ids or len(ids) > 2:  # cả tầng chép lại thì để người dùng xem từng cửa
+        return design
+
+    def loi(x: dict[str, Any]) -> dict[tuple, str]:
+        return {_dau(f): f["noi_dung"] for f in _kiem(x)[0] if f["muc"] == "loi"}
+
+    found = loi(design)
+    for (_, ma, ob), msg in list(found.items()):
+        if ma != "cua_trung_cot" or ob[0] not in ids:
+            continue
+        for m in re.findall(r"dời cửa tới (.*)", msg):
+            for so in re.findall(r"cach_m = ([0-9]+(?:,[0-9]+)?)", m):
+                thu = apply_ops(design, [{"lam": "sua", "muc": "cua", "id": ob[0],
+                                          "gia_tri": {"cach_m": float(so.replace(",", "."))}}])
+                if set(sau := loi(thu)) < set(found):
+                    design, found = thu, sau
+                    break
+    return design
+
+
 def sua_nhap(d: Path, thao_tac: list[dict[str, Any]]) -> dict[str, Any]:
     """Áp một lô thao tác (đúng dạng của công cụ sua_thiet_ke) lên bản nháp. Bản nháp trùng bản gốc thì tự bỏ."""
     d = Path(d)
@@ -515,6 +541,7 @@ def sua_nhap(d: Path, thao_tac: list[dict[str, Any]]) -> dict[str, Any]:
             loi = _loi_truong(design, e)
             raise LoiKhuon("Chưa lưu: " + "; ".join(f"{x['truong'] or x['muc']} {x['thong_diep']}" for x in loi),
                            loi) from None
+        design = _ne_cot(design, thao_tac)
         changes = so_sanh(s.version(tu_ban), design)
         if changes:
             _ghi_nhap(d, {"tu_ban": tu_ban, "luc": time.time(), "ban_thiet_ke": design, "thay_doi": changes})
@@ -526,6 +553,8 @@ def sua_nhap(d: Path, thao_tac: list[dict[str, Any]]) -> dict[str, Any]:
 def bo_nhap(d: Path) -> dict[str, Any]:
     with _khoa:
         (Path(d) / NHAP).unlink(missing_ok=True)
+        if not _khoa_sua(danh_sach_viec(d)):
+            xuat_lai_neu_bi_ngung(d, ban_giao(Session(d)))
     return thiet_ke(d)
 
 

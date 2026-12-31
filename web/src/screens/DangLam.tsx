@@ -96,9 +96,9 @@ function XemTruoc({ d, dangLam }: { d: DuAn; dangLam: boolean }) {
       {d.anh_xem ? <img src={d.anh_xem} alt={`Ảnh xem trước bản v${soAnh}`} /> : <NhaKhung />}
       {dangLam && (
         <div className="the-noi" role="status">
-          <span className="tieu-de-buoc">{chay?.tieu_de ?? "Agent đang làm"}</span>
+          <span className="tieu-de-buoc">{chay?.tieu_de ?? "Đang làm"}</span>
           <span className="chi-tiet-buoc">
-            Vòng {Math.max(d.vong, 1)} / {d.vong_toi_da} · bước {Math.min(xong + 1, tong)} / {tong}
+            {!moBan(d) && <>Vòng {Math.max(d.vong, 1)} / {d.vong_toi_da} · </>}bước {Math.min(xong + 1, tong)} / {tong}
           </span>
           <div className="thanh-tien-do" role="progressbar" aria-label="Tiến độ ước tính" aria-valuemin={0} aria-valuemax={100} aria-valuenow={phanTram}>
             <div style={{ width: `${phanTram}%` }} />
@@ -108,7 +108,7 @@ function XemTruoc({ d, dangLam }: { d: DuAn; dangLam: boolean }) {
       <span className="huy-hieu">
         {d.anh_xem
           ? `Ảnh xem trước nhẹ · bản v${soAnh}${diem !== undefined ? ` · tự chấm ${String(diem).replace(".", ",")}/10` : ""}`
-          : "Ảnh xem trước hiện sau bước render"}
+          : moBan(d) ? "Hình 3D hiện khi dựng xong" : "Ảnh xem trước hiện sau bước render"}
       </span>
     </div>
   );
@@ -217,8 +217,17 @@ function NhanAgent({ ma, nhan, goiY }: { ma: string; nhan: string; goiY: string 
   );
 }
 
+/** Việc gần nhất là dựng căn mẫu hay file có sẵn (không phải agent thiết kế). */
+const moBan = (d: DuAn) => [...d.viec].reverse().find((v) => v.loai !== "xuat")?.loai === "mo_ban";
+
 function ThongBao({ d }: { d: DuAn }): ReactNode {
   const viecCuoi = [...d.viec].reverse().find((v) => v.loai !== "xuat");
+  if (d.trang_thai === "tam_dung" && moBan(d))
+    return (
+      <p className="luu-y" role="status">
+        Đang dựng thì dừng. Bản thiết kế vẫn còn; bấm “Chạy tiếp” để dựng lại.
+      </p>
+    );
   if (d.trang_thai === "tam_dung") {
     const lyDo = d.tam_dung ? LY_DO_TAM_DUNG[d.tam_dung.ly_do] : null;
     return (
@@ -254,6 +263,7 @@ export default function DangLam({ d }: { d: DuAn }) {
   const agentChay = d.viec.some((v) => v.loai !== "xuat" && (v.trang_thai === "dang_chay" || v.trang_thai === "cho"));
   const dangLam = d.trang_thai === "dang_lam";
   const { dangGui, loi, gui } = useHanhDong(d.ma);
+  const khongAI = moBan(d);
 
   return (
     <div className="man-du-an man-dang-lam">
@@ -261,7 +271,7 @@ export default function DangLam({ d }: { d: DuAn }) {
         <BongMoTa moTa={d.mo_ta} />
         <section className="the khoi">
           <div className="hang-giua">
-            <h2>{dangLam ? "Agent đang làm" : "Các bước agent đã làm"}</h2>
+            <h2>{khongAI ? "Dựng bản có sẵn" : dangLam ? "Agent đang làm" : "Các bước agent đã làm"}</h2>
             {d.vong > 0 && (
               <span className="chu-phu nho">
                 Vòng {d.vong} / {d.vong_toi_da}
@@ -273,7 +283,7 @@ export default function DangLam({ d }: { d: DuAn }) {
           <div className="hang">
             {agentChay && (
               <button type="button" className="nut nut-do" disabled={dangGui} onClick={() => gui("dung")}>
-                Dừng agent
+                {khongAI ? "Dừng" : "Dừng agent"}
               </button>
             )}
             {(d.trang_thai === "tam_dung" || d.trang_thai === "loi") && (
@@ -298,13 +308,13 @@ export default function DangLam({ d }: { d: DuAn }) {
         <ThongBao d={d} />
         <XemTruoc d={d} dangLam={dangLam} />
         <p className="chu-phu nho">
-          Mỗi lúc chỉ chạy một việc nặng để máy không quá tải. Bạn có thể đóng trang; agent vẫn chạy trên máy, mở lại là
+          Mỗi lúc chỉ chạy một việc nặng để máy không quá tải. Bạn có thể đóng trang; việc vẫn chạy trên máy, mở lại là
           thấy tiếp.
         </p>
       </main>
 
       <aside className="cot-phai" aria-label="Giả định và vấn đề">
-        <TuQuyet d={d} />
+        {!khongAI && <TuQuyet d={d} />}
         <VanDe vong={d.van_de} dangLam={dangLam} />
       </aside>
     </div>

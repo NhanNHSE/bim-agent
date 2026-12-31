@@ -18,7 +18,7 @@ test("mô tả → agent làm từng bước, tự sửa lỗi → kết quả: 
   test.setTimeout(360_000);
   const loi = batLoiConsole(page);
   await page.goto("/");
-  await page.getByRole("button", { name: /Biệt thự/ }).click();
+  await page.getByRole("form", { name: "Nhập mô tả" }).getByRole("button", { name: /Biệt thự/ }).click();
   await page.getByRole("button", { name: "Bắt đầu thiết kế" }).click();
 
   await expect(page).toHaveURL(/\/du-an\/biet-thu-/);

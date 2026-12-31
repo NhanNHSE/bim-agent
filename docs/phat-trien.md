@@ -41,7 +41,7 @@ python -m bim_agent web               # mở http://127.0.0.1:8765 (chỉ trên 
 ```
 
 Kiểm thử giao diện: `cd web && npm test` (logic) và `npm run e2e` (Playwright mở trang thật bằng Edge có sẵn trên
-Windows, máy chủ riêng ở cổng 8766, dự án thử ở `out/e2e/`, ảnh chụp từng màn ở `web/e2e/anh/`). E2E dùng model giả
+Windows, mỗi file test một máy chủ riêng ở cổng 8766–8768 và chạy song song, dự án thử ở `out/e2e/`, ảnh chụp từng màn ở `web/e2e/anh/`). E2E dùng model giả
 theo kịch bản `web/e2e/kich-ban.json` và render giả (chép ảnh `web/e2e/phoi-canh-mau.png`): không tốn lượt Gemini, không
 chạy Blender (việc xuất vẫn chạy thật nhưng bỏ render). Luồng e2e đi: mô tả → agent làm → màn kết quả (3D, bấm chọn cấu
 kiện, báo cáo, tải về) → bản vẽ (đổi tờ, phóng to, tải PDF/DXF) → khối lượng (sửa đơn giá, tổng đổi ngay, tải lại trang

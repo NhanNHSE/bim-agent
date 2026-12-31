@@ -36,3 +36,14 @@ export async function guiJson<T>(url: string, data: unknown, method = "POST"): P
 }
 
 export type MoTaMau = { nhan: string; mo_ta: string };
+export type CanMau = { ma: string; ten: string; ta: string; anh: string };
+
+/** Gửi nguyên nội dung một file (máy chủ tự đọc và kiểm). */
+export async function guiFile<T>(url: string, f: File): Promise<T> {
+  try {
+    return await doc<T>(await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: f }));
+  } catch (e) {
+    if (e instanceof LoiApi) throw e;
+    throw new LoiApi("Không gửi được file. Kiểm tra cửa sổ chạy `python -m bim_agent web` còn mở không.");
+  }
+}

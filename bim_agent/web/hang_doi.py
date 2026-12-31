@@ -1,4 +1,5 @@
 """Hàng đợi việc nặng (thiết kế 3.5, 3.8): mỗi lúc chỉ một việc, mỗi việc một tiến trình con, trạng thái lưu trên đĩa.
+Riêng việc nhẹ không gọi AI, không render (`LOAI_NHE`, chừng 10 giây) được chạy cạnh một việc nặng của dự án khác.
 
     du-an/<mã>/viec/001.json    {so, loai, tham_so, trang_thai, tao_luc, bat_dau, xong_luc, nhip, pid, thong_diep}
     du-an/<mã>/viec/001.log     đầu ra của tiến trình con (chi tiết kỹ thuật khi có lỗi)
@@ -22,6 +23,7 @@ from typing import Any
 from bim_agent.agent.session import replace_file
 
 LOAI_AGENT = ("thiet_ke", "tiep", "sua_bang_loi", "tra_loi")
+LOAI_NHE = ("mo_ban", "sua_tay", "hoan_tac")  # dựng và kiểm tra bản có sẵn: không đợi dự án khác xuất hồ sơ
 NHIP_GIAY = 3.0  # tiến trình con ghi nhịp tim mỗi chừng này giây
 MAT_NHIP = 20.0  # quá chừng này giây không có nhịp tim thì coi như tiến trình đã chết
 HOAT_DONG = ("cho", "dang_chay")
@@ -67,14 +69,21 @@ def them_viec(du_an_dir: Path, loai: str, tham_so: dict[str, Any] | None = None)
             n += 1
 
 
+def xuat_lai_neu_bi_ngung(du_an_dir: Path, phien_ban: int | None) -> None:
+    """Lần xuất gần nhất của bản đang dùng bị ngừng giữa chừng (nhường bản sửa) mà bản sửa không thành: xuất lại."""
+    lan = [v for v in danh_sach_viec(du_an_dir) if v["loai"] == "xuat"
+           and (v.get("tham_so") or {}).get("phien_ban") == phien_ban]
+    if phien_ban and lan and lan[-1]["trang_thai"] in ("huy", "tam_dung"):
+        them_viec(du_an_dir, "xuat", {"phien_ban": phien_ban})
+
+
 class HangDoi:
-    """Một luồng nền: chọn việc đang chờ lâu nhất (mọi dự án), chạy trong tiến trình con, đợi xong rồi chọn việc kế."""
+    """Một luồng nền: chọn việc đang chờ lâu nhất (mọi dự án) mà chạy được ngay, chạy trong tiến trình con."""
 
     def __init__(self, root: Path, poll: float = 0.4):
         self.root = Path(root)
         self.poll = poll
-        self.proc: subprocess.Popen | None = None
-        self.job_file: Path | None = None
+        self._con: dict[Path, subprocess.Popen] = {}  # file việc → tiến trình con đang chạy
         self._stop = threading.Event()
         self._lock = threading.Lock()
         self._thread: threading.Thread | None = None
@@ -98,8 +107,9 @@ class HangDoi:
         """Tắt máy chủ: dừng tiến trình con đang chạy (việc thành tạm dừng khi mở lại, chạy tiếp được)."""
         self._stop.set()
         with self._lock:
-            if self.proc and self.proc.poll() is None:
-                self.proc.terminate()
+            for p in self._con.values():
+                if p.poll() is None:
+                    p.terminate()
         if self._thread:
             self._thread.join(timeout=5)
 
@@ -121,29 +131,52 @@ class HangDoi:
                     (du_an_dir / "dung").write_text("", encoding="utf-8")
                     msg = "Agent sẽ dừng sau bước đang làm."
                 else:
-                    with self._lock:
-                        if self.proc and self.job_file == f and self.proc.poll() is None:
-                            self.proc.terminate()
+                    self._ngat(f)
                     msg = "Đã dừng."
         return msg
 
-    def dang_chay(self) -> Path | None:
-        return self.job_file if self.proc else None
+    def ngung_xuat(self, du_an_dir: Path) -> None:
+        """Người dùng dựng bản sửa: ngừng xuất hồ sơ bản cũ của dự án này (bản vẽ mất vài phút mà sắp bị thay).
+        Bản sửa không dựng được thì `xuat_lai_neu_bi_ngung` xếp lại."""
+        du_an_dir = Path(du_an_dir)
+        for job in danh_sach_viec(du_an_dir):
+            f = du_an_dir / "viec" / f"{job['so']:03d}.json"
+            if job["loai"] != "xuat" or job["trang_thai"] not in HOAT_DONG:
+                continue
+            if job["trang_thai"] == "cho":
+                job.update(trang_thai="huy", xong_luc=time.time(), thong_diep="Nhường chỗ cho bản sửa mới.")
+                ghi_viec(f, job)
+                continue
+            self._ngat(f)
+
+    def _ngat(self, f: Path) -> None:
+        with self._lock:
+            p = self._con.get(f)
+            if p and p.poll() is None:
+                p.terminate()
 
     # ── luồng nền ──
 
-    def _cho_lau_nhat(self) -> Path | None:
-        best = None
+    def _chon(self) -> Path | None:
+        """Việc chờ lâu nhất chạy được ngay: máy đang rảnh, hoặc là việc nhẹ và chỉ có một việc nặng của dự án khác
+        đang chạy."""
+        cho, chay = [], []
         for f in self.root.glob("*/viec/[0-9][0-9][0-9].json"):
             try:
                 job = doc_viec(f)
             except (OSError, json.JSONDecodeError):
                 continue
-            if job["trang_thai"] == "dang_chay" and time.time() - (job.get("nhip") or 0) <= MAT_NHIP:
-                return None  # tiến trình con của lần chạy máy chủ trước vẫn sống: đợi nó xong
-            if job["trang_thai"] == "cho" and (best is None or job["tao_luc"] < best[0]):
-                best = (job["tao_luc"], f)
-        return best[1] if best else None
+            # tiến trình con của lần chạy máy chủ trước còn nhịp tim thì cũng tính là đang chạy
+            con_nhip = time.time() - (job.get("nhip") or 0) <= MAT_NHIP
+            if f in self._con or (job["trang_thai"] == "dang_chay" and con_nhip):
+                chay.append((f.parent, job["loai"]))
+            elif job["trang_thai"] == "cho":
+                cho.append((job["tao_luc"], f, job["loai"]))
+        for _, f, loai in sorted(cho):
+            if not chay or (loai in LOAI_NHE and len(chay) == 1 and chay[0][1] not in LOAI_NHE
+                            and chay[0][0] != f.parent):
+                return f
+        return None
 
     def _bat_dau(self, f: Path) -> None:
         job = doc_viec(f)
@@ -153,35 +186,29 @@ class HangDoi:
         flags = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
         env = {**os.environ, "PYTHONIOENCODING": "utf-8"}
         with self._lock:
-            self.proc = subprocess.Popen([sys.executable, "-m", "bim_agent.web.viec", str(f)], cwd=ROOT, env=env,
-                                         stdout=log, stderr=subprocess.STDOUT, creationflags=flags)
-            self.job_file = f
+            self._con[f] = subprocess.Popen([sys.executable, "-m", "bim_agent.web.viec", str(f)], cwd=ROOT, env=env,
+                                            stdout=log, stderr=subprocess.STDOUT, creationflags=flags)
         log.close()
 
-    def _xong(self) -> None:
-        assert self.proc is not None and self.job_file is not None
-        code = self.proc.returncode
-        job = doc_viec(self.job_file)
+    def _xong(self, f: Path) -> None:
+        code = self._con[f].returncode
+        job = doc_viec(f)
         if job["trang_thai"] == "dang_chay":  # tiến trình chết trước khi kịp ghi kết quả
             job.update(trang_thai="tam_dung" if code != 0 else "xong", xong_luc=time.time(),
                        thong_diep="Việc bị ngắt giữa chừng. Bấm Chạy tiếp để làm tiếp từ bước đã lưu."
                        if code != 0 else job.get("thong_diep", ""))
-            ghi_viec(self.job_file, job)
+            ghi_viec(f, job)
         with self._lock:
-            self.proc, self.job_file = None, None
+            del self._con[f]
 
     def _vong(self) -> None:
         while not self._stop.is_set():
             try:
-                if self.proc is not None:
-                    if self.proc.poll() is not None:
-                        self._xong()
-                        continue
-                else:
-                    f = self._cho_lau_nhat()
-                    if f is not None:
-                        self._bat_dau(f)
-                        continue
+                for f in [f for f, p in self._con.items() if p.poll() is not None]:
+                    self._xong(f)
+                if (f := self._chon()) is not None:
+                    self._bat_dau(f)
+                    continue
             except Exception as e:  # luồng nền không được chết; ghi lại rồi thử vòng sau
                 print(f"hàng đợi: {type(e).__name__}: {e}", file=sys.stderr)
             self._stop.wait(self.poll)

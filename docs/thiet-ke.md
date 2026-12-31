@@ -129,7 +129,7 @@ Mọi đầu ra đều sinh từ **một file IFC duy nhất của mỗi phiên 
   - "Ước tính, không thay dự toán".
 - **Danh sách tiêu chí hình ảnh** rút ra từ 6 ảnh mẫu. Agent dùng nó để tự chấm, người dùng dùng nó để duyệt.
 - **Ổn định và nhẹ máy:**
-  - mỗi lúc chỉ chạy một việc nặng;
+  - mỗi lúc chỉ chạy một việc nặng; việc nhẹ không gọi AI (mở bản có sẵn, dựng bản sửa tay, hoàn tác) được chạy cạnh việc nặng của dự án khác;
   - trong vòng lặp chỉ render bản xem trước nhẹ; render đẹp chỉ làm ở cuối hoặc khi người dùng bấm;
   - giới hạn số luồng CPU/GPU;
   - **lưu trạng thái sau mỗi bước** để chạy tiếp được nếu máy tắt đột ngột (máy từng tự khởi động lại, Kernel-Power 41).
@@ -294,6 +294,10 @@ Cách làm mỗi đợt: Claude viết đặc tả và test nghiệm thu, khoá 
 | 76 | **Kiểm nhanh luôn chạy cả bộ luật**, kể cả khi bản thiết kế còn lỗi dữ liệu: lỗi dữ liệu đứng đầu, kèm ghi chú; luật hay mô hình không chạy được thì báo cảnh báo `chua_kiem_luat` | Dừng ở lỗi dữ liệu và bỏ qua bộ luật trong im lặng (cách cũ) | Agent thấy "còn 1 lỗi", sửa xong hiện ra 15–37 lỗi rồi viết lại cả bản (ca 03, Qwen4). Thử trên 116 bản cũ còn lỗi dữ liệu: 101 bản chạy được bộ luật, mỗi bản dưới 0,5 giây |
 | 77 | **Bậc tam cấp phải áp sát sàn** (luật `bac_len_san`, lỗi); lan can sảnh, hiên tầng 1 tự chừa lối ở chỗ có bậc | Bộ dựng tự thêm sảnh | Ảnh ca 03 có bậc đứng giữa bãi cỏ; khoảng 7/27 bản cuối của agent có lan can nằm phía bậc lên |
 | 78 | **Ảnh render có phông nền ngoài ranh đất** (đường, vỉa hè, cây), không nằm trong IFC và glTF; nhà mặt tiền hẹp dưới 8 m và sâu hơn 2 lần thì máy ảnh xoay về mặt tiền, hạ thấp; bờ mái ngói gãy từ 20° để vân không xoè | Trồng cây trong lô đất; đổi góc máy cho mọi nhà | Trong lô đất chỉ vẽ những gì thuộc thiết kế. Góc của các căn mẫu đã duyệt giữ nguyên |
+| 79 | **Dự án mở từ bản có sẵn, không gọi AI**: 6 căn mẫu đã duyệt hoặc file bản thiết kế `.json` (tải ở mục "Tải về"). File sai khuôn hay còn lỗi dữ liệu thì từ chối bằng lời thường. File chỉ mang bản thiết kế, không mang lịch sử phiên bản và đơn giá đã sửa | Đóng gói cả thư mục dự án | Khi chưa có model thay thế vẫn làm được việc từ đầu tới cuối; một file nhỏ chép sang máy khác được. Người dùng chọn 2026-12-31 |
+| 80 | **Thêm, xoá, nhân bản ở chế độ chuyên sâu**: phòng lát kín tầng nên thêm phòng là chia đôi phòng, xoá phòng là gộp vào phòng bên (hoặc để trống); cửa vừa thêm đè lên cột thì tự dời tới chỗ luật gợi ý; xoá và gộp phải bấm hai lần. Test bấm mọi nút trên cả 6 căn mẫu | Vẽ phòng tự do | Thao tác nào cũng ra bản thiết kế dựng được. Kéo thả trên mặt bằng để sau |
+| 81 | **Hàng đợi**: việc nhẹ không gọi AI (mở bản có sẵn, dựng bản sửa tay, hoàn tác) chạy cạnh việc nặng của dự án khác; dựng bản sửa thì ngừng xuất hồ sơ bản cũ của chính dự án đó, bản sửa hỏng hay bị huỷ thì xuất lại | Mọi việc xếp một hàng | Bản vẽ 2D mất hơn 2 phút; trước đó sửa một cái cửa phải đợi xuất xong hồ sơ sắp bị thay |
+| 82 | Cột khai báo đứng ngay trên cột khai báo ở tầng dưới được coi là có đỡ, không có móng riêng | Báo lỗi cột không đỡ | Sửa lỗi sai của luật `cot_khong_do` khi nhân bản cột lên tầng trên |
 
 ## 6. Câu hỏi còn mở
 

@@ -358,6 +358,29 @@ h3 {
   font-weight: 600;
 }
 
+/* Thẻ căn mẫu: nút bấm trông như thẻ dự án */
+.the-mau {
+  padding: 0;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.the-mau:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.co-san {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.co-san h2 {
+  font-size: 20px;
+}
+
 .trong {
   padding: 28px;
   text-align: center;
@@ -2106,6 +2129,12 @@ button.mo-nut:hover {
   background: var(--mat);
   color: var(--nhan-dam);
   font-weight: 600;
+}
+
+.hanh-dong-muc {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
 .hai-cot-sua {

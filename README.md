@@ -229,7 +229,7 @@ giao diện, bộ chấm, chạy model AI trên máy): [docs/phat-trien.md](docs
 .venv/Scripts/python -m pytest -m "not blender"   # 467 test, không cần Blender
 .venv/Scripts/python -m pytest -m blender         # render thật bằng Blender
 .venv/Scripts/python -m ruff check .
-(cd web && npx vitest run && npx tsc --noEmit)    # 38 test logic giao diện, kiểm kiểu
+(cd web && npx vitest run && npx tsc --noEmit)    # test logic giao diện, kiểm kiểu
 (cd web && npm run e2e)                           # Playwright đi trọn luồng trên trang thật
 ```
 

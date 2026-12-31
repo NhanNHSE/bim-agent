@@ -33,12 +33,13 @@ import {
   type ThietKe,
   type Truong,
 } from "../lib/thiet-ke";
+import { hanhDong, type HanhDong } from "../lib/them-xoa";
 import { Link } from "../router";
 import { MatBang, MatDungCua } from "./MinhHoa";
 
 type LoiTruong = { muc: string; id: string | null; truong: string; thong_diep: string };
 /** Gửi một lô thao tác; trả null nếu được, lời lỗi chung, hoặc lỗi từng ô. */
-type Luu = (ops: ThaoTac[]) => Promise<string | LoiTruong[] | null>;
+type Luu = (ops: ThaoTac[], chonSau?: string) => Promise<string | LoiTruong[] | null>;
 
 let khuonMau: Promise<KhuonMau> | null = null;
 const layKhuonMau = () => (khuonMau ??= layJson<KhuonMau>("/api/khuon-mau"));
@@ -319,7 +320,7 @@ function OBat({ f, v, id, luu }: { f: Truong; v: unknown; id: string; luu: (x: u
   return (
     <div className="o-truong o-bat">
       <label className="hop-chon" htmlFor={id}>
-        <input id={id} type="checkbox" checked={v !== false} onChange={async (e) => setLoi(await luu(e.target.checked))} />
+        <input id={id} type="checkbox" checked={v === undefined ? f.khoa === "co_san" : v === true} onChange={async (e) => setLoi(await luu(e.target.checked))} />
         {f.nhan}
       </label>
       {loi && <span className="loi-o">{loi}</span>}
@@ -557,6 +558,48 @@ function ThanhNhap({ ma, tk, onBo }: { ma: string; tk: ThietKe; onBo: () => Prom
   );
 }
 
+/** Nút thêm, nhân bản, chia, gộp, xoá cho mục đang chọn. Việc xoá phải bấm hai lần: bản nháp chỉ huỷ được cả loạt. */
+function NutHanhDong({ ds, luu }: { ds: HanhDong[]; luu: Luu }) {
+  const [hoi, setHoi] = useState<string | null>(null);
+  const [loi, setLoi] = useState<string | null>(null);
+  const [dang, setDang] = useState(false);
+  if (!ds.length) return null;
+  const bam = async (h: HanhDong) => {
+    setLoi(null);
+    if (h.xoa && hoi !== h.nhan) return setHoi(h.nhan);
+    setHoi(null);
+    const r = h.lam();
+    if ("loi" in r) return setLoi(r.loi);
+    setDang(true);
+    const e = await luu(r.ops, r.chon);
+    setDang(false);
+    if (e) setLoi(Array.isArray(e) ? e.map((x) => `${x.truong || x.muc} ${x.thong_diep}`).join("; ") : e);
+  };
+  return (
+    <div className="hanh-dong-muc">
+      <div className="hang-nut" role="group" aria-label="Thêm, nhân bản, xoá">
+        {ds.map((h) => (
+          <button
+            key={h.nhan}
+            type="button"
+            className={`nut nut-nho${h.xoa ? " nut-do" : ""}`}
+            disabled={dang}
+            onClick={() => bam(h)}
+            onBlur={() => setHoi(null)}
+          >
+            {hoi === h.nhan ? `Bấm lần nữa: ${h.nhan.toLocaleLowerCase("vi-VN")}` : h.nhan}
+          </button>
+        ))}
+      </div>
+      {loi && (
+        <p className="luu-y" role="status">
+          {loi}
+        </p>
+      )}
+    </div>
+  );
+}
+
 function ThongTinChung({ muc, bt }: { muc: string; bt: BanThietKe }) {
   if (muc === "gia_dinh")
     return (bt.gia_dinh ?? []).length ? (
@@ -645,6 +688,7 @@ function SuaMuc({
         )}
       </div>
       {ghiChu && <p className="luu-y">{ghiChu}</p>}
+      {!tk.khoa && <NutHanhDong ds={hanhDong(bt, khoa)} luu={luu} />}
       {xemMa && json ? (
         <>
           <pre className="ma-json" tabIndex={0} aria-label={`Dữ liệu của ${ten}`}>
@@ -951,6 +995,8 @@ export default function ChuyenSau({ d }: { d: DuAn }) {
   const [ghiChu, setGhiChu] = useState<string | null>(null);
   const lan = useRef(0); // chỉ nhận câu trả lời mới nhất (sửa liền tay hai ô, hay tải lại đúng lúc đang lưu)
   const dangLuu = useRef(0);
+  const chonMoi = useRef(chonUrl);
+  chonMoi.current = chonUrl;
   const sua = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -1016,12 +1062,19 @@ export default function ChuyenSau({ d }: { d: DuAn }) {
     );
   }
 
-  const luu: Luu = async (ops) => {
+  const luu: Luu = async (ops, chonSau) => {
     const k = ++lan.current;
     dangLuu.current++;
+    const luc = chonMoi.current;
     try {
       const r = await guiJson<ThietKe>(`/api/du-an/${encodeURIComponent(ma)}/nhap`, { thao_tac: ops }, "PUT");
       if (k === lan.current) setData((x) => (x ? { ...x, thiet_ke: r } : x));
+      // cùng lượt vẽ với dữ liệu mới: mục vừa xoá không kịp báo "không tìm thấy". Trong lúc lưu mà người dùng đã sang
+      // mục khác thì ở yên đó
+      if (chonSau && chonMoi.current === luc) {
+        setGhiChu(null);
+        datChon(chonSau);
+      }
       return null;
     } catch (e) {
       if (e instanceof LoiApi) {

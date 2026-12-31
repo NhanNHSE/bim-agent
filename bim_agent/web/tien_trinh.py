@@ -34,6 +34,8 @@ MUC_TEN = {"tang": "tầng", "khoi": "khối", "phong": "phòng", "cua": "cửa"
            "mai": "mái", "bac": "bậc", "ten": "tên", "tieu_de": "tiêu đề", "mo_ta": "mô tả", "khu_dat": "khu đất",
            "phong_cach": "phong cách", "gia_dinh": "giả định"}
 LAM_TEN = {"them": "thêm", "sua": "sửa", "xoa": "bỏ", "thay": "thay"}
+MO_TU = {"mau": "Mở từ căn mẫu", "file": "Mở từ file bản thiết kế"}  # nguồn của dự án không do agent thiết kế
+KHONG_AI = ("hoan_tac", "sua_tay", "mo_ban")  # việc chỉ dựng và kiểm tra, không gọi AI
 NHOM_TEN_MO_HINH = "Mô hình"  # phát hiện không thuộc bộ luật: dữ liệu bản thiết kế, bước lắp mô hình
 
 
@@ -187,6 +189,10 @@ def cac_buoc(d: Path, s: Session, viec: list[dict[str, Any]], render: bool = Tru
     """Các bước của lượt agent hiện tại: đã xong (theo nhật ký), đang chạy, và các bước sắp tới khi agent còn làm."""
     lan, tu = _luot(s)
     out: list[dict[str, Any]] = []
+    if not lan and s.data.get("ban_dau"):
+        b = s.data["ban_dau"]
+        out.append({"tieu_de": MO_TU[b["nguon"]], "chi_tiet": b.get("ten", ""), "trang_thai": "xong", "vong": 0,
+                    "luc": "", "cong_cu": ""})
     if lan:
         answered = (lan.get("truoc") or {}).get("ly_do") == "hoi_lai"
         title = ("Bạn bấm hoàn tác" if lan.get("hoan_tac") else "Bạn sửa tay" if lan.get("sua_tay")
@@ -204,7 +210,10 @@ def cac_buoc(d: Path, s: Session, viec: list[dict[str, Any]], render: bool = Tru
             out.append(step)
     active = [v for v in viec if v.get("trang_thai") in HOAT_DONG]
     agent = [v for v in active if v.get("loai") != "xuat"]
-    if agent and agent[0].get("trang_thai") == "dang_chay":
+    if agent and agent[0].get("trang_thai") == "dang_chay" and agent[0].get("loai") in KHONG_AI:
+        out.append(_sap(DANG_GOI["dung_va_kiem_tra"], "chay", vong, tool="dung_va_kiem_tra"))
+        out.append(_sap(XUAT, "cho", vong))
+    elif agent and agent[0].get("trang_thai") == "dang_chay":
         tool = (s.data.get("dang_goi") or {}).get("cong_cu")
         title = DANG_GOI.get(tool, "Agent đang nghĩ bước tiếp theo")
         out.append(_sap(title, "chay", vong, tool=tool or ""))
@@ -309,6 +318,8 @@ def _dung_vi(end: dict[str, Any] | None) -> str:
         return "Quay lại bản trước"
     if ly_do == "sua_tay":
         return "Dựng lại bản bạn sửa tay"
+    if ly_do == "mo_ban":
+        return "Dựng bản thiết kế có sẵn"
     return f"Dừng: {end.get('chi_tiet') or ly_do}"
 
 

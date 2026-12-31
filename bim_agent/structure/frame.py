@@ -55,11 +55,12 @@ class Column:
     storeys: tuple[str, ...]  # các tầng có cột này, từ dưới lên
     unsupported: tuple[str, ...] = ()  # các tầng mà bên dưới không có cột đỡ
     round: bool = False  # cột tròn khai báo trong bản thiết kế
+    noi: bool = False  # đứng ngay trên một cột khai báo của tầng dưới: có chỗ đỡ, không cần móng riêng
 
     @property
     def grounded(self) -> bool:
         """Cột đi xuống tới móng (tầng thấp nhất của cột không bị treo)."""
-        return not self.unsupported or self.unsupported[0] != self.storeys[0]
+        return not self.noi and (not self.unsupported or self.unsupported[0] != self.storeys[0])
 
 
 @dataclass(frozen=True)
@@ -315,7 +316,10 @@ class _Deriver:
         for c in self.bt.cot:
             i = self.bt.storey_index(c.tang)
             d = c.duong_kinh_m
-            out.append(Column(c.id, (c.x, c.y), c.x, c.y, d, d, (c.tang,), (c.tang,) if i > 0 else (), round=True))
+            noi = i > 0 and any(o.tang == self.order[i - 1] and math.dist((o.x, o.y), (c.x, c.y)) <= 0.1
+                                for o in self.bt.cot)
+            out.append(Column(c.id, (c.x, c.y), c.x, c.y, d, d, (c.tang,), (c.tang,) if i > 0 and not noi else (),
+                              round=True, noi=noi))
         return out
 
     def edge_segments(self, i: int) -> list[tuple[Pt, Pt, Khoi]]:

@@ -349,7 +349,7 @@ function TaiVe({ d, k }: { d: DuAn; k: KQ }) {
       ) : !k.da_xuat && xuat?.trang_thai === "loi" ? (
         <p className="bao-loi">Xuất file gặp lỗi: {xuat.thong_diep ?? "không rõ"}</p>
       ) : null}
-      <span className="chu-phu nho-hon">Mọi file đều xuất từ cùng một mô hình IFC phiên bản {k.phien_ban}.</span>
+      <span className="chu-phu nho-hon">Mọi file đều thuộc phiên bản {k.phien_ban}; bản vẽ và khối lượng xuất từ chính mô hình IFC này.</span>
     </section>
   );
 }

@@ -313,3 +313,53 @@ def test_pagoda_vocabulary_has_plain_labels():
     pc = k["phong_cach"]
     assert pc["khung"]["truyen_thong_bac_bo"] == "go" and pc["khung"]["hien_dai"] == "btct"
     assert all(r in cs.VAI_TRO for r in pc["vai_tro"]["truyen_thong_bac_bo"])
+
+
+# ── thêm, xoá mục ──
+
+
+def _villa(tmp_path):
+    from bim_agent.web.mo_ban import doc_can_mau
+
+    s = Session.at(tmp_path / "villa", "Biệt thự")
+    n = s.save_version(doc_can_mau("biet-thu"))
+    s.data.update(kiem_tra={str(n): {"dem": {"loi": 0, "canh_bao": 0, "goi_y": 0}, "phat_hien": []}},
+                  ket_thuc={"ly_do": "mo_ban", "phien_ban": n})
+    s.save()
+    return s
+
+
+def test_new_opening_moves_off_a_hidden_column(tmp_path):
+    s = _villa(tmp_path)
+    w = {"id": "W9", "loai": "cua_so", "mau": "chu_nhat", "phong": "P1-bep", "canh": "phai", "rong_m": 1.2,
+         "cao_m": 1.4}
+    villa = s.version(1)
+    hit = None
+    for k in range(7, 40):  # tìm một vị trí mà cửa đè lên đúng một cột khuất trong tường
+        w["cach_m"] = k / 10
+        found, _ = cs._kiem(cs.apply_ops(villa, [{"lam": "them", "muc": "cua", "gia_tri": w}]))
+        bad = [f["ma"] for f in found if f["muc"] == "loi"]
+        if bad == ["cua_trung_cot"]:
+            hit = w["cach_m"]
+            break
+    assert hit is not None
+    t = cs.sua_nhap(s.dir, [{"lam": "them", "muc": "cua", "gia_tri": w}])
+    moved = next(c for c in t["ban_thiet_ke"]["cua"] if c["id"] == "W9")
+    assert moved["cach_m"] != hit and t["kiem_tra"]["dem"]["loi"] == 0
+    # người dùng tự dời lại vào cột thì không bị sửa sau lưng, chỉ báo lỗi
+    t = cs.sua_nhap(s.dir, [{"lam": "sua", "muc": "cua", "id": "W9", "gia_tri": {"cach_m": hit}}])
+    assert [f["ma"] for f in t["kiem_tra"]["moi"] if f["muc"] == "loi"] == ["cua_trung_cot"]
+
+
+def test_every_kind_of_item_can_be_added_or_removed_and_is_named_in_the_change_list(tmp_path):
+    from bim_agent.web.mo_ban import CAN_MAU, doc_can_mau
+
+    seen = set()
+    for ma in CAN_MAU:
+        d = doc_can_mau(ma)
+        for muc in cs.LIST_SECTIONS:
+            for it in (d.get(muc) or [])[:1]:
+                e = cs.apply_ops(d, [{"lam": "xoa", "muc": muc, "id": it["id"]}])
+                assert cs.so_sanh(d, e)[-1].startswith("Bỏ ") and cs.so_sanh(e, d)[-1].startswith("Thêm ")
+                seen.add(muc)
+    assert seen == set(cs.LIST_SECTIONS) - {"doc_xe"}  # căn mẫu nào cũng không có dốc xe

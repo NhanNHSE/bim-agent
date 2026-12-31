@@ -172,6 +172,7 @@ export function chonMan(d: Pick<DuAn, "trang_thai" | "ket_qua" | "viec">): "hoi_
 export function tieuDeKetQua(k: Pick<KetQua, "ly_do" | "so_vong">): string {
   if (k.ly_do === "hoan_tac") return "Đã quay lại bản trước";
   if (k.ly_do === "sua_tay") return "Đã dựng lại bản bạn sửa tay";
+  if (k.ly_do === "mo_ban") return "Đã dựng xong";
   const vong = k.so_vong ? ` sau ${k.so_vong} vòng` : "";
   return k.ly_do === "dat" ? `Đã xong${vong}` : `Agent dừng${vong}`;
 }

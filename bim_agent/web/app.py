@@ -25,6 +25,7 @@ from pydantic import BaseModel
 from bim_agent.eval.grader import load_cases
 from bim_agent.web import chuyen_sau as cs
 from bim_agent.web import du_an as da
+from bim_agent.web import mo_ban as mb
 from bim_agent.web.chi_phi import chi_phi, sua_don_gia
 from bim_agent.web.hang_doi import HangDoi
 from bim_agent.web.mo_hinh_3d import tao_glb
@@ -43,6 +44,10 @@ npm run build</pre><p>rồi tải lại trang.</p>"""
 
 class MoTa(BaseModel):
     mo_ta: str
+
+
+class CanMau(BaseModel):
+    ma: str
 
 
 class LoiNhan(BaseModel):
@@ -119,6 +124,49 @@ def create_app(du_an: Path = DU_AN, dist: Path = DIST, chay_nen: bool = True) ->
         if len(mo_ta) > da.MO_TA_TOI_DA:
             return _loi(f"Lời mô tả dài quá {da.MO_TA_TOI_DA} ký tự; viết gọn lại giúp.", 400)
         return {"ma": kho.tao(mo_ta)}
+
+    @app.get("/api/can-mau")
+    def can_mau() -> list[dict]:
+        """Các căn mẫu đã duyệt để bắt đầu mà không cần agent."""
+        return mb.ds_can_mau()
+
+    @app.get("/api/can-mau/{ma}/anh", response_model=None)
+    def anh_can_mau(ma: str) -> FileResponse | JSONResponse:
+        if ma not in mb.CAN_MAU:
+            return _loi("Không có căn mẫu này.", 404)
+        return FileResponse(mb.anh_can_mau(ma), headers={"Cache-Control": "no-cache"})
+
+    @app.post("/api/du-an/tu-mau", response_model=None)
+    def tao_tu_mau(body: CanMau) -> dict | JSONResponse:
+        if body.ma not in mb.CAN_MAU:
+            return _loi("Không có căn mẫu này.", 404)
+        return {"ma": kho.mo_ban(mb.doc_can_mau(body.ma), "mau")}
+
+    @app.post("/api/du-an/tu-file", response_model=None)
+    async def tao_tu_file(request: Request) -> dict | JSONResponse:
+        """Thân yêu cầu là chính nội dung file bản thiết kế (JSON)."""
+        raw = b""
+        async for part in request.stream():
+            raw += part
+            if len(raw) > mb.FILE_TOI_DA:
+                return _loi("File lớn quá 2 MB, không phải file bản thiết kế.", 400)
+        try:
+            design = json.loads(raw.decode("utf-8-sig"))
+        except (ValueError, RecursionError):
+            return _loi("Không đọc được file: đây không phải file .json của BIM Agent.", 400)
+        try:
+            return {"ma": await asyncio.to_thread(lambda: kho.mo_ban(mb.kiem_ban(design), "file"))}
+        except ValueError as e:
+            return _loi(str(e), 400)
+
+    @app.get("/api/du-an/{ma}/ban-thiet-ke/{ten}", response_model=None)
+    def tai_ban_thiet_ke(ma: str, ten: str) -> FileResponse | JSONResponse:
+        """File bản thiết kế của một phiên bản (ban-v003.json) để cất hay chép sang máy khác."""
+        d = kho.dir(ma)
+        m = re.fullmatch(r"ban-(v[0-9]{3,6}[.]json)", ten)
+        if not m or not (d / m[1]).is_file():
+            return _loi("Không có phiên bản này.", 404)
+        return FileResponse(d / m[1], media_type="application/json", headers={"Cache-Control": "no-cache"})
 
     @app.get("/api/du-an/{ma}")
     def xem_du_an(ma: str) -> dict:
@@ -225,10 +273,13 @@ def create_app(du_an: Path = DU_AN, dist: Path = DIST, chay_nen: bool = True) ->
 
     @app.post("/api/du-an/{ma}/nhap/dung", response_model=None)
     def dung_nhap(ma: str) -> dict | JSONResponse:
+        d = kho.dir(ma)
         try:
-            return {"viec": cs.dung_nhap(kho.dir(ma))}
+            so = cs.dung_nhap(d)
         except ValueError as e:
             return _loi(str(e), 409)
+        hang_doi.ngung_xuat(d)
+        return {"viec": so}
 
     @app.get("/api/du-an/{ma}/so-sanh/{a}/{b}", response_model=None)
     def so_sanh(ma: str, a: int, b: int) -> dict | JSONResponse:

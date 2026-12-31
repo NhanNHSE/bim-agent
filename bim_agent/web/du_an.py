@@ -25,7 +25,8 @@ from bim_agent.web.cai_dat import doc_cai_dat
 from bim_agent.web.chuyen_sau import tom_tat_nhap
 from bim_agent.web.hang_doi import HOAT_DONG, danh_sach_viec, them_viec
 from bim_agent.web.ket_qua import ban_giao, ket_qua
-from bim_agent.web.tien_trinh import anh_xem_truoc, cac_buoc, van_de
+from bim_agent.web.mo_ban import loi_mo_ta
+from bim_agent.web.tien_trinh import MO_TU, anh_xem_truoc, cac_buoc, van_de
 
 MA_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,79}$")
 MO_TA_TOI_DA = 6000
@@ -73,24 +74,46 @@ class KhoDuAn:
             raise KhongCo(ma)
         return self.root / ma
 
-    def tao(self, mo_ta: str, chay: bool = True) -> str:
-        mo_ta = mo_ta.strip()
-        base = f"{_slug(mo_ta)}-{time.strftime('%y%m%d-%H%M%S')}"
+    def _thu_muc(self, ten: str) -> Path:
+        """Thư mục mới, trống cho một dự án; chưa hiện trong danh sách tới khi có du-an.json."""
+        base = f"{_slug(ten)}-{time.strftime('%y%m%d-%H%M%S')}"
         self.root.mkdir(parents=True, exist_ok=True)
         for k in range(1, 100):
             ma = base if k == 1 else f"{base}-{k}"
             try:
                 (self.root / ma).mkdir()
-                break
+                return self.root / ma
             except FileExistsError:
                 continue
-        d = self.root / ma
-        Session.at(d, mo_ta)
-        (d / "du-an.json").write_text(json.dumps({"ma": ma, "tao_luc": time.time()}, ensure_ascii=False),
+        raise OSError(f"không tạo được thư mục dự án {base}")
+
+    @staticmethod
+    def _ghi_du_an(d: Path) -> None:
+        (d / "du-an.json").write_text(json.dumps({"ma": d.name, "tao_luc": time.time()}, ensure_ascii=False),
                                       encoding="utf-8")
+
+    def tao(self, mo_ta: str, chay: bool = True) -> str:
+        mo_ta = mo_ta.strip()
+        d = self._thu_muc(mo_ta)
+        Session.at(d, mo_ta)
+        self._ghi_du_an(d)
         if chay:
             them_viec(d, "thiet_ke")
-        return ma
+        return d.name
+
+    def mo_ban(self, design: dict[str, Any], nguon: str) -> str:
+        """Dự án từ một bản thiết kế đã kiểm (mo_ban.kiem_ban): thành phiên bản 1 rồi dựng, không gọi AI.
+        nguon: "mau" (căn mẫu) hoặc "file"."""
+        ten = str(design.get("tieu_de") or "Bản thiết kế")
+        d = self._thu_muc(ten)
+        s = Session.at(d, loi_mo_ta(design, nguon))
+        n = s.save_version(design)
+        s.data["ban_dau"] = {"nguon": nguon, "ten": ten}
+        s.data["nguon_ban"] = {str(n): {"ai": "Bạn", "noi_dung": MO_TU[nguon]}}
+        s.save()
+        self._ghi_du_an(d)
+        them_viec(d, "mo_ban")
+        return d.name
 
     def danh_sach(self) -> list[dict[str, Any]]:
         out = []
@@ -120,6 +143,8 @@ def trang_thai(d: Path, s: Session, viec: list[dict[str, Any]]) -> tuple[str, st
             return "dang_lam", "Đang quay lại bản cũ", "trung"
         if active[0]["loai"] == "sua_tay":
             return "dang_lam", "Đang dựng lại bản sửa tay", "trung"
+        if active[0]["loai"] == "mo_ban":
+            return "dang_lam", "Đang dựng mô hình", "trung"
         return "dang_lam", "Agent đang làm", "trung"
     end = s.data.get("ket_thuc")
     last = next((v for v in reversed(viec) if v["loai"] != "xuat"), None)
@@ -275,4 +300,5 @@ def chay_tiep(d: Path) -> None:
         raise ValueError("Đang có việc chạy hoặc đang chờ.")
     if s.data.get("ket_thuc"):
         raise ValueError("Agent đã xong; muốn sửa thì nhắn bằng lời.")
-    them_viec(d, "tiep")
+    # dự án mở từ bản có sẵn mà chưa dựng xong: dựng lại bản đó, không giao cho agent thiết kế từ đầu
+    them_viec(d, "mo_ban" if s.data.get("ban_dau") and not s.data.get("lan_sua") else "tiep")

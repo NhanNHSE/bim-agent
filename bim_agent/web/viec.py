@@ -6,8 +6,9 @@ Loại việc:
 - xuat: xuất trọn bộ một phiên bản (khối lượng, chi phí, bản vẽ, ảnh, glTF) vào xuat/vNNN/; trước hết sinh mô hình 3D
   cho trình xem (xem/vNNN/mo-hinh.glb) để màn kết quả mở được ngay;
 - hoan_tac: chép một bản cũ thành phiên bản mới (không ghi đè), dựng và kiểm tra lại, không gọi AI;
+- mo_ban: dựng và kiểm tra bản thiết kế có sẵn của dự án mở từ căn mẫu hay từ file (phiên bản 1), không gọi AI;
 - sua_tay: lưu bản nháp sửa tay ở màn chuyên sâu (nhap.json) thành phiên bản mới, dựng và kiểm tra, không gọi AI.
-Agent xong (hoặc hoàn tác, sửa tay xong) mà có bản đã dựng thì tự xếp việc xuat cho bản đó.
+Agent xong (hoặc hoàn tác, sửa tay, mở bản xong) mà có bản đã dựng thì tự xếp việc xuat cho bản đó.
 
 Biến môi trường: BIM_AI=gia:<kịch bản.json> dùng model giả (thử giao diện, không tốn lượt Gemini);
 BIM_RENDER=0 bỏ render (nhẹ máy, test), BIM_RENDER=gia:<ảnh.png> thay render bằng chép một ảnh có sẵn (demo, e2e);
@@ -25,7 +26,7 @@ import traceback
 from pathlib import Path
 from typing import Any
 
-from bim_agent.web.hang_doi import LOAI_AGENT, NHIP_GIAY, doc_viec, ghi_viec, them_viec
+from bim_agent.web.hang_doi import LOAI_AGENT, NHIP_GIAY, doc_viec, ghi_viec, them_viec, xuat_lai_neu_bi_ngung
 
 
 def _model(loai: str, mo_ta: str):
@@ -131,6 +132,31 @@ def hoan_tac(du_an: Path, job: dict[str, Any]) -> dict[str, Any]:
     return {"trang_thai": "xong", "thong_diep": d["ket_thuc"]["tom_tat"]}
 
 
+def mo_ban(du_an: Path, job: dict[str, Any]) -> dict[str, Any]:
+    """Dựng phiên bản 1 của dự án mở từ căn mẫu hoặc file. Chưa xong thì chưa ghi kết thúc: "Chạy tiếp" dựng lại."""
+    from bim_agent.agent.session import Session
+    from bim_agent.agent.tools import Toolbox
+    from bim_agent.ai import ToolCall
+    from bim_agent.web.tien_trinh import MO_TU, _dem
+
+    session = Session.open(du_an)
+    d = session.data
+    n = session.latest
+    box = Toolbox(session, model=None, render=None)  # type: ignore[arg-type]  # chỉ dựng và kiểm tra, không gọi AI
+    box.run(ToolCall("dung_va_kiem_tra", {}, "mo-ban"))
+    built = d.get("kiem_tra", {}).get(str(n))
+    if not built:
+        return {"trang_thai": "loi", "thong_diep": "Không dựng được mô hình từ bản thiết kế này."}
+    d["ket_thuc"] = {"ly_do": "mo_ban", "phien_ban": n,
+                     "tom_tat": f"{MO_TU[d['ban_dau']['nguon']]}, đã dựng xong: {_dem(built['dem'])}. Muốn đổi gì thì "
+                                "bật Chế độ chuyên sâu để tự sửa, hoặc nhắn cho agent."}
+    d["vong_lap"] = {"vong": 0, "luot": 0, "im_lang": 0, "lap_loi": {}, "tu_ban": n}
+    session.save()
+    if os.environ.get("BIM_TU_XUAT", "1") != "0":
+        them_viec(du_an, "xuat", {"phien_ban": n})
+    return {"trang_thai": "xong", "thong_diep": d["ket_thuc"]["tom_tat"]}
+
+
 def sua_tay(du_an: Path, job: dict[str, Any]) -> dict[str, Any]:
     """Bản nháp sửa tay → phiên bản mới, dựng và kiểm tra đầy đủ (không gọi AI, không tự sửa lỗi người dùng để lại).
 
@@ -161,6 +187,7 @@ def sua_tay(du_an: Path, job: dict[str, Any]) -> dict[str, Any]:
     box.run(ToolCall("dung_va_kiem_tra", {}, "sua-tay"))
     built = d.get("kiem_tra", {}).get(str(n))
     if not built:
+        xuat_lai_neu_bi_ngung(du_an, old)
         return {"trang_thai": "loi", "thong_diep": "Không dựng được bản sửa tay; xem báo lỗi ở bản nháp."}
     d["ket_thuc"] = {"ly_do": "sua_tay", "phien_ban": n,
                      "tom_tat": f"Đã dựng lại bản bạn sửa tay thành phiên bản {n}: {_dem(built['dem'])}."}
@@ -211,6 +238,8 @@ def main(argv: list[str]) -> int:
             ket = hoan_tac(du_an, job)
         elif job["loai"] == "sua_tay":
             ket = sua_tay(du_an, job)
+        elif job["loai"] == "mo_ban":
+            ket = mo_ban(du_an, job)
         else:
             raise ValueError(f"không biết loại việc {job['loai']}")
     except Exception as e:
