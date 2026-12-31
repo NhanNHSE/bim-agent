@@ -1,21 +1,26 @@
-"""Mặt bằng: tên và diện tích phòng, cửa mở, chuỗi kích thước, ranh đất, ký hiệu mặt cắt."""
+"""Mặt bằng: tên và diện tích phòng, cửa mở và tên cửa, trục định vị, kích thước, ranh đất, ký hiệu mặt cắt."""
 
 from __future__ import annotations
 
 import math
+from dataclasses import dataclass
 
 from bim_agent.build.assemble import Assembly
 from bim_agent.design.check import rect
 from bim_agent.drawings.elements import Panel, Poly, RoomLabel, Text, base_polys, chain, fmt_level, text_width
 from bim_agent.drawings.extract import V2, View
+from bim_agent.drawings.truc import LuoiTruc, luoi_truc, ve_truc
 
 
-def plan_panel(view: View, asm: Assembly, cuts: dict[str, tuple[float, View]]) -> Panel:
+def plan_panel(view: View, asm: Assembly, cuts: dict[str, tuple[float, View]], truc: LuoiTruc | None = None,
+               ten_cua: dict[str, str] | None = None) -> Panel:
+    truc = truc or luoi_truc(asm)
     bt, s = asm.bt, view.storey
     i = bt.storey_index(s)
     t = bt.tang[i]
     p = Panel(view.key, f"MẶT BẰNG {t.ten.upper()}  (CỐT {fmt_level(bt.elevation(s))})", view)
-    p.polys = base_polys(view, None, plan=True) + door_swings(asm, s)
+    canh_mo = door_swings(asm, s)
+    p.polys = base_polys(view, None, plan=True) + canh_mo + high_windows(asm, s)
     u0, v0, u1, v1 = view.bounds()
     stairs = [_bbox(e) for e in asm.model.elements if e.ifc_class == "IfcStair" and e.storey == s]
     cols = [_bbox(e) for e in asm.model.elements if e.ifc_class == "IfcColumn" and e.storey == s]
@@ -25,45 +30,161 @@ def plan_panel(view: View, asm: Assembly, cuts: dict[str, tuple[float, View]]) -
         clear = asm.clear_rect(room)
         free = _free_part(clear, stairs)
         x0, y0, x1, y1 = free or clear
-        pos = _clear_of(((x0 + x1) / 2, (y0 + y1) / 2), cols, (x0, y0, x1, y1))
+        pos = ((x0 + x1) / 2, (y0 + y1) / 2)
         p.labels.append(RoomLabel(pos, room.ten,
                                   _area_text((clear[2] - clear[0]) * (clear[3] - clear[1])), x1 - x0, y1 - y0,
-                                  mask=free is None))
+                                  mask=True))
     for bc in bt.ban_cong:
         if bc.tang == s:
             x0, y0, x1, y1 = rect(bc.hcn)
             p.labels.append(RoomLabel(((x0 + x1) / 2, (y0 + y1) / 2), bc.ten, _area_text((x1 - x0) * (y1 - y0)),
-                                      x1 - x0, y1 - y0))
-    # kích thước: chuỗi theo mép các khối và kích thước tổng, phía trước và bên trái
+                                      x1 - x0, y1 - y0, mask=True))
     rects = [rect(k.hcn) for k in bt.khoi if bt.storey_index(k.tu_tang) <= i <= bt.storey_index(k.den_tang)]
     xs = sorted({round(v, 4) for r in rects for v in (r[0], r[2])})
     ys = sorted({round(v, 4) for r in rects for v in (r[1], r[3])})
-    p.dims += chain(xs, v0 - 1.0, v0 - 1.8, True) + chain(ys, u0 - 1.0, u0 - 1.8, False)
-    if i == 0:
-        w, d = bt.khu_dat.rong_m, bt.khu_dat.dai_m
+    tx, ty = truc.o_tang(s)
+    tags = door_tags(asm, s, ten_cua or {})
+    tang_1 = i == bt.ground_index
+    w, d = bt.khu_dat.rong_m, bt.khu_dat.dai_m
+    if tang_1:
         p.polys.append(Poly([(0, 0), (w, 0), (w, d), (0, d)], True, "site"))
-        # nhãn ranh đất nằm dưới cả ký hiệu mặt cắt phía trước nhà (đặt ở v0 - 2.7)
-        p.texts.append(Text((w / 2, min(-0.45, v0 - 3.5)), "RANH ĐẤT PHÍA ĐƯỜNG", 2.0))
-        for label, (pos, sec) in cuts.items():
-            p.polys += section_marker(sec, pos, (u0, v0, u1, v1))
-            p.texts += section_labels(sec, pos, (u0, v0, u1, v1), label)
+
+    goc = [lb.pos for lb in p.labels]
+    can = [(c, 1.0) for c in cols] + [(_khung_diem(q.pts), 0.4) for q in canh_mo if q.style == "door_arc"]
+
+    def annotate(p: Panel, k: float) -> None:
+        chu = [tag_text(t, k) for t in tags]
+        khung = [_khung_chu([t], k) for t in chu]
+        o_ten = dat_ten_phong(p.labels, goc, can + [(b, 2.0) for b in khung], k)
+        for i_tag, (t, b) in enumerate(zip(tags, khung, strict=True)):
+            if any(_de(b, o) > 0.05 * k * k for o in o_ten):  # vd ban công hẹp: tên cửa dời vào phía cánh mở
+                chu[i_tag] = tag_text(t, k, trong=True)
+        p.texts += chu
+        duoi, vong_x = _hang(p, tx, xs, v0, v1 + 4 * k, k, True)
+        _, vong_y = _hang(p, ty, ys, u0, u1 + 4 * k, k, False)
+        if tang_1:
+            for label, (pos, sec) in cuts.items():
+                ngang = abs(sec.u_axis[0]) > 0.5
+                xa = _cho_ky_hieu(pos, vong_y if ngang else vong_x, u0 if ngang else v0, k)
+                p.polys += section_marker(sec, pos, (u0, v0, u1, v1), xa, k)
+                p.texts += section_labels(sec, pos, (u0, v0, u1, v1), xa, k, label)
+                if not ngang:
+                    duoi = min(duoi, xa)
+            p.texts.append(Text((w / 2, min(0.0, duoi) - 4.5 * k), "RANH ĐẤT PHÍA ĐƯỜNG", 2.0))
+
+    p.annotate = annotate
     return p
 
 
-LABEL_CLEAR = 0.9  # tâm tên phòng cách mép cột ít nhất (m): đủ cho hai dòng chữ ở tỉ lệ 1:100
+def _hang(p: Panel, truc, mep: list[float], at: float, xa: float, k: float, horizontal: bool):
+    """Trục và kích thước một phía: khoảng cách trục, rồi kích thước tổng tới mặt ngoài tường. Tầng không có hàng cột
+    nào thì ghi theo mép các khối như trước."""
+    if len(truc) < 2:
+        p.dims += chain(mep, at - 10 * k, at - 17 * k, horizontal, k)
+        return at - 17 * k, []
+    return ve_truc(p, [(t.ten, t.pos) for t in truc], at, xa, k, horizontal, tong=(mep[0], mep[-1]))
 
 
-def _clear_of(p: V2, cols: list[tuple[float, float, float, float]], box: tuple[float, float, float, float]) -> V2:
-    """Tâm phòng rơi vào cột giữa sàn (lưới cột): dời tên phòng lên hay xuống, về phía còn nhiều chỗ hơn."""
-    for c in cols:
-        if c[0] - LABEL_CLEAR < p[0] < c[2] + LABEL_CLEAR and c[1] - LABEL_CLEAR < p[1] < c[3] + LABEL_CLEAR:
-            below, above = c[1] - LABEL_CLEAR, c[3] + LABEL_CLEAR
-            return (p[0], below if below - box[1] >= box[3] - above else above)
-    return p
+def _cho_ky_hieu(pos: float, vong: list[tuple[float, float]], at: float, k: float) -> float:
+    """Chỗ đặt ký hiệu mặt cắt: cùng hàng vòng tròn trục nếu không vướng vòng nào, vướng thì ra ngoài mọi vòng."""
+    hang = sorted({round(c, 6) for _, c in vong}, reverse=True) or [at - 23.5 * k]
+    for c in hang:
+        if all(q < pos - 6 * k or q > pos + 18 * k for q, cq in vong if abs(cq - c) < 8 * k):
+            return c
+    return hang[-1] - 10 * k
+
+
+@dataclass(frozen=True)
+class TagCua:
+    pos: V2  # điểm trên mặt tường
+    ra: V2  # hướng đặt chữ (phía không có cánh mở)
+    text: str
+    canh_mo: float = 0.0  # cánh cửa quét vào phòng bao xa (m), kể cả bề dày tường
+
+
+def door_tags(asm: Assembly, storey: str, ten_cua: dict[str, str]) -> list[TagCua]:
+    """Tên loại cửa đặt cạnh cửa, phía ngoài phòng ghi trong `cua.phong` (cánh mở vào trong phòng đó)."""
+    out = []
+    for c in asm.bt.cua:
+        room = asm.rooms.get(c.phong)
+        if room is None or room.tang != storey or c.id not in ten_cua:
+            continue
+        h = room.hcn
+        horizontal = c.canh in ("truoc", "sau")
+        along = (h.x if horizontal else h.y) + (c.cach_m if c.cach_m is not None
+                                                else (h.rong if horizontal else h.sau) / 2)
+        line = {"truoc": h.y, "sau": h.y2, "trai": h.x, "phai": h.x2}[c.canh]
+        sgn = -1.0 if c.canh in ("truoc", "trai") else 1.0
+        # nửa bề dày tường ngăn, hoặc phào chỉ nhô ra ngoài tường bao
+        out.append(TagCua((along, line + sgn * 0.12) if horizontal else (line + sgn * 0.12, along),
+                          (0.0, sgn) if horizontal else (sgn, 0.0), ten_cua[c.id], 0.35 + _ban_kinh_canh(c)))
+    return out
+
+
+TAG_SIZE = 1.6
+
+
+def _ban_kinh_canh(c) -> float:
+    if c.loai != "cua_di" or c.mau in KHONG_CANH_MO:
+        return 0.0
+    return c.rong_m / 2 if c.rong_m > HAI_CANH else c.rong_m
+
+
+def tag_text(t: TagCua, k: float, trong: bool = False) -> Text:
+    """Chữ tên cửa phía ngoài phòng; `trong`: phía trong phòng, bên kia cung quét của cánh cửa."""
+    d = -t.canh_mo - (1.0 + (text_width(t.text, TAG_SIZE, True) / 2 if t.ra[0] else TAG_SIZE * 0.7)) * k
+    if not trong:
+        d = -d - t.canh_mo
+    return Text((t.pos[0] + t.ra[0] * d, t.pos[1] + t.ra[1] * d), t.text, TAG_SIZE, bold=True, mask=True)
+
+
+def _de(a, b) -> float:
+    """Diện tích phần đè nhau của hai hình chữ nhật (x0, y0, x1, y1)."""
+    return max(0.0, min(a[2], b[2]) - max(a[0], b[0])) * max(0.0, min(a[3], b[3]) - max(a[1], b[1]))
+
+
+def _khung_chu(ts: list[Text], k: float) -> tuple[float, float, float, float]:
+    w = max(text_width(t.text, t.size, t.bold) for t in ts) * k / 2
+    x = ts[0].pos[0]
+    return x - w, min(t.pos[1] - t.size * 0.8 * k for t in ts), x + w, max(t.pos[1] + t.size * 0.8 * k for t in ts)
+
+
+Khung = tuple[float, float, float, float]
+
+
+def dat_ten_phong(labels: list[RoomLabel], goc: list[V2], vat_can: list[tuple[Khung, float]], k: float) -> list[Khung]:
+    """Dời tên phòng trong ô của nó, ít nhất có thể, để không đè tên cửa, cột, cánh cửa mở. Trả khung chữ từng tên.
+
+    goc: tâm ô; vat_can: (hình chữ nhật, trọng số).
+    """
+    out = []
+    for lb, (x, y) in zip(labels, goc, strict=True):
+        lb.pos = (x, y)
+        b = _khung_chu(label_texts(lb, round(k * 1000)), k)
+        rx, ry = max(0.0, (lb.max_w - (b[2] - b[0])) / 2 - 1.5 * k), max(0.0, (lb.max_h - (b[3] - b[1])) / 2 - k)
+        n = max(16, min(60, math.ceil(rx / (1.5 * k))))  # hành lang dài: vẫn dò từng 1,5 mm giấy
+        ho = 0.8 * k  # chừa một khe nhỏ quanh chữ, không chỉ vừa đủ khỏi đè
+        best = None
+        for i in range(-n, n + 1):
+            for j in range(-6, 7):
+                dx, dy = rx * i / n, ry * j / 6
+                q = (b[0] + dx, b[1] + dy, b[2] + dx, b[3] + dy)
+                rong = (q[0] - ho, q[1], q[2] + ho, q[3])
+                cost = sum(w * (_de(q, o) + 0.5 * _de(rong, o)) for o, w in vat_can) / (k * k)
+                cost += 0.05 * math.hypot(dx, dy) / k
+                if best is None or cost < best[0] - 1e-9:
+                    best = (cost, (x + dx, y + dy), q)
+        lb.pos = best[1]
+        out.append(best[2])
+    return out
 
 
 def _area_text(a: float) -> str:
     return f"{a:.1f}".replace(".", ",") + " m²"
+
+
+def _khung_diem(pts: list[V2]) -> tuple[float, float, float, float]:
+    return min(q[0] for q in pts), min(q[1] for q in pts), max(q[0] for q in pts), max(q[1] for q in pts)
 
 
 def _bbox(e) -> tuple[float, float, float, float]:
@@ -87,11 +208,38 @@ def _free_part(r: tuple[float, float, float, float], obstacles: list[tuple[float
     return best
 
 
+HAI_CANH = 1.3  # cửa rộng hơn mức này vẽ hai cánh
+CAO_CAT = 1.2  # mặt bằng cắt ở cao này trên sàn; cửa sổ có bệ cao hơn thì không bị cắt qua
+KHONG_CANH_MO = ("cuon", "thang_may")  # cửa cuốn, cửa lùa thang máy: không có cánh quét vào phòng
+
+
+def high_windows(asm: Assembly, storey: str) -> list[Poly]:
+    """Cửa sổ nằm trên mặt cắt (cửa thông gió, WC, đầu cầu thang): vẽ nét đứt trên tường để biết chỗ."""
+    out = []
+    for c in asm.bt.cua:
+        room = asm.rooms.get(c.phong)
+        if c.loai != "cua_so" or c.sill < CAO_CAT or room is None or room.tang != storey:
+            continue
+        ref, (x, y) = asm.find_wall(room, c)
+        if ref is None:
+            continue
+        ux, uy = ref.u
+        lo, hi = (0.0, ref.t) if ref.kind == "ngoai" else (-ref.t / 2, ref.t / 2)
+        h = c.rong_m / 2
+        out.append(Poly([(x + ux * a - uy * d, y + uy * a + ux * d) for a, d in ((-h, lo), (h, lo), (h, hi), (-h, hi))],
+                        True, "hidden"))
+        m = (lo + hi) / 2
+        out.append(Poly([(x + ux * a - uy * m, y + uy * a + ux * m) for a in (-h, h)], False, "hidden"))
+    return out
+
+
 def door_swings(asm: Assembly, storey: str) -> list[Poly]:
     """Cánh cửa mở 90° vào phòng ghi trong `cua.phong` và cung quét; cửa rộng hơn 1,3 m vẽ hai cánh."""
     out: list[Poly] = []
     for c in asm.bt.cua:
         room = asm.rooms.get(c.phong)
+        if c.mau in KHONG_CANH_MO:
+            continue
         if c.loai == "cua_di" and room is not None and room.tang == storey:
             out += _swing(c, room, asm.clear_rect(room))
     return out
@@ -110,7 +258,7 @@ def _swing(c, room, clear: tuple[float, float, float, float]) -> list[Poly]:
     def pt(a: float, d: float) -> V2:
         return (a, face + inward * d) if horizontal else (face + inward * d, a)
 
-    if c.rong_m > 1.3:
+    if c.rong_m > HAI_CANH:
         leaves = [(lo, 1.0, c.rong_m / 2), (hi, -1.0, c.rong_m / 2)]
     else:
         e0, e1 = (x0, x1) if horizontal else (y0, y1)
@@ -165,29 +313,29 @@ def label_texts(lb: RoomLabel, denom: int) -> list[Text]:
     return [Text((lb.pos[0], top - i * step), t, sz, bold=b, mask=lb.mask) for i, (t, sz, b) in enumerate(rows)]
 
 
-def _marker_ends(sec: View, pos: float, box: tuple[float, float, float, float]) -> list[tuple[V2, V2, V2]]:
-    """(đầu mút, hướng vào nhà, hướng nhìn) ở hai đầu đường cắt; đặt ra ngoài các đường kích thước."""
-    u0, v0, u1, v1 = box
+def _marker_ends(sec: View, pos: float, box: tuple[float, float, float, float], xa: float,
+                 k: float) -> list[tuple[V2, V2, V2]]:
+    """(đầu mút, hướng vào nhà, hướng nhìn) ở hai đầu đường cắt; `xa`: toạ độ đầu mút phía có kích thước và trục."""
+    _, _, u1, v1 = box
     if abs(sec.u_axis[0]) > 0.5:  # mặt phẳng y = pos, nhìn về +y
-        return [((u0 - 2.7, pos), (1.0, 0.0), (0.0, 1.0)), ((u1 + 1.2, pos), (-1.0, 0.0), (0.0, 1.0))]
-    return [((pos, v0 - 2.7), (0.0, 1.0), (1.0, 0.0)), ((pos, v1 + 1.2), (0.0, -1.0), (1.0, 0.0))]
+        return [((xa, pos), (1.0, 0.0), (0.0, 1.0)), ((u1 + 12 * k, pos), (-1.0, 0.0), (0.0, 1.0))]
+    return [((pos, xa), (0.0, 1.0), (1.0, 0.0)), ((pos, v1 + 12 * k), (0.0, -1.0), (1.0, 0.0))]
 
 
-def section_marker(sec: View, pos: float, box: tuple[float, float, float, float]) -> list[Poly]:
+def section_marker(sec: View, pos: float, box: tuple[float, float, float, float], xa: float, k: float) -> list[Poly]:
     out = []
-    for e, inward, look in _marker_ends(sec, pos, box):
-        out.append(Poly([e, (e[0] + inward[0] * 0.9, e[1] + inward[1] * 0.9)], False, "marker"))
-        a = (e[0] + look[0] * 0.75, e[1] + look[1] * 0.75)
-        side = (look[1] * 0.16, -look[0] * 0.16)
-        base = (e[0] + look[0] * 0.35, e[1] + look[1] * 0.35)
+    for e, inward, look in _marker_ends(sec, pos, box, xa, k):
+        out.append(Poly([e, (e[0] + inward[0] * 5 * k, e[1] + inward[1] * 5 * k)], False, "marker"))
+        a = (e[0] + look[0] * 7.5 * k, e[1] + look[1] * 7.5 * k)
+        side = (look[1] * 1.6 * k, -look[0] * 1.6 * k)
+        base = (e[0] + look[0] * 3.5 * k, e[1] + look[1] * 3.5 * k)
         out.append(Poly([e, base], False, "marker"))
         out.append(Poly([a, (base[0] + side[0], base[1] + side[1]), (base[0] - side[0], base[1] - side[1])],
                         True, "arrow"))
     return out
 
 
-def section_labels(sec: View, pos: float, box: tuple[float, float, float, float], label: str) -> list[Text]:
-    out = []
-    for e, _inward, look in _marker_ends(sec, pos, box):
-        out.append(Text((e[0] + look[0] * 1.15, e[1] + look[1] * 1.15), label, 3.0, bold=True))
-    return out
+def section_labels(sec: View, pos: float, box: tuple[float, float, float, float], xa: float, k: float,
+                   label: str) -> list[Text]:
+    return [Text((e[0] + look[0] * 11.5 * k, e[1] + look[1] * 11.5 * k), label, 3.0, bold=True, mask=True)
+            for e, _inward, look in _marker_ends(sec, pos, box, xa, k)]

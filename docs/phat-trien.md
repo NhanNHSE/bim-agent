@@ -147,7 +147,7 @@ thì sinh lại (test `tests/test_rules_mau_loi.py` đỏ nếu quên):
 | `model.ifc` | Mô hình IFC4, kèm bộ khối lượng `Qto_*BaseQuantities` |
 | `kiem-tra.txt`, `kiem-tra.json` | Kết quả bộ luật, có nguồn điều khoản |
 | `chi-phi.xlsx`, `chi-phi.csv` | Ước tính chi phí; Excel có công thức, sửa đơn giá ngay trong file được |
-| `ban-ve.pdf`, `ban-ve.dxf`, `ban-ve/KT-xx.png` | Mặt bằng các tầng, 4 mặt đứng, 2 mặt cắt; A3, 1:100 |
+| `ban-ve.pdf`, `ban-ve.dxf`, `ban-ve/KT-xx.png` | Mặt bằng các tầng (trục, tên cửa), mặt bằng mái, 4 mặt đứng, 2 mặt cắt, thống kê cửa; A3, tỉ lệ tự chọn |
 | `render/*.png`, `model.glb` | Ảnh phối cảnh và mô hình 3D |
 | `xuat.json` | Nhật ký máy đọc: số lỗi, tổng chi phí, danh sách tờ, thời gian từng bước |
 

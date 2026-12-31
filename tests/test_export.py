@@ -48,7 +48,7 @@ def test_all_outputs_written(exported):
     assert any(q.Name == "Qto_WallBaseQuantities" for q in f.by_type("IfcElementQuantity"))
     manifest = json.loads((out / "xuat.json").read_text(encoding="utf-8"))
     assert manifest["kiem_tra"] == exported.counts
-    assert [s["so"] for s in manifest["ban_ve"]] == ["KT-01", "KT-02", "KT-03", "KT-04"]
+    assert [s["so"] for s in manifest["ban_ve"]] == ["KT-01", "KT-02", "KT-03", "KT-04", "KT-05"]
     assert "Bỏ bước render (--no-render)." in manifest["ghi_chu"]
     assert manifest["file"]["ban_ve_pdf"] == "ban-ve.pdf"  # đường dẫn tương đối, chép cả thư mục đi vẫn đúng
 
@@ -75,8 +75,7 @@ def test_rerun_gives_same_files(exported, tmp_path):
     again = export(exported.out.parent / "nha.json", exported.out, render=False, date="04/12/2026",
                    log=lambda s: None)
     assert (again.out / "kiem-tra.json").read_text(encoding="utf-8") == first
-    assert sorted(p.name for p in (again.out / "ban-ve").glob("*.png")) == ["KT-01.png", "KT-02.png", "KT-03.png",
-                                                                             "KT-04.png"]
+    assert sorted(p.name for p in (again.out / "ban-ve").glob("*.png")) == [f"KT-0{i}.png" for i in range(1, 6)]
 
 
 def test_exit_code_follows_errors(tmp_path):

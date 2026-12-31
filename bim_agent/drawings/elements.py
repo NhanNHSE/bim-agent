@@ -5,6 +5,7 @@ Mọi phần tử đặt theo mét trên mặt phẳng nhìn (u sang phải, v l
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
 
 from bim_agent.drawings.extract import V2, View
@@ -45,7 +46,8 @@ def wrap_text(text: str, size: float, bold: bool, avail: float) -> list[str]:
 class Poly:
     pts: list[V2]
     closed: bool
-    style: str  # cut_conc | cut_wall | cut | proj | ground | site | marker | arrow | door_leaf | door_arc
+    style: str  # cut_conc | cut_wall | cut | proj | ground | site | marker | arrow | door_leaf | door_arc |
+    # axis | hidden | table | slope
     ifc_class: str = ""
 
 
@@ -78,6 +80,17 @@ class Dim:
     b: float
     at: float  # vị trí đường kích thước (v với dim ngang, u với dim đứng)
     horizontal: bool
+    # chỗ đặt số khi đoạn quá ngắn: 0 giữa đoạn; ±1 ra ngoài đầu b / đầu a; 2 giữa đoạn nhưng bên kia đường kích thước
+    dat: int = 0
+
+
+@dataclass
+class Bubble:
+    """Vòng tròn tên trục."""
+
+    pos: V2
+    text: str
+    r: float  # mm trên giấy
 
 
 @dataclass
@@ -85,13 +98,14 @@ class Level:
     u: float  # chỗ đặt ký hiệu cốt
     v: float  # cao độ (m)
     u_from: float  # nét dẫn từ đây tới ký hiệu
+    below: bool = False  # vẽ ký hiệu và số dưới vạch (cốt ngay trên quá sát)
 
 
 @dataclass
 class Panel:
     key: str
     title: str  # tên in dưới hình, chữ hoa
-    view: View
+    view: View | None
     name: str = ""  # tên thường, làm tên tờ khi hình đứng một mình
     polys: list[Poly] = field(default_factory=list)
     texts: list[Text] = field(default_factory=list)
@@ -99,8 +113,26 @@ class Panel:
     levels: list[Level] = field(default_factory=list)
     labels: list[RoomLabel] = field(default_factory=list)
 
+    bubbles: list[Bubble] = field(default_factory=list)
+    # ghi chú đo bằng mm giấy (kích thước, trục, cốt, tên cửa) thêm khi đã biết tỉ lệ: nhận (hình, mét trên 1 mm giấy)
+    annotate: Callable[[Panel, float], None] | None = None
+    scales: tuple[int, ...] | None = None  # chỉ dùng các tỉ lệ này (None: tỉ lệ chuẩn của drawings.sheet)
+    co_ti_le: bool = True  # False: bảng chữ, không ghi tỉ lệ dưới hình
+    _goc: tuple[list, ...] | None = field(default=None, repr=False)
+
+    def dat_ti_le(self, denom: int) -> None:
+        """Vẽ lại các ghi chú theo tỉ lệ 1:denom (bỏ ghi chú của tỉ lệ thử trước)."""
+        names = ("polys", "texts", "dims", "levels", "bubbles")
+        if self._goc is None:
+            self._goc = tuple(list(getattr(self, n)) for n in names)
+        for n, base in zip(names, self._goc, strict=True):
+            setattr(self, n, list(base))
+        if self.annotate is not None:
+            self.annotate(self, denom / 1000)
+
     def bounds(self, denom: int) -> tuple[float, float, float, float]:
-        """Khung bao gồm cả chữ (ước bề rộng chữ) ở tỉ lệ 1:denom."""
+        """Khung bao gồm cả chữ (ước bề rộng chữ) ở tỉ lệ 1:denom, sau khi đặt ghi chú theo tỉ lệ đó."""
+        self.dat_ti_le(denom)
         k = denom / 1000  # mét trên 1 mm giấy
         us, vs = [], []
         for p in self.polys:
@@ -121,7 +153,10 @@ class Panel:
                 us += [d.at - 4 * k, d.at + 3 * k]
         for lv in self.levels:
             us += [lv.u_from, lv.u + 16 * k]
-            vs += [lv.v, lv.v + 5 * k]
+            vs += [lv.v - 5 * k, lv.v] if lv.below else [lv.v, lv.v + 5 * k]
+        for b in self.bubbles:
+            us += [b.pos[0] - b.r * k, b.pos[0] + b.r * k]
+            vs += [b.pos[1] - b.r * k, b.pos[1] + b.r * k]
         return min(us), min(vs), max(us), max(vs)
 
 
@@ -231,12 +266,28 @@ def merged_fills(panel: Panel) -> list[tuple[str, list[list[V2]]]]:
     return out
 
 
-def chain(marks: list[float], at: float, at_total: float, horizontal: bool) -> list[Dim]:
-    """Chuỗi kích thước qua các mốc và kích thước tổng (bỏ tổng khi chuỗi chỉ có một đoạn)."""
+DIM_TEXT = 1.8  # chữ số kích thước (mm giấy)
+
+
+def chain(marks: list[float], at: float, at_total: float | None, horizontal: bool, k: float | None = None) -> list[Dim]:
+    """Chuỗi kích thước qua các mốc và kích thước tổng (bỏ tổng khi chuỗi chỉ có một đoạn, hay at_total là None).
+
+    Có `k` (mét trên 1 mm giấy) thì đoạn quá ngắn so với chữ số: ở hai đầu chuỗi đưa số ra ngoài chuỗi, ở giữa đặt số
+    sang bên kia đường kích thước, để các số không đè nhau.
+    """
     out = [Dim(a, b, at, horizontal) for a, b in zip(marks, marks[1:], strict=False)]
-    if len(out) > 1:
+    if k:
+        for i, d in enumerate(out):
+            if text_width(f"{round((d.b - d.a) * 1000):d}", DIM_TEXT) + 1.0 > (d.b - d.a) / k:
+                d.dat = -1 if i == 0 else 1 if i == len(out) - 1 else 2
+    if len(out) > 1 and at_total is not None:
         out.append(Dim(marks[0], marks[-1], at_total, horizontal))
     return out
+
+
+def fmt_so(x: float, d: int = 1) -> str:
+    """Số kiểu Việt Nam trong chữ ghi chú: 57,7."""
+    return f"{x:.{d}f}".replace(".", ",")
 
 
 def fmt_level(z: float) -> str:

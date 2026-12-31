@@ -77,6 +77,18 @@ def xuat_lai_neu_bi_ngung(du_an_dir: Path, phien_ban: int | None) -> None:
         them_viec(du_an_dir, "xuat", {"phien_ban": phien_ban})
 
 
+def _ngat_ca_cay(p: subprocess.Popen) -> None:
+    """Ngắt tiến trình việc cùng các tiến trình con của nó (lõi vẽ bản vẽ, Blender): Windows không tự ngắt con theo cha,
+    để lại thì chúng chạy tiếp vài chục giây và giành máy với việc mới."""
+    if sys.platform == "win32":
+        r = subprocess.run(["taskkill", "/PID", str(p.pid), "/T", "/F"], capture_output=True,
+                           creationflags=subprocess.CREATE_NO_WINDOW)
+        if r.returncode == 0:
+            return
+    if p.poll() is None:
+        p.terminate()
+
+
 class HangDoi:
     """Một luồng nền: chọn việc đang chờ lâu nhất (mọi dự án) mà chạy được ngay, chạy trong tiến trình con."""
 
@@ -153,7 +165,7 @@ class HangDoi:
         with self._lock:
             p = self._con.get(f)
             if p and p.poll() is None:
-                p.terminate()
+                _ngat_ca_cay(p)
 
     # ── luồng nền ──
 

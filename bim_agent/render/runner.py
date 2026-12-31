@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import os
 import subprocess
+import sys
 import time
 from pathlib import Path
 
@@ -31,6 +32,28 @@ def blender_exe() -> Path:
     return exe
 
 
+def con_song(pid: int) -> bool:
+    if sys.platform != "win32":
+        try:
+            os.kill(pid, 0)
+        except ProcessLookupError:
+            return False
+        except PermissionError:
+            return True
+        return True
+    import ctypes
+
+    k = ctypes.WinDLL("kernel32", use_last_error=True)
+    k.OpenProcess.restype = ctypes.c_void_p
+    h = k.OpenProcess(0x00100000, False, pid)  # SYNCHRONIZE
+    if not h:
+        return ctypes.get_last_error() == 5  # bị từ chối quyền: có tiến trình đó
+    try:
+        return k.WaitForSingleObject(ctypes.c_void_p(h), 0) == 0x102  # WAIT_TIMEOUT: chưa kết thúc
+    finally:
+        k.CloseHandle(ctypes.c_void_p(h))
+
+
 class _Lock:
     """Khoá file: chỉ một tiến trình Blender mỗi lúc. Khoá cũ hơn `stale` giây coi như bỏ lại sau sự cố."""
 
@@ -47,12 +70,20 @@ class _Lock:
                 os.close(fd)
                 return self
             except FileExistsError:
-                if time.time() - self.path.stat().st_mtime > self.stale:
+                if self._bo_lai() or time.time() - self.path.stat().st_mtime > self.stale:
                     self.path.unlink(missing_ok=True)
                     continue
                 if time.time() - t0 > self.wait:
                     raise RenderError(f"đang có việc Blender khác chạy (khoá {self.path})") from None
                 time.sleep(2)
+
+    def _bo_lai(self) -> bool:
+        """Tiến trình ghi khoá đã chết (vd người dùng ngắt việc xuất giữa chừng) nên không ai mở khoá nữa."""
+        try:
+            pid = int(self.path.read_text().strip())
+        except (OSError, ValueError):
+            return False
+        return not con_song(pid)
 
     def __exit__(self, *exc):
         self.path.unlink(missing_ok=True)

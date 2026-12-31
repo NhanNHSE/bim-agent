@@ -471,13 +471,15 @@ def test_curtain_wall_without_own_shape_is_not_missing_geometry(asm, tmp_path):
 
 
 def test_room_label_moves_off_a_column_at_the_room_centre():
-    from bim_agent.drawings.plan_view import LABEL_CLEAR, _clear_of
+    from bim_agent.drawings.elements import RoomLabel
+    from bim_agent.drawings.plan_view import _de, dat_ten_phong
 
     col = (20.6, 12.2, 21.0, 12.6)
-    box = (12.4, 4.0, 29.2, 20.8)
-    x, y = _clear_of((20.8, 12.4), [col], box)
-    assert x == 20.8 and (y <= col[1] - LABEL_CLEAR + 1e-9 or y >= col[3] + LABEL_CLEAR - 1e-9)
-    assert _clear_of((16.0, 9.0), [col], box) == (16.0, 9.0)  # xa cột: giữ nguyên
+    lb = RoomLabel((0.0, 0.0), "Khu làm việc", "282,2 m²", 16.8, 16.8)
+    (box,) = dat_ten_phong([lb], [(20.8, 12.4)], [(col, 1.0)], 0.1)
+    assert _de(box, col) == 0.0 and abs(lb.pos[0] - 20.8) + abs(lb.pos[1] - 12.4) < 3.0
+    dat_ten_phong([lb], [(16.0, 9.0)], [(col, 1.0)], 0.1)
+    assert lb.pos == (16.0, 9.0)  # xa cột: giữ nguyên
 
 
 def test_office_sample_builds_clean(tmp_path):

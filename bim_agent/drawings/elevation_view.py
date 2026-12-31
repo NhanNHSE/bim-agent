@@ -1,41 +1,60 @@
-"""Mặt đứng và mặt cắt: bỏ nét dưới mặt sân, đường mặt đất, chuỗi kích thước cao độ, ký hiệu cốt."""
+"""Mặt đứng và mặt cắt: bỏ nét dưới mặt sân, đường mặt đất, chuỗi kích thước cao độ, ký hiệu cốt, trục định vị."""
 
 from __future__ import annotations
 
 from bim_agent.build.assemble import Assembly
 from bim_agent.drawings.elements import Level, Panel, Poly, base_polys, chain, clip_cut_below
 from bim_agent.drawings.extract import View
+from bim_agent.drawings.truc import LuoiTruc, luoi_truc, ve_truc
 
 
-def _vertical_annotations(p: Panel, asm: Assembly, top: float) -> None:
-    """Đường mặt đất, chuỗi kích thước cao độ bên trái, ký hiệu cốt bên phải."""
+def _truc_theo_u(view: View, truc: LuoiTruc) -> list[tuple[str, float]]:
+    """Các trục vuông góc với mặt phẳng nhìn, theo toạ độ u từ trái sang phải của hình."""
+    doc_x = abs(view.u_axis[0]) > 0.5
+    pts = [(t.ten, view.to_view((t.pos, 0.0, 0.0) if doc_x else (0.0, t.pos, 0.0))[0])
+           for t in (truc.x if doc_x else truc.y)]
+    return sorted(pts, key=lambda t: t[1])
+
+
+def _annotate(asm: Assembly, box: tuple[float, float, float, float], top: float, truc: list[tuple[str, float]],
+              qua_nha: bool):
+    """Đường mặt đất, chuỗi kích thước cao độ bên trái, ký hiệu cốt bên phải, trục bên dưới."""
     bt = asm.bt
-    u0, _, u1, _ = p.view.bounds()
+    u0, _, u1, _ = box
     g = bt.khu_dat.cot_san_m
-    p.polys.append(Poly([(u0 - 1.2, g), (u1 + 1.2, g)], False, "ground"))
-    levels = [g, 0.0] + [bt.top(t.id) for t in bt.tang]
-    if top > levels[-1] + 0.6:  # đỉnh mái; thấp hơn thì chỉ là gờ, tường chắn mái: bỏ để chữ không đè nhau
-        levels.append(round(top, 3))
-    p.dims += chain(levels, u0 - 1.0, u0 - 1.8, False)
-    for z in levels:
-        p.levels.append(Level(u1 + 1.0, z, u1 + 0.2))
+
+    def annotate(p: Panel, k: float) -> None:
+        p.polys.append(Poly([(u0 - 12 * k, g), (u1 + 12 * k, g)], False, "ground"))
+        levels = sorted({g, 0.0} | {z for t in bt.tang if (z := bt.top(t.id)) > g})
+        if top > levels[-1] + max(0.6, 3.5 * k):  # đỉnh mái; thấp hơn thì là gờ, tường chắn mái: bỏ để chữ không đè
+            levels.append(round(top, 3))
+        p.dims += chain(levels, u0 - 10 * k, u0 - 18 * k, False, k)
+        for z, tren in zip(levels, [*levels[1:], 1e9], strict=True):
+            p.levels.append(Level(u1 + 10 * k, z, u1 + 2 * k, below=z == levels[0] and tren - z < 4.0 * k))
+        if len(truc) > 1:
+            ve_truc(p, truc, g, top if qua_nha else g, k, True, rows=(9.0, 16.0, 22.5 if len(truc) > 2 else 15.5))
+
+    return annotate
 
 
-def elevation_panel(view: View, asm: Assembly, title: str) -> Panel:
-    p = Panel(view.key, title, view, title.split(" (")[0].capitalize())
-    g = asm.bt.khu_dat.cot_san_m
-    p.polys = base_polys(view, g)
+def elevation_panel(view: View, asm: Assembly, title: str, truc: LuoiTruc | None = None) -> Panel:
+    """Mặt đứng chỉ ghi hai trục ngoài cùng (các trục giữa khuất sau tường)."""
+    ds = _truc_theo_u(view, truc or luoi_truc(asm))
+    ngoai = [ds[0], ds[-1]] if len(ds) > 1 else []
+    ten = f"{title}, TRỤC {ngoai[0][0]} - {ngoai[1][0]}" if ngoai else title
+    p = Panel(view.key, ten, view, title.split(" (")[0].capitalize())
+    p.polys = base_polys(view, asm.bt.khu_dat.cot_san_m)
     top = max(q[1] for poly in p.polys for q in poly.pts)
-    _vertical_annotations(p, asm, top)
+    p.annotate = _annotate(asm, view.bounds(), top, ngoai, False)
     return p
 
 
-def section_panel(view: View, asm: Assembly, title: str) -> Panel:
+def section_panel(view: View, asm: Assembly, title: str, truc: LuoiTruc | None = None) -> Panel:
     p = Panel(view.key, title, view, "Mặt cắt " + title.split()[-1])
     g = asm.bt.khu_dat.cot_san_m
     p.polys = clip_cut_below(base_polys(view, g), g)
     top = max(q[1] for poly in p.polys for q in poly.pts)
-    _vertical_annotations(p, asm, top)
+    p.annotate = _annotate(asm, view.bounds(), top, _truc_theo_u(view, truc or luoi_truc(asm)), True)
     return p
 
 

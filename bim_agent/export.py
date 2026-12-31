@@ -216,7 +216,7 @@ def report_markdown(r: KetQua, date: str) -> str:
         lines += ["## Bản vẽ", "", "[ban-ve.pdf](ban-ve.pdf) (A3) và [ban-ve.dxf](ban-ve.dxf) (mm, 1:1, lớp theo "
                   "loại cấu kiện).", ""]
         for sh in r.sheets:
-            lines += [f"### {sh.number}: {sh.title} (1:{sh.denom})", "", f"![{sh.number}](ban-ve/{sh.number}.png)", ""]
+            lines += [f"### {sh.number}: {sh.title} ({sh.ti_le})", "", f"![{sh.number}](ban-ve/{sh.number}.png)", ""]
     if r.renders:
         lines += ["## Phối cảnh", ""]
         lines += [f"![{p.stem}](render/{p.name})" for p in r.renders]
@@ -237,7 +237,8 @@ def _write_report(r: KetQua, date: str) -> None:
         "ten": r.bt.ten, "ngay": date, "kiem_tra": r.counts, "loai_cong_trinh": r.bt.loai_cong_trinh,
         "chi_phi": None if r.cost is None else {"tong": round(r.cost.tong), "tren_m2": round(r.cost.tren_m2),
                                                 "dien_tich_san": r.cost.dien_tich_san},
-        "ban_ve": [{"so": s.number, "ten": s.title, "ti_le": s.denom} for s in r.sheets],
+        "ban_ve": [{"so": s.number, "ten": s.title, "ti_le": s.denom if s.ti_le.startswith("1:") else 0}
+                   for s in r.sheets],
         "file": {k: Path(p).resolve().relative_to(r.out).as_posix() for k, p in r.files.items()
                  if p is not None},
         "giay": r.seconds, "ghi_chu": r.notes,

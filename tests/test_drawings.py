@@ -20,6 +20,7 @@ from bim_agent.drawings.elements import Poly, RoomLabel, chain, clip_above, clip
 from bim_agent.drawings.extract import _polylines
 from bim_agent.drawings.plan_view import door_swings, label_texts
 from bim_agent.drawings.planes import best_position, choose_cuts
+from bim_agent.drawings.truc import luoi_truc
 
 
 def house() -> BanThietKe:
@@ -132,10 +133,11 @@ def test_cut_planes_avoid_walls_and_beams():
 
 def test_sheet_set(drawn):
     asm, r, _ = drawn
-    assert [s.number for s in r.sheets] == ["KT-01", "KT-02", "KT-03", "KT-04"]
+    assert [s.number for s in r.sheets] == ["KT-01", "KT-02", "KT-03", "KT-04", "KT-05"]
     keys = [[p.key for p in s.panels] for s in r.sheets]
-    assert keys == [["mb_T1"], ["md_truoc", "md_sau"], ["md_trai", "md_phai"], ["mc_a", "mc_b"]]
-    assert all(s.denom == 100 for s in r.sheets)
+    assert keys == [["mb_T1"], ["md_truoc", "md_sau"], ["md_trai", "md_phai"], ["mc_a", "mc_b"], ["cua"]]
+    assert [s.denom for s in r.sheets] == [100, 100, 100, 100, 50]
+    assert r.sheets[4].title == "Thống kê cửa"  # ít loại cửa: hình và bảng chung một tờ
 
 
 def test_plan_annotations(drawn):
@@ -145,7 +147,13 @@ def test_plan_annotations(drawn):
     assert "Phòng khách" in texts and "Phòng ngủ" in texts
     clear = asm.clear_rect(asm.rooms["P1"])
     assert f"{(clear[2] - clear[0]) * (clear[3] - clear[1]):.1f}".replace(".", ",") + " m²" in texts
-    assert sorted(round(abs(d.b - d.a), 3) for d in plan.dims) == [6.0, 8.0]
+    # tổng tới mặt ngoài tường (8 × 6 m); chuỗi giữa các trục ngắn hơn đúng hai lần nửa bề dày tường
+    dims = {h: [round(d.b - d.a, 3) for d in plan.dims if d.horizontal == h] for h in (True, False)}
+    truc = luoi_truc(asm)
+    assert 8.0 in dims[True] and 6.0 in dims[False]
+    assert sum(dims[True]) - 8.0 == pytest.approx(truc.x[-1].pos - truc.x[0].pos)
+    assert [b.text for b in plan.bubbles] == [t.ten for t in (*truc.x, *truc.y)]
+    assert {"D1", "D2", "S1"} <= set(texts)  # tên cửa
     assert {"A", "B"} <= set(texts)  # ký hiệu mặt cắt trên mặt bằng tầng 1
     assert any(p.style == "site" for p in plan.polys)
     walls = [p for p in plan.polys if p.style == "cut_wall"]
@@ -163,7 +171,7 @@ def test_sections_cut_where_chosen(drawn):
         assert sum(t.startswith("T1-TN") for t in tags) == 2
     g = asm.bt.khu_dat.cot_san_m
     for p in r.sheets[3].panels + r.sheets[1].panels:  # không nét nào của hình nằm dưới mặt sân
-        assert min(q[1] for poly in p.polys for q in poly.pts) >= g - 1e-6
+        assert min(q[1] for poly in p.polys if poly.style != "axis" for q in poly.pts) >= g - 1e-6
     levels = sorted(lv.v for lv in secs["mc_a"].levels)
     assert levels == [g, 0.0, 3.3]
 
@@ -172,14 +180,14 @@ def test_pdf_and_png(drawn):
     _, r, out = drawn
     data = r.pdf.read_bytes()
     assert data.startswith(b"%PDF")
-    assert len(re.findall(rb"/Type\s*/Page\b(?!s)", data)) == 4
-    assert [p.name for p in r.png] == ["KT-01.png", "KT-02.png", "KT-03.png", "KT-04.png"]
+    assert len(re.findall(rb"/Type\s*/Page\b(?!s)", data)) == 5
+    assert [p.name for p in r.png] == [f"KT-0{i}.png" for i in range(1, 6)]
 
 
 def test_each_sheet_also_has_its_own_pdf_and_dxf(drawn):
     """Giao diện cho tải riêng từng tờ: ban-ve/KT-xx.pdf (một trang) và ban-ve/KT-xx.dxf (chỉ tờ đó)."""
     _, r, out = drawn
-    names = [f"KT-0{i}" for i in range(1, 5)]
+    names = [f"KT-0{i}" for i in range(1, 6)]
     for n in names:
         pdf = (out / "ban-ve" / f"{n}.pdf").read_bytes()
         assert pdf.startswith(b"%PDF") and len(re.findall(rb"/Type\s*/Page\b(?!s)", pdf)) == 1, n
@@ -195,7 +203,8 @@ def test_dxf_layers_units_and_dimensions(drawn):
     assert doc.header["$INSUNITS"] == 4
     msp = doc.modelspace()
     layers = {e.dxf.layer for e in msp}
-    assert {"CAT-TUONG", "CAT-COT", "CAT-DAM", "NHIN", "KICH-THUOC", "CHU", "CUA-DI-MO", "TO-TUONG"} <= layers
+    assert {"CAT-TUONG", "CAT-COT", "CAT-DAM", "NHIN", "KICH-THUOC", "CHU", "CUA-DI-MO", "TO-TUONG", "TRUC",
+            "BANG"} <= layers
     dims = [e for e in msp if e.dxftype() == "DIMENSION"]
     assert len(dims) == sum(len(p.dims) for s in r.sheets for p in s.panels)
     measured = sorted(round(d.get_measurement()) for d in dims if d.dxf.layer == "KICH-THUOC")

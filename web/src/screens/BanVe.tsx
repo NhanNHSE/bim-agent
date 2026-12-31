@@ -169,7 +169,7 @@ function BanVe({ d, k }: { d: DuAn; k: KQ }) {
           <dl className="bang-gia-dinh">
             <div>
               <dt>Tỉ lệ</dt>
-              <dd>1:{to.ti_le}</dd>
+              <dd>{to.ti_le ? `1:${to.ti_le}` : "Bảng, không theo tỉ lệ"}</dd>
             </div>
             <div>
               <dt>Khổ giấy</dt>

@@ -49,7 +49,7 @@ chính file IFC agent dựng ra.</sub>
 | **Mô hình BIM** `model.ifc` | IFC4 đầy đủ: tường, sàn, cột, dầm, móng, mái, cửa, cầu thang, lan can, phòng; có vật liệu và bộ khối lượng `Qto_*` |
 | **Mô hình 3D** `model.glb` | Xem xoay trong trình duyệt, bấm vào từng cấu kiện để xem thông số |
 | **Ảnh render** | Phối cảnh, mặt tiền, trong lòng nhà; Blender EEVEE với vân vật liệu thật |
-| **Bản vẽ 2D** PDF + DXF | Mặt bằng từng tầng, 4 mặt đứng, 2 mặt cắt; khổ A3, tỉ lệ 1:100, cắt thẳng từ mô hình |
+| **Bản vẽ 2D** PDF + DXF | Mặt bằng từng tầng có trục định vị và tên cửa, mặt bằng mái, 4 mặt đứng, 2 mặt cắt, bảng thống kê cửa; khổ A3, tỉ lệ tự chọn, cắt thẳng từ mô hình |
 | **Khối lượng và chi phí** `.xlsx` | Đo từ IFC: đào đất, bê tông, cốp pha, thép, xây, trát, sơn, lợp mái…; đơn giá TP.HCM 2026, sửa được |
 | **Báo cáo kiểm tra** | Lỗi và cảnh báo theo bộ luật công năng, QCVN/TCVN, kết cấu sơ bộ, kèm nguồn điều khoản |
 
@@ -71,7 +71,7 @@ Mọi file đều sinh từ **cùng một mô hình IFC**. Sửa mô hình thì 
     <td><img src="docs/anh/giao-dien-khoi-luong.jpg" alt="Màn khối lượng và chi phí"></td>
   </tr>
   <tr>
-    <td><b>Bản vẽ 2D.</b> 8 tờ A3 cắt từ mô hình; phóng to, tải PDF hoặc DXF từng tờ hay cả bộ.</td>
+    <td><b>Bản vẽ 2D.</b> Các tờ A3 cắt từ mô hình; phóng to, tải PDF hoặc DXF từng tờ hay cả bộ.</td>
     <td><b>Khối lượng và chi phí.</b> Sửa đơn giá ngay trong bảng, tổng tính lại tức thì, tải Excel có công thức.</td>
   </tr>
   <tr>

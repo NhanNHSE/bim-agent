@@ -1,11 +1,14 @@
 """Chạy lõi vẽ ifcopenshell.draw trên file IFC và đổi SVG của nó về nét vẽ theo toạ độ mét của từng hình chiếu.
 
-Lượt 1: ifcopenshell.draw tự cắt mặt bằng từng tầng và dựng 4 mặt đứng, loại nét khuất. Lượt 2: mặt cắt đặt ở chỗ
-do drawings.planes chọn, bằng "camera" (IfcAnnotation ObjectType DRAWING, thân là hộp kéo theo hướng nhìn) thêm vào
-bản sao IFC trong bộ nhớ; bản 0.9.0.post1 không cho gọi addDrawing từ Python. Mỗi nhóm hình
-chiếu trong SVG có `ifc:plane` (trục và gốc của mặt phẳng nhìn, toạ độ mô hình) và `ifc:matrix3` (mét → mm trên
-giấy). Ở đây đổi ngược mm giấy về mét trên mặt phẳng nhìn: u sang phải, v lên trên. Ghi chú, dàn trang và xuất
-file làm ở các module khác, trên toạ độ mét này.
+Mỗi hình một lượt (`Luot`), mỗi lượt một tiến trình riêng, chạy vài lượt cùng lúc: mặt bằng mọi tầng (lõi vẽ tự cắt),
+4 mặt đứng, mặt bằng mái nhìn từ trên, và mặt cắt đặt ở chỗ do drawings.planes chọn. Trừ mặt bằng, các hình đều vẽ
+bằng "camera" (IfcAnnotation ObjectType DRAWING, thân là hộp kéo theo hướng nhìn) thêm vào bản sao IFC trong bộ nhớ;
+bản 0.9.0.post1 không cho gọi addDrawing từ Python. Mỗi lượt chỉ một camera: khi có nhiều camera, cấu kiện nằm trước
+mặt phẳng của camera này cũng mất khỏi hình của camera kia.
+
+Mỗi nhóm hình chiếu trong SVG có `ifc:plane` (trục và gốc của mặt phẳng nhìn, toạ độ mô hình) và `ifc:matrix3` (mét →
+mm trên giấy). Ở đây đổi ngược mm giấy về mét trên mặt phẳng nhìn: u sang phải, v lên trên. Ghi chú, dàn trang và
+xuất file làm ở các module khác, trên toạ độ mét này.
 
 Bỏ móng (IfcFooting): mặt bằng không có mặt đất nên móng lộ ra quanh nhà.
 
@@ -15,9 +18,14 @@ Lỗi đã biết của bản 0.9.0.post1: `cells=True` (tô vùng cắt) văng 
 from __future__ import annotations
 
 import json
+import os
 import re
+import subprocess
+import sys
+import tempfile
 import xml.etree.ElementTree as ET
-from dataclasses import dataclass, field
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 import ifcopenshell
@@ -39,8 +47,8 @@ class Stroke:
 
 @dataclass
 class View:
-    key: str  # "mb_T1", "md_truoc", "mc_ngang"...
-    kind: str  # "plan" | "elevation" | "section"
+    key: str  # "mb_T1", "md_truoc", "mc_a", "mai"
+    kind: str  # "plan" | "elevation" | "section" | "roof"
     name: str  # tên do ifcopenshell.draw đặt
     origin: tuple[float, float, float]
     u_axis: tuple[float, float, float]
@@ -60,58 +68,108 @@ class View:
 
 
 EXCLUDE = "IfcOpeningElement,IfcSpace,IfcFooting"
+# nhìn từ trên xuống: bỏ cấu kiện luôn nằm dưới sàn, dưới mái để vẽ nhanh hơn
+EXCLUDE_ROOF = EXCLUDE + ",IfcDoor,IfcWindow,IfcBeam,IfcStair"
 CAMERA_TYPE = "DRAWING"
+SONG_SONG = max(1, min(4, (os.cpu_count() or 4) // 3))  # số lượt chạy cùng lúc; chừa máy cho việc khác
+ROOT = Path(__file__).resolve().parents[2]
 Bounds = tuple[float, float, float, float, float, float]  # x0, y0, z0, x1, y1, z1
+V3 = tuple[float, float, float]
 
 
-def _draw(f: ifcopenshell.file, **kw) -> bytes:
+class LoiVe(RuntimeError):
+    """Một lượt lõi vẽ hỏng."""
+
+
+@dataclass(frozen=True)
+class Camera:
+    """Gốc nằm trên mặt phẳng nhìn, trục z ngược hướng nhìn, trục x sang phải; nhìn thấy hộp rộng × cao × sâu."""
+
+    goc: V3
+    z: V3
+    x: V3
+    rong: float
+    cao: float
+    sau: float
+
+
+@dataclass(frozen=True)
+class Luot:
+    ten: str  # "mb" (mặt bằng mọi tầng) | "md-truoc"... | "mc-A"... | "mai"
+    camera: Camera | None = None
+
+    @staticmethod
+    def doc(d: dict) -> Luot:
+        cam = d.get("camera")
+        return Luot(d["ten"], Camera(**{k: tuple(v) if isinstance(v, list) else v for k, v in cam.items()})
+                    if cam else None)
+
+
+def cac_luot(cuts, bounds: Bounds, roof: bool = True) -> list[Luot]:
+    """Các lượt vẽ, lượt lâu xếp trước để các tiến trình xong gần cùng lúc."""
+    x0, y0, z0, x1, y1, z1 = bounds
+    xc, yc, zc, w, d, h = (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, x1 - x0, y1 - y0, z1 - z0
+    out = [
+        Luot("md-truoc", Camera((xc, y0, zc), (0.0, -1.0, 0.0), (1.0, 0.0, 0.0), w, h, d)),
+        Luot("md-phai", Camera((x1, yc, zc), (1.0, 0.0, 0.0), (0.0, 1.0, 0.0), d, h, w)),
+        Luot("md-trai", Camera((x0, yc, zc), (-1.0, 0.0, 0.0), (0.0, -1.0, 0.0), d, h, w)),
+        Luot("md-sau", Camera((xc, y1, zc), (0.0, 1.0, 0.0), (-1.0, 0.0, 0.0), w, h, d)),
+        Luot("mb"),
+    ]
+    for cut in cuts:
+        if cut.axis == "y":  # nhìn về +y, bên phải là +x
+            cam = Camera((xc, cut.pos, zc), (0.0, -1.0, 0.0), (1.0, 0.0, 0.0), w, h, y1 - cut.pos)
+        else:  # nhìn về +x, bên phải là −y
+            cam = Camera((cut.pos, yc, zc), (-1.0, 0.0, 0.0), (0.0, -1.0, 0.0), d, h, x1 - cut.pos)
+        out.append(Luot(f"mc-{cut.label}", cam))
+    if roof:
+        out.append(Luot("mai", Camera((xc, yc, z1), (0.0, 0.0, 1.0), (1.0, 0.0, 0.0), w, d, h)))
+    return out
+
+
+def _draw(f: ifcopenshell.file, exclude: str = EXCLUDE, **kw) -> bytes:
     import ifcopenshell.draw as draw
 
-    s = draw.draw_settings(scale=1 / 100, cells=False, exclude_entities=EXCLUDE, **kw)
+    s = draw.draw_settings(scale=1 / 100, cells=False, exclude_entities=exclude, **kw)
     svg = draw.main(s, [f])
     return svg if isinstance(svg, bytes) else svg.encode("utf-8")
 
 
-def add_cameras(f: ifcopenshell.file, cuts, bounds: Bounds) -> None:
-    """Thêm camera cho từng mặt cắt: gốc nằm trên mặt phẳng cắt, trục Z ngược hướng nhìn, hộp kéo về phía nhìn."""
+def add_camera(f: ifcopenshell.file, ten: str, cam: Camera) -> None:
     import ifcopenshell.guid
 
-    x0, y0, z0, x1, y1, z1 = bounds
     ctx = next(c for c in f.by_type("IfcGeometricRepresentationSubContext") if c.ContextIdentifier == "Body")
     storey = f.by_type("IfcBuildingStorey")[0]
-    zc, h = (z0 + z1) / 2, z1 - z0
-    cams = []
-    for cut in cuts:
-        if cut.axis == "y":  # nhìn về +y, bên phải là +x
-            loc, z, x = ((x0 + x1) / 2, cut.pos, zc), (0.0, -1.0, 0.0), (1.0, 0.0, 0.0)
-            w, depth = x1 - x0, y1 - cut.pos
-        else:  # nhìn về +x, bên phải là −y
-            loc, z, x = (cut.pos, (y0 + y1) / 2, zc), (-1.0, 0.0, 0.0), (0.0, -1.0, 0.0)
-            w, depth = y1 - y0, x1 - cut.pos
-        profile = f.createIfcRectangleProfileDef("AREA", None, f.createIfcAxis2Placement2D(
-            f.createIfcCartesianPoint((0.0, 0.0)), None), w, h)
-        solid = f.createIfcExtrudedAreaSolid(profile, f.createIfcAxis2Placement3D(
-            f.createIfcCartesianPoint((0.0, 0.0, 0.0)), None, None), f.createIfcDirection((0.0, 0.0, -1.0)), depth)
-        rep = f.createIfcShapeRepresentation(ctx, "Body", "SweptSolid", [solid])
-        placement = f.createIfcLocalPlacement(None, f.createIfcAxis2Placement3D(
-            f.createIfcCartesianPoint(loc), f.createIfcDirection(z), f.createIfcDirection(x)))
-        cams.append(f.createIfcAnnotation(ifcopenshell.guid.new(), None, f"MC-{cut.label}", None, CAMERA_TYPE,
-                                          placement, f.createIfcProductDefinitionShape(None, None, [rep])))
-    f.createIfcRelContainedInSpatialStructure(ifcopenshell.guid.new(), None, None, None, cams, storey)
+    profile = f.createIfcRectangleProfileDef("AREA", None, f.createIfcAxis2Placement2D(
+        f.createIfcCartesianPoint((0.0, 0.0)), None), cam.rong, cam.cao)
+    solid = f.createIfcExtrudedAreaSolid(profile, f.createIfcAxis2Placement3D(
+        f.createIfcCartesianPoint((0.0, 0.0, 0.0)), None, None), f.createIfcDirection((0.0, 0.0, -1.0)), cam.sau)
+    rep = f.createIfcShapeRepresentation(ctx, "Body", "SweptSolid", [solid])
+    placement = f.createIfcLocalPlacement(None, f.createIfcAxis2Placement3D(
+        f.createIfcCartesianPoint(cam.goc), f.createIfcDirection(cam.z), f.createIfcDirection(cam.x)))
+    e = f.createIfcAnnotation(ifcopenshell.guid.new(), None, f"CAM-{ten}", None, CAMERA_TYPE, placement,
+                              f.createIfcProductDefinitionShape(None, None, [rep]))
+    f.createIfcRelContainedInSpatialStructure(ifcopenshell.guid.new(), None, None, None, [e], storey)
 
 
-def run_draw(ifc_path: str | Path, cuts=(), bounds: Bounds | None = None) -> list[bytes]:
-    """SVG thô: [mặt bằng mọi tầng + 4 mặt đứng, rồi mỗi mặt cắt một SVG]. Khoảng 1–2 phút cho biệt thự 3 tầng.
+def ve(ifc_path: str | Path, luot: Luot) -> bytes:
+    """SVG thô của một lượt (chạy trong tiến trình này)."""
+    f = ifcopenshell.open(str(ifc_path))
+    if luot.camera is None:
+        return _draw(f, auto_floorplan=True, door_arcs=True)
+    add_camera(f, luot.ten, luot.camera)
+    return _draw(f, EXCLUDE_ROOF if luot.ten == "mai" else EXCLUDE, auto_floorplan=False,
+                 drawing_object_type=CAMERA_TYPE)
 
-    Mỗi mặt cắt một lượt riêng: khi có nhiều camera, cấu kiện nằm trước mặt phẳng của camera này cũng mất khỏi
-    hình của camera kia (gặp ở bản 0.9.0.post1).
-    """
-    out = [_draw(ifcopenshell.open(str(ifc_path)), auto_floorplan=True, auto_elevation=True, door_arcs=True)]
-    for cut in cuts if bounds is not None else ():
-        f = ifcopenshell.open(str(ifc_path))
-        add_cameras(f, [cut], bounds)
-        out.append(_draw(f, auto_floorplan=False, drawing_object_type=CAMERA_TYPE))
-    return out
+
+def _chay(ifc_path: str | Path, out: Path, luot: Luot) -> None:
+    flags = subprocess.CREATE_NO_WINDOW | subprocess.BELOW_NORMAL_PRIORITY_CLASS if sys.platform == "win32" else 0
+    r = subprocess.run([sys.executable, "-m", "bim_agent.drawings.ve_luot", str(Path(ifc_path).resolve()),
+                        str(out.resolve()), json.dumps(asdict(luot))], cwd=ROOT, creationflags=flags,
+                       env={**os.environ, "PYTHONIOENCODING": "utf-8"}, stdin=subprocess.DEVNULL,
+                       capture_output=True, encoding="utf-8", errors="replace")
+    if r.returncode != 0 or not out.exists():
+        raise LoiVe(f"lõi vẽ hỏng ở lượt {luot.ten} (mã {r.returncode}): {r.stderr.strip()[-800:]}")
 
 
 def _polylines(d: str) -> list[tuple[list[V2], bool]]:
@@ -176,10 +234,13 @@ def parse_svg(svg: bytes, ifc_path: str | Path, storey_ids: dict[str, str] | Non
         label = ""
         if cls == "IfcBuildingStorey":
             kind, storey = "plan", storeys.get(g.get(IFC + "guid", ""))
-        elif name.startswith("Elevation MC-"):  # camera mặt cắt (add_cameras)
-            kind, storey, label = "section", None, name.removeprefix("Elevation MC-")
-        else:
-            kind, storey = ("elevation" if name.startswith("Elevation") else "section"), None
+        else:  # camera (add_camera)
+            ten = name.split("CAM-", 1)[-1]
+            storey = None
+            if ten.startswith("mc-"):
+                kind, label = "section", ten.removeprefix("mc-")
+            else:
+                kind = "roof" if ten == "mai" else "elevation"
         view = View(key="", kind=kind, name=name, origin=origin, u_axis=u_axis, v_axis=v_axis, storey=storey,
                     label=label)
         _collect(g, view, _paper_to_m(m3), tag_of, projection=False, ifc_class="", tag="")
@@ -217,27 +278,30 @@ def _collect(el, view: View, to_m, tag_of, projection: bool, ifc_class: str, tag
 def _key(v: View) -> str:
     if v.kind == "plan":
         return f"mb_{v.storey}"
+    if v.kind == "roof":
+        return "mai"
     u = v.u_axis
     side = {(1, 0): "truoc", (-1, 0): "sau", (0, 1): "phai", (0, -1): "trai"}[(round(u[0]), round(u[1]))]
     if v.kind == "elevation":
         return f"md_{side}"
-    if v.label:
-        return f"mc_{v.label.lower()}"
-    # mặt cắt: u dọc theo x là cắt ngang nhà (mặt phẳng y = const), dọc theo y là cắt dọc nhà
-    return "mc_ngang" if abs(u[0]) > 0.5 else "mc_doc"
+    return f"mc_{v.label.lower()}"
 
 
-def extract(ifc_path: str | Path, svg_cache: str | Path | None = None, storey_ids: dict[str, str] | None = None,
-            cuts=(), bounds: Bounds | None = None) -> list[View]:
-    """Chạy lõi vẽ rồi tách hình chiếu. Có `svg_cache` thì lưu SVG ở đó (mặt cắt X ở `<tên>-mc-X.svg`) và lần sau
-    đọc lại thay vì vẽ lại (chỉ để thử nhanh; xoá file khi mô hình hoặc chỗ cắt đổi)."""
-    cache = Path(svg_cache) if svg_cache else None
-    files = [cache] + [cache.with_name(f"{cache.stem}-mc-{c.label}.svg") for c in cuts] if cache else []
-    if files and all(p.exists() for p in files):
-        svgs = [p.read_bytes() for p in files]
-    else:
-        svgs = run_draw(ifc_path, cuts, bounds)
-        for p, svg in zip(files, svgs, strict=False):
-            p.parent.mkdir(parents=True, exist_ok=True)
-            p.write_bytes(svg)
-    return [v for svg in svgs for v in parse_svg(svg, ifc_path, storey_ids)]
+def extract(ifc_path: str | Path, cuts, bounds: Bounds, storey_ids: dict[str, str] | None = None,
+            svg_cache: str | Path | None = None, roof: bool = True) -> list[View]:
+    """Chạy các lượt vẽ (vài tiến trình cùng lúc) rồi tách hình chiếu. Có thư mục `svg_cache` thì lưu SVG từng lượt ở đó
+    và lần sau đọc lại thay vì vẽ lại (chỉ để thử nhanh; xoá thư mục khi mô hình hoặc chỗ cắt đổi)."""
+    luots = cac_luot(cuts, bounds, roof)
+    with tempfile.TemporaryDirectory(prefix="bim-ve-") as tmp:
+        d = Path(svg_cache) if svg_cache else Path(tmp)
+        d.mkdir(parents=True, exist_ok=True)
+        files = {lu.ten: d / f"{lu.ten}.svg" for lu in luots}
+        with ThreadPoolExecutor(SONG_SONG) as pool:
+            jobs = [pool.submit(_chay, ifc_path, files[lu.ten], lu) for lu in luots if not files[lu.ten].exists()]
+            try:
+                for j in jobs:
+                    j.result()
+            except LoiVe:
+                pool.shutdown(wait=True, cancel_futures=True)
+                raise
+        return [v for f in files.values() for v in parse_svg(f.read_bytes(), ifc_path, storey_ids)]
