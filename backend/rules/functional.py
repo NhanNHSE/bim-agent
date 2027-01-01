@@ -264,6 +264,8 @@ def column_in_room(ctx: Context):
                 continue  # cột ở mép phòng hở (hiên, hành lang hở) lộ ra là có chủ ý
             if not _in_wall(ctx, (c.x, c.y), s, st.t_ext):
                 room = ctx.room_at(s, (c.x, c.y))
+                if room is not None and room.loai == "de_xe":
+                    continue  # chỗ để xe có cột giữa là bình thường
                 where = f"giữa {lower_first(room.ten)} ({room.id})" if room else "ngoài tường"
                 yield warning(f"cột {c.id} ở tầng {s} lộ ra {where}, không nằm trong tường nào", c.id)
 

@@ -151,7 +151,7 @@ def test_ramp_runs_from_the_yard_down_to_the_basement_floor(asm):
     z0, z1 = zrange(r)
     assert z0 < -3.3 and z1 == pytest.approx(asm.bt.khu_dat.cot_san_m + 0.9)
     x0, y0, x1, y1 = xy_bbox(r)
-    assert (x0, y0, x1, y1) == pytest.approx((8, 20, 12, 40), abs=1e-6)
+    assert (x0, y0, x1, y1) == pytest.approx((9, 20, 13, 40), abs=1e-6)
 
 
 def test_ramp_cuts_a_car_opening_in_the_basement_wall(asm):

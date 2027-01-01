@@ -1,10 +1,11 @@
 // Dữ liệu và việc của màn chuyên sâu: tải bản thiết kế, mục đang chọn, lưu bản nháp, hoàn tác từng bước, bỏ bản nháp.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ApiError, errorText, getJson, projectApi, sendJson } from "../../api";
 import { findItem, itemFromElement, storeyOf, stripCopySuffix } from "../../lib/design/items";
 import { undoOps } from "../../lib/design/ops";
 import type { BanThietKe, DesignState, EditorData, EditorForm } from "../../lib/design/types";
 import type { Project } from "../../lib/project/types";
+import { DraftSync } from "./draftSync";
 import type { FieldError, SaveEdits } from "./save";
 
 const MAX_UNDO = 50;
@@ -59,8 +60,13 @@ export function useEditor(project: Project) {
   const [urlSelection, setUrlSelection] = useUrlSelection();
   const latestSelection = useRef(urlSelection);
   latestSelection.current = urlSelection;
-  const lastRequest = useRef(0); // chỉ nhận câu trả lời mới nhất (sửa liền tay hai ô, hay tải lại đúng lúc đang lưu)
-  const saving = useRef(0);
+  const sync = useMemo(
+    () =>
+      new DraftSync<EditorData>(
+        () => getJson(projectApi(projectId, "chuyen-sau")), setData, (e) => setError(e.message),
+      ),
+    [projectId],
+  );
 
   useEffect(() => {
     loadForm().then(setForm, (e: Error) => setError(e.message));
@@ -69,15 +75,7 @@ export function useEditor(project: Project) {
   // tải lại khi dự án có phiên bản hay việc mới (không theo bản nháp: bản nháp đổi do chính màn này)
   const lastJob = project.viec[project.viec.length - 1];
   const reloadKey = `${project.ket_qua?.phien_ban}|${project.phien_ban}|${project.viec.length}|${lastJob?.trang_thai}`;
-  useEffect(() => {
-    const request = ++lastRequest.current;
-    getJson<EditorData>(projectApi(projectId, "chuyen-sau")).then(
-      (loaded) => {
-        if (request === lastRequest.current && saving.current === 0) setData(loaded);
-      },
-      (e: Error) => setError(e.message),
-    );
-  }, [projectId, reloadKey]);
+  useEffect(() => void sync.reload(), [sync, reloadKey]);
 
   // bản gốc đã đổi: các bước cũ không còn áp được
   useEffect(() => setUndoStack([]), [projectId, project.phien_ban, project.ket_qua?.phien_ban]);
@@ -102,16 +100,15 @@ export function useEditor(project: Project) {
   }, [design, urlSelection]); // setUrlSelection chỉ ghi đường dẫn và trạng thái, không cần theo dõi
 
   /** Gửi yêu cầu đổi bản nháp rồi hiện bản máy chủ trả về. `onSaved` chạy cùng lượt vẽ với dữ liệu mới. */
-  const requestDraft = async (method: "PUT" | "DELETE", body: object, onSaved?: (saved: DesignState) => void) => {
-    const request = ++lastRequest.current;
-    const saved = await sendJson<DesignState>(projectApi(projectId, "nhap"), body, method);
-    if (request === lastRequest.current) setData((x) => (x ? { ...x, thiet_ke: saved } : x));
-    onSaved?.(saved);
-  };
+  const requestDraft = (method: "PUT" | "DELETE", body: object, onSaved?: (saved: DesignState) => void) =>
+    sync.change(() => sendJson<DesignState>(projectApi(projectId, "nhap"), body, method), (saved, newest) => {
+      if (newest) setData((x) => (x ? { ...x, thiet_ke: saved } : x));
+      onSaved?.(saved);
+    });
 
   const save: SaveEdits = async (ops, selectAfter, movableDoors = [], onSaved) => {
     const selectionAtStart = latestSelection.current;
-    saving.current++;
+    setNote(null);
     try {
       await requestDraft("PUT", { thao_tac: ops, keo: movableDoors }, (saved) => {
         setUndoStack((stack) => [...stack.slice(1 - MAX_UNDO), design!]);
@@ -123,15 +120,12 @@ export function useEditor(project: Project) {
     } catch (e) {
       const fieldErrors = e instanceof ApiError ? ((e.details.loi_truong ?? []) as FieldError[]) : [];
       return fieldErrors.length ? fieldErrors : errorText(e);
-    } finally {
-      saving.current--;
     }
   };
 
   const undo = async () => {
     const previous = undoStack.at(-1);
-    if (!design || !previous || saving.current) return;
-    saving.current++;
+    if (!design || !previous || sync.busy) return;
     try {
       await requestDraft("PUT", { thao_tac: undoOps(design, previous) }, (saved) => {
         setUndoStack((stack) => stack.slice(0, -1));
@@ -142,8 +136,6 @@ export function useEditor(project: Project) {
       });
     } catch (e) {
       setError(errorText(e));
-    } finally {
-      saving.current--;
     }
   };
 
@@ -166,7 +158,7 @@ export function useEditor(project: Project) {
   });
 
   return {
-    form, data, design, selected, viewedStorey, error, note, save, discardDraft, selectItem,
+    form, data, design, selected, viewedStorey, error, note, showNote: setNote, save, discardDraft, selectItem,
     undo: undoStack.length ? undo : null,
   };
 }

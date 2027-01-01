@@ -87,7 +87,7 @@ def max_density(site_area: float) -> float:
     return pts[-1][1]
 
 
-@rule("mat_do_xay_dung", "quy_chuan", "Mật độ xây dựng tối đa của lô đất", "qcvn01_2021_2.8", loai=NHA_O)
+@rule("mat_do_xay_dung", "quy_chuan", "Mật độ xây dựng tối đa của lô đất", "qcvn01_2021_2.8", loai=NHA_O, ca_khu=True)
 def density(ctx: Context):
     site = ctx.bt.khu_dat.rong_m * ctx.bt.khu_dat.dai_m
     built = ctx.footprint_area(ctx.bt.tang_1)
@@ -98,7 +98,7 @@ def density(ctx: Context):
                       f"{limit:.0f} % cho lô này; kiểm lại theo quy hoạch được duyệt của khu đất".replace(".", ","))
 
 
-@rule("vuot_ranh_dat", "quy_chuan", "Mọi bộ phận nằm trong ranh đất", "nguyen_tac")
+@rule("vuot_ranh_dat", "quy_chuan", "Mọi bộ phận nằm trong ranh đất", "nguyen_tac", ca_khu=True)
 def site_boundary(ctx: Context):
     w, d = ctx.bt.khu_dat.rong_m, ctx.bt.khu_dat.dai_m
     tol = 1e-3

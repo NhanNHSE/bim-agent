@@ -146,7 +146,7 @@ class MetalRoof:
     @property
     def along_y(self) -> bool:
         x0, y0, x1, y1 = self.rect
-        return (y1 - y0) >= (x1 - x0)
+        return (y1 - y0) >= (x1 - x0) - 1e-6
 
     @property
     def length(self) -> float:

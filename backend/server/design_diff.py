@@ -6,6 +6,7 @@ from typing import Any
 
 from backend.agent.tools import LIST_SECTIONS
 from backend.design.schema import BUILDING_TYPE_NAMES
+from backend.rules.base import lower_first
 from backend.server.editor_form import (
     DOOR_NAMES,
     EMPTY_TEXT,
@@ -39,9 +40,9 @@ def _field_label(muc: str, khoa: str) -> tuple[str, str]:
     for k, n in FIELD_LABELS.get(muc, []):
         if k == khoa:
             f = field_spec(muc, k, n)
-            return n[:1].lower() + n[1:], f.get("don_vi", "")
+            return lower_first(n), f.get("don_vi", "")
     n = HIDDEN_LABELS.get(khoa, khoa)
-    return n[:1].lower() + n[1:], ""
+    return lower_first(n), ""
 
 
 def _value_text(muc: str, khoa: str, v: Any, don_vi: str) -> str:
@@ -120,8 +121,7 @@ def compare_designs(a: dict[str, Any], b: dict[str, Any]) -> list[str]:
     for role in sorted(set(ra) | set(rb), key=lambda r: list(MATERIAL_ROLES).index(r) if r in MATERIAL_ROLES else 99):
         if ra.get(role) != rb.get(role):
             def ten(m: str | None) -> str:
-                t = mats.get(m or "", m or "không có")
-                return t[:1].lower() + t[1:]
+                return lower_first(mats.get(m or "", m or "không có"))
             parts.append(f"vật liệu {MATERIAL_ROLES.get(role, role).lower()} {ten(ra.get(role))} → {ten(rb.get(role))}")
     if parts:
         out.append(f"Phong cách: {'; '.join(parts)}")
@@ -135,12 +135,10 @@ def compare_designs(a: dict[str, Any], b: dict[str, Any]) -> list[str]:
         for it in la:
             other = ib.get(it.get("id"))
             if other is None:
-                ten = _item_name(muc, it)
-                out.append(f"Bỏ {ten[:1].lower() + ten[1:]}")
+                out.append(f"Bỏ {lower_first(_item_name(muc, it))}")
             elif parts := _change_lines(muc, it, other):
                 out.append(f"{_item_name(muc, it)}: {'; '.join(parts)}")
         for it in lb:
             if it.get("id") not in ia:
-                ten = _item_name(muc, it)
-                out.append(f"Thêm {ten[:1].lower() + ten[1:]}")
+                out.append(f"Thêm {lower_first(_item_name(muc, it))}")
     return out

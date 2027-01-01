@@ -39,6 +39,11 @@ export const insideLot = (h: HCN, design: BanThietKe) =>
     h.x + h.rong <= design.khu_dat.rong_m + EPS &&
     h.y + h.sau <= design.khu_dat.dai_m + EPS;
 
+/** Nới hình ra mọi phía. */
+export const grow = (h: HCN, by: number): HCN => ({
+  x: h.x - by, y: h.y - by, rong: h.rong + 2 * by, sau: h.sau + 2 * by,
+});
+
 export const isInside = (a: HCN, b: HCN) =>
   a.x >= b.x - EPS && a.y >= b.y - EPS && a.x + a.rong <= b.x + b.rong + EPS && a.y + a.sau <= b.y + b.sau + EPS;
 
@@ -88,6 +93,12 @@ export function subtract(spans: Span[], [a, b]: Span): Span[] {
 }
 
 export const storeyIndex = (design: BanThietKe, id: string) => design.tang.findIndex((t) => t.id === id);
-export const blockOnStorey = (k: Khoi, i: number, design: BanThietKe) =>
-  storeyIndex(design, k.tu_tang) <= i && i <= storeyIndex(design, k.den_tang);
+/** Số thứ tự tầng dưới cùng và trên cùng của khối. */
+export const blockStoreys = (design: BanThietKe, k: Khoi): Span => [
+  storeyIndex(design, k.tu_tang), storeyIndex(design, k.den_tang),
+];
+export const blockOnStorey = (k: Khoi, i: number, design: BanThietKe) => {
+  const [from, to] = blockStoreys(design, k);
+  return from <= i && i <= to;
+};
 export const roomOfDoor = (design: BanThietKe, c: Cua) => design.phong.find((p) => p.id === c.phong);

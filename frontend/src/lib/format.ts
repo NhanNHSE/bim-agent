@@ -54,8 +54,10 @@ export function capitalize(s: string): string {
   return s ? s[0].toLocaleUpperCase("vi-VN") + s.slice(1) : s;
 }
 
-/** Viết thường chữ đầu, để ghép vào giữa câu. */
+/** Viết thường chữ đầu, để ghép vào giữa câu; chữ viết tắt ở đầu giữ nguyên ("WC nam"). */
 export function uncapitalize(s: string): string {
+  const first = s.split(" ", 1)[0];
+  if (first.length > 1 && first === upperCase(first)) return s;
   return s ? s[0].toLocaleLowerCase("vi-VN") + s.slice(1) : s;
 }
 

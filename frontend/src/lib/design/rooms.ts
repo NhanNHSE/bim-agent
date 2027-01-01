@@ -39,7 +39,7 @@ export function splitRoom(design: BanThietKe, p: Phong): ActionResult {
     ? { ...h, x: roundMm(h.x + cut), rong: roundMm(h.rong - cut) }
     : { ...h, y: roundMm(h.y + cut), sau: roundMm(h.sau - cut) };
   const newId = idGenerator(design);
-  const { dt_yeu_cau_m2: _, ...template } = p as Phong & { dt_yeu_cau_m2?: number }; // diện tích yêu cầu ở lại phòng cũ
+  const { dt_yeu_cau_m2: _, ...template } = p; // diện tích yêu cầu ở lại phòng cũ
   const added: Phong = {
     ...template,
     id: newId(p.id),

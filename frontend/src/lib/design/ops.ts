@@ -1,7 +1,19 @@
 // Thao tác sửa bản thiết kế (đúng dạng máy chủ nhận), sinh mã và tên mới, xem trước và hoàn tác.
 import { LIST_SECTIONS, type BanThietKe, type EditOp } from "./types";
 
-export type ActionResult = { ops: EditOp[]; select: string } | { error: string };
+/** Kết quả của một nút việc. `movable`: các cửa máy chủ được dời để né cột. `note`: điều người dùng cần biết mà không thấy
+ * ngay trên hình, vd cửa sổ nào đã bỏ. */
+export type Edit = { ops: EditOp[]; select: string; movable?: string[]; note?: string };
+export type ActionResult = Edit | { error: string };
+/** Việc làm được theo vài cách (đặt bên nào, chạy nhịp nào): người dùng chọn một. */
+export type Choice = { label: string; run: () => ActionResult };
+export type Choices = { question: string; choices: Choice[] };
+
+/** Nhiều cách thì hỏi, một cách thì làm luôn, không cách nào thì báo lý do. */
+export function offer(question: string, choices: Choice[], none: { error: string }): ActionResult | Choices {
+  if (choices.length > 1) return { question, choices };
+  return choices[0]?.run() ?? none;
+}
 
 export const addOp = (muc: string, x: object): Extract<EditOp, { lam: "them" }> => ({
   lam: "them",
@@ -39,13 +51,37 @@ export function uniqueName(ten: string, used: string[]): string {
   return `${base} ${n}`;
 }
 
-/** Áp thao tác lên bản sao để vẽ xem trước (máy chủ vẫn là nơi áp thật). Chỉ cần cho "sua" các mục có id. */
+/** Áp thao tác lên bản sao, để vẽ xem trước hay tính bước sau (máy chủ vẫn là nơi áp thật). Chỉ cho các mục có id. */
 export function previewDesign(design: BanThietKe, ops: EditOp[]): BanThietKe {
   const out = { ...design } as unknown as Record<string, { id: string }[]>;
-  for (const o of ops)
-    if (o.lam === "sua" && o.id)
-      out[o.muc] = (out[o.muc] ?? []).map((x) => (x.id === o.id ? { ...x, ...o.gia_tri } : x));
+  for (const o of ops) {
+    const items = out[o.muc] ?? [];
+    if (o.lam === "thay") out[o.muc] = o.gia_tri as { id: string }[];
+    else if (o.lam === "them") out[o.muc] = [...items, o.gia_tri as { id: string }];
+    else if (o.lam === "xoa") out[o.muc] = items.filter((x) => x.id !== o.id);
+    else if (o.id) out[o.muc] = items.map((x) => (x.id === o.id ? { ...x, ...o.gia_tri } : x));
+  }
   return out as unknown as BanThietKe;
+}
+
+/** Việc gồm nhiều bước, bước sau tính trên kết quả của bước trước: thêm khối, rồi phòng trong khối, rồi cửa của phòng. */
+export class EditBatch {
+  design: BanThietKe;
+  readonly ops: EditOp[] = [];
+  /** Mã vừa xoá trong lô cũng không dùng lại, để câu báo "đã bỏ W1" không trỏ nhầm sang cửa sổ mới. */
+  readonly newId: (base: string) => string;
+
+  constructor(design: BanThietKe) {
+    this.design = design;
+    this.newId = idGenerator(design);
+  }
+  push(...ops: EditOp[]) {
+    this.ops.push(...ops);
+    this.design = previewDesign(this.design, ops);
+  }
+  add(muc: string, item: object) {
+    this.push(addOp(muc, item));
+  }
 }
 
 /** Thao tác đưa bản đang có về đúng bản trước đó: thay từng mục khác nhau. */

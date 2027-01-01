@@ -23,7 +23,7 @@ def metal_roof_shape(asm: Assembly, r: Mai) -> steel_shapes.MetalRoof:
     """Hình học mái tôn: mặt dưới tôn ở mép tường nằm trên xà gồ đặt trên đỉnh cột; không vươn ở phía giáp mái tôn
     khác (khe mái) hoặc tựa vào khối cao hơn."""
     x0, y0, x1, y1 = rect(r.hcn)
-    along_y = (y1 - y0) >= (x1 - x0)
+    along_y = (y1 - y0) >= (x1 - x0) - EPS
     # thứ tự (đầu s, cuối s, mép t âm, mép t dương)
     sides = ("truoc", "sau", "trai", "phai") if along_y else ("trai", "phai", "sau", "truoc")
     abut = asm.roof_abutments(r)

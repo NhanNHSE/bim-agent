@@ -7,6 +7,7 @@ import {
 } from "./geometry";
 import { groundStoreyId } from "./items";
 import { editOp } from "./ops";
+import { columnRect } from "./site";
 import type { BanThietKe, Cot, EditOp, HCN } from "./types";
 
 /** Mục đi theo. `side`: mục nằm phía nào của tường. Đổi cỡ thì chỉ cạnh chạm tường dời, dời thì cả hình dời. */
@@ -20,13 +21,9 @@ export type Follower = {
   storey: number;
 };
 
-export const columnRect = (c: Cot): HCN => {
-  const d = c.duong_kinh_m ?? 0.32;
-  return { x: c.x - d / 2, y: c.y - d / 2, rong: d, sau: d };
-};
-const contains = (h: HCN, c: Cot) =>
+export const contains = (h: HCN, c: Cot) =>
   c.x > h.x - TOLERANCE && c.x < h.x + h.rong + TOLERANCE && c.y > h.y - TOLERANCE && c.y < h.y + h.sau + TOLERANCE;
-const touches = (a: HCN, b: HCN) => SIDES.some((c) => sharedSpan(a, c, b) !== null);
+export const touches = (a: HCN, b: HCN) => SIDES.some((c) => sharedSpan(a, c, b) !== null);
 
 export function findFollowers(design: BanThietKe, { axis, v, faces }: BuildingLine): Follower[] {
   const out: Follower[] = [];

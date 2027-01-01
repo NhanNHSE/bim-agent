@@ -1,17 +1,23 @@
-// Hình minh hoạ mặt bằng cho khu đất, khối, mái, bậc (phòng và cửa đã có mặt bằng kéo thả). Vẽ thẳng từ bản nháp nên đổi
-// số là hình đổi ngay, trước cả khi dựng lại mô hình.
+// Hình minh hoạ mặt bằng cho khu đất, khối, mái, bậc, dốc xe (phòng và cửa đã có mặt bằng kéo thả). Vẽ thẳng từ bản nháp
+// nên đổi số là hình đổi ngay, trước cả khi dựng lại mô hình.
 import { lowerCase } from "../../lib/format";
-import { blockOnStorey, doorSegment, storeyIndex } from "../../lib/design/geometry";
+import { blockOnStorey, doorSegment, grow, storeyIndex } from "../../lib/design/geometry";
 import { storeyOf } from "../../lib/design/items";
 import { sizeText } from "../../lib/design/labels";
-import type { BanThietKe, HCN } from "../../lib/design/types";
+import type { BanThietKe } from "../../lib/design/types";
 import { ACCENT, BALCONY_FILL, FAINT_LINE, FAINT_TEXT, LINE, planAxes, STEP_FILL } from "./planDrawing";
 
-const grow = (h: HCN, by: number): HCN => ({ x: h.x - by, y: h.y - by, rong: h.rong + 2 * by, sau: h.sau + 2 * by });
+/** Tầng để vẽ mục đang chọn: tầng chứa nó, không thì tầng trệt; khối chỉ nằm dưới hầm thì vẽ hầm. */
+function shownStorey(design: BanThietKe, selected: string): string {
+  const ground = Math.max(0, design.tang.findIndex((t) => !t.ham));
+  const block = design.khoi.find((k) => k.id === selected);
+  if (block && !blockOnStorey(block, ground, design)) return block.tu_tang;
+  return storeyOf(design, selected) ?? design.tang[ground].id;
+}
 
 /** Mặt bằng một tầng nhìn từ trên, đường ở phía dưới hình. Tô xanh mục đang chọn và ghi kích thước của nó. */
 export function PlanPreview({ design, selected }: { design: BanThietKe; selected: string }) {
-  const storeyId = storeyOf(design, selected) ?? design.tang[0]?.id;
+  const storeyId = shownStorey(design, selected);
   const i = storeyIndex(design, storeyId);
   const storeyName = lowerCase(design.tang[i]?.ten ?? "");
   const { rong_m: width, dai_m: depth } = design.khu_dat;
@@ -24,11 +30,13 @@ export function PlanPreview({ design, selected }: { design: BanThietKe; selected
   const balconies = (design.ban_cong ?? []).filter((b) => b.tang === storeyId);
   const columns = (design.cot ?? []).filter((c) => c.tang === storeyId);
   const doors = (design.cua ?? []).filter((c) => rooms.some((p) => p.id === c.phong));
-  const steps = i === 0 ? (design.bac ?? []) : [];
+  const onGround = design.tang.findIndex((t) => !t.ham) === i;
+  const steps = onGround ? (design.bac ?? []) : [];
+  const ramps = onGround ? (design.doc_xe ?? []) : [];
   const roof = (design.mai ?? []).find((m) => m.id === selected);
 
   const isSite = selected === "_khu_dat";
-  const selectedRect = [...steps, ...design.khoi, ...(roof ? [roof] : [])].find((x) => x.id === selected)?.hcn;
+  const selectedRect = [...steps, ...ramps, ...design.khoi, ...(roof ? [roof] : [])].find((x) => x.id === selected)?.hcn;
   const siteSize = sizeText({ x: 0, y: 0, rong: width, sau: depth });
   const caption = isSite ? `, khu đất ${siteSize}` : selectedRect ? `, mục đang chọn ${sizeText(selectedRect)}` : "";
 
@@ -41,7 +49,7 @@ export function PlanPreview({ design, selected }: { design: BanThietKe; selected
       >
         <rect x={0} y={0} width={width} height={depth} fill="#FAFAF7" stroke={isSite ? ACCENT : FAINT_LINE}
           strokeWidth={isSite ? 2 : 1} strokeDasharray={isSite ? undefined : "4 3"} vectorEffect="non-scaling-stroke" />
-        {steps.map((b) => (
+        {[...steps, ...ramps].map((b) => (
           <rect key={b.id} {...rect(b.hcn)} fill={STEP_FILL} stroke={FAINT_LINE} vectorEffect="non-scaling-stroke" />
         ))}
         {balconies.map((b) => (

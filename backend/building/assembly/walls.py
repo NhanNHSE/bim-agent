@@ -115,23 +115,28 @@ def _walls_on_edge(asm: Assembly, s: str, edge: _Edge, corners: tuple[bool, bool
     inward = (-u[1], u[0])
     halls = {h.id: h for h in asm.halls_at(s)}
     hall_spans = spans_on_faces(edge.a, edge.b, [(h.id, seg) for h in halls.values() for seg in block_edges(h)])
+    # tường bao khối thông tầng dựng liền một mạch từ tầng thấp nhất; ở tầng trên chỉ còn phần đứng trên nóc khối thấp
+    # áp vào nó
+    built = spans_on_faces(edge.a, edge.b, [("", (w.a, w.b)) for w in asm.walls.get(s, []) if w.kind == "ngoai"])
     refs = []
-    for lo, hi, hall_id in (w for solid in edge.solid for w in split_spans(*solid, hall_spans)):
+    for lo, hi, hall_id in (w for solid in edge.solid for w in split_spans(*solid, built + hall_spans)):
+        if hall_id == "":
+            continue
         hall = halls.get(hall_id) if hall_id else None
-        if hall is not None and hall.tu_tang != s:
-            continue  # tường bao khối thông tầng đã dựng liền một mạch ở tầng thấp nhất của khối
+        above_annex = hall is not None and hall.tu_tang != s
         at_start, at_end = lo <= EPS, hi >= edge.length - EPS
         p, q = edge.a if at_start else edge.at(lo), edge.b if at_end else edge.at(hi)
         # góc đường bao giáp tường tiếp theo: cắt vát; đầu tường giáp đoạn hở: cắt vuông
         pi = edge.inner[0] if at_start and corners[0] else point_at(p, inward, t_ext)
         qi = edge.inner[1] if at_end and corners[1] else point_at(q, inward, t_ext)
         top = asm.wall_top(hall.den_tang if hall is not None else s, p, q)
-        ref = add_exterior_wall(asm, s, p, q, pi, qi, u, asm.bt.elevation(s), top)
+        # tường ngăn với khối thấp dừng ở đáy sàn mái của khối đó
+        bottom = round(bt.elevation(s) - asm.st.t_slab, 6) if above_annex else bt.elevation(s)
+        ref = add_exterior_wall(asm, s, p, q, pi, qi, u, bottom, top)
         refs.append(ref)
         if hall is not None:  # cửa ở mọi tầng của khối thông tầng tìm thấy tường này
-            for t in bt.tang[bt.storey_index(hall.tu_tang):bt.storey_index(hall.den_tang) + 1]:
-                if t.id != s:
-                    asm.walls.setdefault(t.id, []).append(ref)
+            for t in bt.tang[bt.storey_index(s) + 1:bt.storey_index(hall.den_tang) + 1]:
+                asm.walls.setdefault(t.id, []).append(ref)
     return refs
 
 

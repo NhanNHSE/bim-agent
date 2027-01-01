@@ -1,7 +1,7 @@
 // Kéo tường, cửa và cột trên mặt bằng bằng chuột, chạm hay bàn phím. Trong lúc kéo chỉ đổi bản xem trước; thả tay mới lưu
 // vào bản nháp. Mỗi thứ kéo được có cách tính riêng ở dragTargets.ts; ở đây chỉ lo sự kiện.
 import { useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject } from "react";
-import { shiftedDoors } from "../../lib/design/doorDrag";
+import { movedDoorsText, shiftedDoors } from "../../lib/design/doorDrag";
 import { previewDesign } from "../../lib/design/ops";
 import type { BanThietKe, Cot, Cua } from "../../lib/design/types";
 import type { Wall } from "../../lib/design/walls";
@@ -52,10 +52,7 @@ export function usePlanDrag({ design, svgRef, locked, save, onSelect }: {
     updateDrag(null);
     const text = Array.isArray(problem) ? problem.map((x) => x.thong_diep).join("; ") : problem;
     if (text) setNotice({ isError: true, text });
-    else if (shifted.length) {
-      const doors = shifted.length > 4 ? `${shifted.length} cửa` : shifted.join(", ");
-      setNotice({ isError: false, text: `Đã dời ${doors} để né cột trong tường.` });
-    } else setNotice(null);
+    else setNotice(shifted.length ? { isError: false, text: movedDoorsText(shifted) } : null);
   };
 
   // ── con trỏ ──

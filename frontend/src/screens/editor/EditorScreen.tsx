@@ -19,6 +19,7 @@ export default function EditorScreen({ project }: { project: Project }) {
     viewedStorey,
     error,
     note,
+    showNote,
     save,
     undo,
     discardDraft,
@@ -78,6 +79,7 @@ export default function EditorScreen({ project }: { project: Project }) {
           form={form}
           save={save}
           note={note}
+          onNote={showNote}
           projectId={project.ma}
           onDiscard={discardDraft}
         />

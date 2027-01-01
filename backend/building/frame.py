@@ -232,7 +232,7 @@ class _Deriver:
         out: dict[str, tuple[str, list[float]]] = {}
         for k in sorted(self.bt.khoi, key=lambda k: (-_area(self.rects[k.id]), idx[k.id])):
             x0, y0, x1, y1 = self.rects[k.id]
-            axis = "y" if (y1 - y0) >= (x1 - x0) else "x"
+            axis = "y" if (y1 - y0) >= (x1 - x0) - EPS else "x"  # khối vuông: sai số phép trừ không được đổi trục
             if k.id in self.grid:
                 xs, ys = self.grid[k.id]
                 out[k.id] = (axis, ys if axis == "y" else xs)
@@ -321,7 +321,8 @@ class _Deriver:
             d = c.duong_kinh_m
             noi = i > 0 and any(o.tang == self.order[i - 1] and math.dist((o.x, o.y), (c.x, c.y)) <= 0.1
                                 for o in self.bt.cot)
-            out.append(Column(c.id, (c.x, c.y), c.x, c.y, d, d, (c.tang,), (c.tang,) if i > 0 and not noi else (),
+            on_soil = i == 0 or (i == self.bt.ground_index and not self.under((c.x, c.y), i - 1))
+            out.append(Column(c.id, (c.x, c.y), c.x, c.y, d, d, (c.tang,), () if on_soil or noi else (c.tang,),
                               round=True, noi=noi))
         return out
 

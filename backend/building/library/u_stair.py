@@ -105,7 +105,7 @@ def layout(x0: float, y0: float, x1: float, y1: float, height: float, riser_max:
     Mặt bậc 0,28 m, hoặc theo độ dốc `slope_deg` (trường tiểu học); ô ngắn quá thì mặt bậc thu lại cho vừa. Chiếu nghỉ
     sâu bằng bề rộng vế (làm tròn lên cm), còn thừa thì để ở chân thang.
     """
-    along_x = (x1 - x0) >= (y1 - y0)
+    along_x = (x1 - x0) >= (y1 - y0) - 1e-6
     length, span = ((x1 - x0), (y1 - y0)) if along_x else ((y1 - y0), (x1 - x0))
     fw = (span - GAP) / 2
     n1 = math.ceil(math.ceil(height / riser_max - 1e-9) / 2)

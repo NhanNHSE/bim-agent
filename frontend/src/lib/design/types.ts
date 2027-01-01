@@ -30,6 +30,7 @@ export type Phong = {
   loai: string;
   hcn: HCN;
   mo_thong?: string[];
+  dt_yeu_cau_m2?: number | null; // diện tích người dùng nêu cho phòng này
   ho?: string | null; // phòng hở: kiểu lan can ở các cạnh giáp ngoài trời
 };
 
@@ -88,6 +89,7 @@ export type Lam = MatDung & { buoc_m?: number; sau_m?: number };
 export type CauTruc = { id: string; khoi: string; nhip?: number; tai_trong_t?: number; cao_ray_m?: number };
 
 export type BanThietKe = {
+  loai_cong_trinh?: string; // vắng là nhà ở
   tieu_de: string;
   khu_dat: { rong_m: number; dai_m: number; cot_san_m?: number };
   phong_cach?: { goi?: string; vat_lieu?: Record<string, string> };

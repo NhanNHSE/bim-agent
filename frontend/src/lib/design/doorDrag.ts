@@ -82,3 +82,7 @@ export function shiftedDoors(sent: BanThietKe, saved: BanThietKe): string[] {
   const offsets = new Map((sent.cua ?? []).map((c) => [c.id, c.cach_m]));
   return (saved.cua ?? []).filter((c) => offsets.has(c.id) && offsets.get(c.id) !== c.cach_m).map((c) => c.id);
 }
+
+/** Câu báo các cửa máy chủ đã dời; rỗng nếu không dời cửa nào. */
+export const movedDoorsText = (ids: string[]): string =>
+  ids.length ? `Đã dời ${ids.length > 4 ? `${ids.length} cửa` : ids.join(", ")} để né cột trong tường.` : "";

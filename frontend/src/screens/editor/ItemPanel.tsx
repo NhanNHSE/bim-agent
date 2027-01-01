@@ -1,6 +1,5 @@
 // Khung giữa: mục đang chọn (tên, nút việc, thông số hay dạng mã, hình minh hoạ) và kiểm tra nhanh.
 import { useState } from "react";
-import { itemActions } from "../../lib/design/actions";
 import { findItem } from "../../lib/design/items";
 import { itemTitle, locationText } from "../../lib/design/labels";
 import type { BanThietKe, DesignState, EditorForm } from "../../lib/design/types";
@@ -12,7 +11,7 @@ import { PlanPreview } from "./PlanPreview";
 import type { SaveEdits } from "./save";
 import { StyleForm } from "./StyleForm";
 
-const ON_PLAN = ["khoi", "mai", "bac", "khu_dat"]; // mục minh hoạ bằng mặt bằng của tầng chứa nó
+const ON_PLAN = ["khoi", "mai", "bac", "doc_xe", "khu_dat"]; // mục minh hoạ bằng mặt bằng của tầng chứa nó
 
 function SharedItemInfo({ muc, design }: { muc: string; design: BanThietKe }) {
   if (muc === "gia_dinh")
@@ -40,6 +39,7 @@ export function ItemPanel({
   form,
   save,
   note,
+  onNote,
   projectId,
   onDiscard,
 }: {
@@ -48,6 +48,7 @@ export function ItemPanel({
   form: EditorForm;
   save: SaveEdits;
   note: string | null;
+  onNote: (text: string) => void;
   projectId: string;
   onDiscard: () => Promise<void>;
 }) {
@@ -77,8 +78,8 @@ export function ItemPanel({
           </div>
         )}
       </div>
-      {note && <p className="luu-y">{note}</p>}
-      {!state.khoa && <ItemActions actions={itemActions(design, itemKey)} save={save} />}
+      {note && <p className="luu-y" role="status">{note}</p>}
+      {!state.khoa && <ItemActions design={design} itemKey={itemKey} save={save} onNote={onNote} />}
       {showCode && json ? (
         <>
           <pre className="ma-json" tabIndex={0} aria-label={`Dữ liệu của ${title}`}>

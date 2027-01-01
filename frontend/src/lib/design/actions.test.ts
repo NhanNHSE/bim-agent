@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { itemActions } from "./actions";
+import { itemActions, type ItemAction } from "./actions";
 import { addSupportColumn } from "./balconies";
 import { addDoor, copyDoor } from "./doors";
 import { addSteps } from "./steps";
@@ -208,6 +208,14 @@ describe("tầng, khối, cột", () => {
   });
 });
 
+/** Kết quả của một nút; nút hỏi chọn cách thì kết quả của từng cách. */
+function cachLam(id: string, h: ItemAction): [string, ItemAction, ActionResult][] {
+  const r = h.run();
+  if (!("choices" in r)) return [[`${id}: ${h.label}`, h, r]];
+  expect(r.choices.length, h.label).toBeGreaterThan(1);
+  return r.choices.map((c) => [`${id}: ${h.label}, ${c.label}`, h, c.run()]);
+}
+
 describe("mọi nút của mọi mục trên 6 căn mẫu", () => {
   const can = import.meta.glob<BanThietKe>("../../../../designs/*-mau.json", { eager: true, import: "default" });
   const dt = (ds: HCN[]) => ds.reduce((a, h) => a + h.rong * h.sau, 0);
@@ -217,13 +225,11 @@ describe("mọi nút của mọi mục trên 6 căn mẫu", () => {
     let dem = 0;
     for (const muc of DS)
       for (const { id } of (design[muc] ?? []) as Severity[])
-        for (const h of itemActions(design, id)) {
-          const r = h.run();
+        for (const [o, h, r] of itemActions(design, id).flatMap((x) => cachLam(id, x))) {
           if ("error" in r) {
-            expect(r.error).toMatch(/\.$/);
+            expect(r.error, o).toMatch(/\.$/);
             continue;
           }
-          const o = `${id}: ${h.label}`;
           const s = ap(design, r.ops);
           dem++;
           const ids = DS.flatMap((m) => ((s[m] ?? []) as Severity[]).map((x) => x.id));

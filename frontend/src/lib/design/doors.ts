@@ -143,7 +143,10 @@ export function newDoor(
   return c;
 }
 
-export function addDoor(design: BanThietKe, p: Phong, loai: Cua["loai"]): ActionResult {
+/** `widest`: cửa rộng nhất đặt được trên một cạnh, khi hàng cột của khối mới còn chia tường ngắn hơn. */
+export function addDoor(
+  design: BanThietKe, p: Phong, loai: Cua["loai"], newId = idGenerator(design), widest = (_: Side) => Infinity,
+): ActionResult {
   const t = design.tang.find((x) => x.id === p.tang);
   if (loai === "cua_so" && t?.ham) return { error: "Tầng hầm nằm dưới đất nên không đặt cửa sổ." };
   const standardWidth = doorTemplate(design, loai, p.tang).rong_m;
@@ -151,12 +154,13 @@ export function addDoor(design: BanThietKe, p: Phong, loai: Cua["loai"]): Action
   const exteriorOptions = loai === "cua_so" ? [true] : p.tang === groundStoreyId(design) ? [false, true] : [false];
   for (const w of [standardWidth, loai === "cua_so" ? 0.6 : 0.8].filter((x, i) => i === 0 || x < standardWidth))
     for (const exterior of exteriorOptions) {
-      const spots = SIDES.map((c) => ({ c, d: findDoorSpot(design, p, c, loai, w, exterior) })).filter(
-        (x) => x.d !== null,
-      );
+      const spots = SIDES.map((c) => {
+        const width = Math.min(w, widest(c));
+        return { c, width, d: findDoorSpot(design, p, c, loai, width, exterior) };
+      }).filter((x) => x.d !== null);
       const best = spots.sort((a, b) => b.d!.room - a.d!.room)[0];
       if (best) {
-        const c = newDoor(design, loai, p, best.c, best.d!.center, w, idGenerator(design));
+        const c = newDoor(design, loai, p, best.c, best.d!.center, best.width, newId);
         return { ops: [addOp("cua", c)], select: c.id };
       }
     }

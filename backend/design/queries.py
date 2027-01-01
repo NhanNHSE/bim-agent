@@ -66,7 +66,7 @@ def crane_rails(bt: BanThietKe, ct: CauTruc) -> tuple[str, float, float, float, 
     if ct.nhip > len(lines) - 1:
         return None
     x0, y0, x1, y1 = rect(k.hcn)
-    axis = "y" if (y1 - y0) >= (x1 - x0) else "x"
+    axis = "y" if (y1 - y0) >= (x1 - x0) - 1e-6 else "x"
     lo, hi = (y0, y1) if axis == "y" else (x0, x1)
     return axis, lines[ct.nhip - 1], lines[ct.nhip], lo, hi
 
@@ -74,7 +74,7 @@ def crane_rails(bt: BanThietKe, ct: CauTruc) -> tuple[str, float, float, float, 
 def crane_span_lines(k: Khoi) -> list[float]:
     """Các đường lưới cột theo cạnh ngắn của khối (kể cả hai mép)."""
     x0, y0, x1, y1 = rect(k.hcn)
-    along_x = (x1 - x0) <= (y1 - y0)  # cạnh ngắn theo x khi khối dài theo y
+    along_x = (x1 - x0) <= (y1 - y0) + 1e-6  # cạnh ngắn theo x khi khối dài theo y
     lo, hi = (x0, x1) if along_x else (y0, y1)
     spans = k.nhip_x_m if along_x else k.nhip_y_m
     if spans:

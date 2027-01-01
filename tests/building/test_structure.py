@@ -178,6 +178,25 @@ def test_declared_column_standing_on_another_declared_column_is_supported():
     assert {m.id for m in f.footings} & {"M-A1", "M-A2", "M-B2"} == {"M-A1"}
 
 
+def test_porch_columns_beside_a_basement_stand_on_soil():
+    """Nhà có hầm: cột sảnh ở tầng 1 nằm ngoài phạm vi hầm thì đứng trên đất, có móng; trên nóc hầm thì không."""
+    d = design({"H": (5, 5, 10, 8, "H1", "H1"), "A": (5, 5, 10, 6, "T1", "T1")}, tang=(("H1", 3.0), ("T1", 3.6)),
+               cot={"SAN": (8.0, 4.0, "T1"), "NOC": (8.0, 12.0, "T1")}).model_dump()
+    d["tang"][0]["ham"] = True
+    f = derive_frame(BanThietKe.model_validate(d), T, SLAB)
+    assert f.column("SAN").grounded and "M-SAN" in {m.id for m in f.footings}
+    assert f.column("NOC").unsupported == ("T1",)
+
+
+def test_square_blocks_keep_the_same_grid_wherever_they_stand():
+    """43,6 − 35,2 tính ra hơi nhỏ hơn 8,4: khối vuông dời chỗ không được đổi trục chia cột."""
+    def grid(y):
+        f = derive_frame(design({"A": (4.0, y, 8.4, 8.4, "T1", "T1")}, tang=(("T1", 3.6),)), T, SLAB)
+        return sorted((c.src[0], round(c.src[1] - y, 6)) for c in f.columns)
+
+    assert grid(12.4) == grid(35.2)
+
+
 def test_beam_depth_rule():
     r = FrameRules()
     assert beam_depth(3.0, r) == 0.30

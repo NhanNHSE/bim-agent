@@ -13,6 +13,7 @@ from backend.design.findings import Finding
 from backend.design.queries import (
     RAMP_MAX_SLOPE,
     covers,
+    crane_rails,
     crane_span_lines,
     edge_line,
     face_segment,
@@ -37,6 +38,7 @@ MAX_DOOR = (6.0, 5.0)  # cửa thường; cửa cuốn tới giới hạn của 
 ROOF_SLOPE_TON = (3.0, 15.0)
 ROOF_SLOPE_TILE = 15.0
 CRANE_HEADROOM = 1.5  # từ mặt ray tới đỉnh cột: chỗ cho dầm cầu trục, xe con
+CRANE_CLEARANCE = 1.0  # văn phòng, sàn lửng trong nhịp phải thấp hơn mặt ray chừng này thì cầu trục mới chạy qua
 
 
 def consistency(bt: BanThietKe) -> list[Finding]:
@@ -351,6 +353,21 @@ def _check_crane(c: _Check, ct: CauTruc) -> None:
     elif ct.cao_ray_m < floor + 3.0 - 1e-9:
         c.err("cau_truc", f"cầu trục {ct.id}: mặt ray cao {rounded(ct.cao_ray_m)} m, quá thấp (ít nhất 3 m trên sàn)",
               ct.id)
+    _check_crane_path(c, ct)
+
+
+def _check_crane_path(c: _Check, ct: CauTruc) -> None:
+    """Khối thường (văn phòng, sàn lửng) đứng trong nhịp mà cao tới gần ray thì cầu trục không chạy qua được."""
+    axis, u0, u1, lo, hi = crane_rails(c.bt, ct)
+    bay = (u0, lo, u1, hi) if axis == "y" else (lo, u0, hi, u1)
+    for o in c.bt.khoi:
+        if o.id == ct.khoi or o.thong_tang or o.den_tang not in c.storeys or not rects_overlap(rect(o.hcn), bay):
+            continue
+        top = c.bt.top(o.den_tang)
+        if top > ct.cao_ray_m - CRANE_CLEARANCE + 1e-9:
+            c.err("cau_truc", f"cầu trục {ct.id} chạy dọc nhịp {ct.nhip} thì vướng khối {o.id} cao {rounded(top)} m "
+                  f"đứng trong nhịp đó (mặt ray cao {rounded(ct.cao_ray_m)} m): chọn nhịp khác hoặc dời khối {o.id}",
+                  ct.id, o.id)
 
 
 # ───────────────────────── vách kính, lam, ban công ─────────────────────────

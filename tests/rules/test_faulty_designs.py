@@ -50,6 +50,7 @@ EXPECTED: dict[str, set[tuple[str, str, str]]] = {
         ("loi", "nhip_dam_cong_trinh", "D-T1-21"),
         ("loi", "o_san_cong_trinh", "SAN-MAI-2"),
         ("loi", "loi_ra_gian_phong", "GAC"),
+        ("loi", "so_loi_ra_tang", "BB-GAC"),  # gác thờ đứng riêng, 91 người, chỉ có một cửa
         ("loi", "kich_thuoc_loi_ra", "BB-SAU"),
         ("loi", "cua_trung_cot", "BB1"),
     },

@@ -23,6 +23,7 @@ from backend.building.geometry.plan import Pt, Rect
 from backend.building.library.styles import Style
 from backend.building.model import Element, Extrusion, MeshItem, Model
 from backend.design.findings import SEVERITY_ORDER, Finding, Severity
+from backend.design.houses import houses
 from backend.design.queries import floor_area, footprint_rects, rect
 from backend.design.schema import BanThietKe, Phong
 
@@ -59,6 +60,10 @@ def lower_first(ten: str) -> str:
     return ten[:1].lower() + ten[1:]
 
 
+def _short_list(ids: list[str]) -> str:
+    return ", ".join(ids) if len(ids) <= 3 else f"{ids[0]} và {len(ids) - 1} khối nữa"
+
+
 @dataclass(frozen=True)
 class Source:
     id: str
@@ -91,17 +96,22 @@ class Rule:
     check: Callable[[Context], Iterable[Hit]]
     can_ifc: bool = False  # cần file IFC đã ghi; bỏ qua khi kiểm nhanh không có IFC
     loai: frozenset[str] | None = None  # các loại công trình điều khoản viết cho; None là mọi loại
+    tung_nha: bool = False  # khu đất có nhiều nhà đứng riêng thì kiểm từng nhà
 
 
 RULES: dict[str, Rule] = {}
 NHA_O = frozenset({"nha_o"})  # điều khoản chỉ viết cho nhà ở riêng lẻ (hoặc khung BTCT nhà thấp tầng)
 
 
-def rule(ma: str, nhom: Group, ten: str, nguon: str, can_ifc: bool = False, loai: Iterable[str] | None = None):
+def rule(ma: str, nhom: Group, ten: str, nguon: str, can_ifc: bool = False, loai: Iterable[str] | None = None,
+         ca_khu: bool = False):
+    """Đăng ký một luật. Quy chuẩn viết cho một ngôi nhà nên kiểm từng nhà; điều khoản tính trên cả khu đất thì ghi
+    `ca_khu`."""
     def deco(fn: Callable[[Context], Iterable[Hit]]):
         if ma in RULES:
             raise ValueError(f"mã luật '{ma}' đăng ký hai lần")
-        RULES[ma] = Rule(ma, nhom, ten, nguon, fn, can_ifc, frozenset(loai) if loai is not None else None)
+        RULES[ma] = Rule(ma, nhom, ten, nguon, fn, can_ifc, frozenset(loai) if loai is not None else None,
+                         tung_nha=nhom == "quy_chuan" and not ca_khu)
         return fn
 
     return deco
@@ -147,6 +157,14 @@ class Context:
                 for part, _, _ in w.parts:
                     refs.setdefault(part.id, w)
         return refs
+
+    @cached_property
+    def houses(self) -> list[tuple[str, Context]]:
+        """(lời dẫn, dữ liệu) của từng ngôi nhà đứng riêng. Chỉ có một nhà thì chính là bản này, không lời dẫn."""
+        each = houses(self.bt)
+        if len(each) == 1:
+            return [("", self)]
+        return [(f"nhà gồm khối {_short_list([k.id for k in h.khoi])}: ", Context(h)) for h in each]
 
     def storey_height(self, s: str) -> float:
         return next(t.cao_m for t in self.bt.tang if t.id == s)
@@ -212,7 +230,8 @@ def run_rules(ctx: Context, groups: Iterable[str] | None = None, hong: list[str]
         if not applies(r, ctx.bt):
             continue
         try:
-            hits = list(r.check(ctx))
+            parts = ctx.houses if r.tung_nha else [("", ctx)]
+            hits = [(muc, intro + msg, ids) for intro, part in parts for muc, msg, ids in r.check(part)]
         except Exception:
             if hong is None:
                 raise

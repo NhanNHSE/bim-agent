@@ -24,7 +24,7 @@ def add_cranes(asm: Assembly) -> None:
             continue
         axis, ua, ub, lo, hi = rails
         along_y = axis == "y"
-        ca, cb = columns_on_line(asm, ua, along_y), columns_on_line(asm, ub, along_y)
+        ca, cb = (columns_on_line(asm, u, along_y, lo, hi) for u in (ua, ub))
         if not ca or not cb:
             continue
         face_a = max((g[0] + g[2] / 2) if along_y else (g[1] + g[3] / 2) for g in ca)
@@ -78,12 +78,17 @@ def add_cranes(asm: Assembly) -> None:
         ))
 
 
-def columns_on_line(asm: Assembly, u: float, along_y: bool) -> list[tuple[float, float, float, float]]:
-    """Các cột thép (x, y, dx, dy) trên hàng cột dọc tại toạ độ u của trục ngắn, xếp theo trục dài."""
+def columns_on_line(asm: Assembly, u: float, along_y: bool, lo: float,
+                    hi: float) -> list[tuple[float, float, float, float]]:
+    """Các cột thép (x, y, dx, dy) trên hàng cột dọc tại toạ độ u của trục ngắn, xếp theo trục dài. Chỉ lấy từ lo tới
+    hi: khối hay nhà khác có thể đứng cùng hàng cột."""
     src = {f"{c.id}-": c.src for c in asm.frame.columns}
     out = []
     for cid, g in asm.steel_cols.items():
         p = src.get(cid[: cid.index("-", 2) + 1])
-        if p is not None and abs((p[0] if along_y else p[1]) - u) < EPS:
+        if p is None:
+            continue
+        across, along = (p[0], p[1]) if along_y else (p[1], p[0])
+        if abs(across - u) < EPS and lo - EPS < along < hi + EPS:
             out.append(g)
     return sorted(out, key=lambda g: g[1] if along_y else g[0])

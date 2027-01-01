@@ -340,3 +340,42 @@ def test_no_sample_has_an_opening_over_a_column(name):
 def test_clean_samples_stay_clean(name):
     ctx = ctx_of(name)
     assert [str(f) for f in run_rules(ctx) if f.nhom == "ket_cau"] == []
+
+
+# ───────────────────────── nhà có tầng hầm ─────────────────────────
+
+
+def basement_house(ramp_y: float) -> dict:
+    """Khối 10 × 12 m có hầm, cột ở mép phải tại y = 5; 9; 13; 17. Dốc rộng 3,5 m xuống từ bên phải."""
+    d = block({"H": (5, 5, 10, 12, "H1", "H1"), "K": (5, 5, 10, 12, "T1", "T1")}, tang=(("H1", 3.0), ("T1", 3.6)),
+              rong=40)
+    d["tang"][0]["ham"] = True
+    d["phong"][0]["loai"] = "de_xe"
+    d["ban_cong"] = [{"id": "SANH", "ten": "Sảnh", "tang": "T1", "hcn": {"x": 8, "y": 2, "rong": 4, "sau": 3}}]
+    d["doc_xe"] = [{"id": "DX1", "hcn": {"x": 15, "y": ramp_y, "rong": 17, "sau": 3.5}, "huong_xuong": "trai",
+                    "tang": "H1"}]
+    return d
+
+
+def test_column_in_the_middle_of_the_ramp_mouth_blocks_cars():
+    assert not hits(basement_house(9.25), "cot_chan_doc_xe")  # nằm gọn giữa hai cột
+    assert not hits(basement_house(13.4), "cot_chan_doc_xe")  # cột góc lấn mép dốc 16 cm, lọt trong bề dày tường chắn
+    found = hits(basement_house(7.0), "cot_chan_doc_xe")
+    assert [f.muc for f in found] == ["loi"] and "y = 9 m" in found[0].thong_diep
+
+
+def test_ground_floor_porch_is_not_a_cantilever_when_there_is_a_basement():
+    assert not hits(basement_house(9.25), "ban_cong_dua")  # sảnh sâu 3 m nằm trên đất
+
+
+def test_columns_may_stand_inside_a_car_park():
+    """Hai khối hầm liền nhau mở thông: hàng cột ở chỗ giáp đứng giữa chỗ để xe, không có tường che."""
+    d = block({"H": (5, 5, 10, 12, "H1", "H1"), "G": (15, 5, 10, 12, "H1", "H1")}, tang=(("H1", 3.0), ("T1", 3.6)),
+              rong=40)
+    d["tang"][0]["ham"] = True
+    d["phong"][0].update(loai="de_xe", mo_thong=["P-G"])
+    d["phong"][1]["loai"] = "de_xe"
+    assert not hits(d, "cot_trong_phong")
+    for p in d["phong"]:
+        p["loai"] = "khac"
+    assert hits(d, "cot_trong_phong")

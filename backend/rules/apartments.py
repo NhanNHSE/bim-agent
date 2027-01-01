@@ -35,9 +35,9 @@ FLATS_PER_LIFT = 70  # 2.4.2
 FIRE_LIFT_HEIGHT, FIRE_LIFT_DEPTH = 50.0, 9.0  # 2.4.3
 
 
-def _rule(ma: str, ten: str, nguon: str):
+def _rule(ma: str, ten: str, nguon: str, ca_khu: bool = False):
     APARTMENT_RULES.add(ma)
-    return rule(ma, "quy_chuan", ten, nguon, loai=APARTMENT)
+    return rule(ma, "quy_chuan", ten, nguon, loai=APARTMENT, ca_khu=ca_khu)
 
 
 # ───────────────────────── căn hộ và ban công ─────────────────────────
@@ -87,7 +87,7 @@ def flat_minimum(ctx: Context) -> Iterator[Hit]:
                         f"{compact(FLAT_MIN)} m² của căn hộ chung cư", p.id)
 
 
-@_rule("ty_le_can_nho", "Tỷ lệ căn hộ nhỏ hơn 45 m²", "qcvn04_2.2.4.2")
+@_rule("ty_le_can_nho", "Tỷ lệ căn hộ nhỏ hơn 45 m²", "qcvn04_2.2.4.2", ca_khu=True)
 def small_flat_share(ctx: Context) -> Iterator[Hit]:
     rooms = flats(ctx)
     if not rooms:

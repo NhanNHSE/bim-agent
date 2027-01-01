@@ -64,12 +64,18 @@ def _add_column(asm: Assembly, c: Column, run: list[str], tops: dict[str, float]
 
 
 def _behind_wall(asm: Assembly, p: P2, run: list[str], dx: float, dy: float) -> P2:
-    """Tâm cột trên mép nhà: lùi vào trong, sau lớp tường bao; cột giữa nhà thì giữ nguyên."""
+    """Tâm cột trên mép nhà: lùi vào trong, sau lớp tường bao; cột giữa nhà thì giữ nguyên. Chỉ cần một tầng có tường
+    bao là lùi: cột xưởng cao suốt đứng cạnh khối thấp thì tầng trên là tường ngoài."""
+    near = (-0.05, 0.0, 0.05)
+
+    def outside(side: list[P2]) -> bool:
+        return any(not any(inside_building(asm, q, [s]) for q in side) for s in run)
+
     x, y = p
     for sign in (-1.0, 1.0):
-        if not any(inside_building(asm, (p[0] + sign * 0.05, p[1] + e), run) for e in (-0.05, 0.0, 0.05)):
+        if outside([(p[0] + sign * 0.05, p[1] + e) for e in near]):
             x -= sign * (asm.st.t_ext + dx / 2)
-        if not any(inside_building(asm, (p[0] + e, p[1] + sign * 0.05), run) for e in (-0.05, 0.0, 0.05)):
+        if outside([(p[0] + e, p[1] + sign * 0.05) for e in near]):
             y -= sign * (asm.st.t_ext + dy / 2)
     return x, y
 

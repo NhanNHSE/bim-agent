@@ -40,7 +40,8 @@ paths.py              đường dẫn các thư mục dữ liệu, khai ở mộ
 number_format.py      viết số kiểu Việt Nam
 
 design/               bản thiết kế: khuôn mẫu (schema), đọc file (loader), kiểm nhất quán (consistency),
-                      câu hỏi hình học 2D (queries), tầng điển hình (typical), phát hiện khi kiểm (findings)
+                      câu hỏi hình học 2D (queries), tầng điển hình (typical), từng nhà đứng riêng (houses), phát hiện khi
+                      kiểm (findings)
 building/             bản thiết kế → mô hình → file IFC
   assembly/             lắp từng phần: tường, cửa, sàn, mái, lan can, thang… (bắt đầu từ assembler.py: `run`)
   library/              hình cửa, cột, lan can, cầu thang; bảng vật liệu; gói phong cách (styles/*.json)
@@ -75,7 +76,8 @@ hooks/                theo dõi dự án trực tiếp, gửi lệnh cho dự á
 screens/              mỗi màn một thư mục: start (bắt đầu), working (đang làm), result (kết quả), documents (bản vẽ,
                       chi phí), editor (chuyên sâu); QuestionScreen là màn hỏi lại
 lib/design/           phép tính trên bản thiết kế, không vẽ gì: kéo tường ngăn (innerWalls), tường ngoài (outerWalls),
-                      cửa (doorDrag), cột (columns); thêm/xoá phòng, cửa, tầng…
+                      cửa (doorDrag), cột (columns); thêm khối (addBlock), nhân bản (copyBlock), hầm và dốc xe
+                      (basement), cầu trục (cranes), phòng, cửa, tầng…
 lib/project/          kiểu dữ liệu dự án, chọn màn theo trạng thái, câu chữ
 lib/viewer3d.ts       trình xem 3D (three.js)
 styles/               mỗi màn một file; màu và cỡ chữ chung ở base.css
@@ -104,6 +106,9 @@ styles/               mỗi màn một file; màu và cỡ chữ chung ở base.
 | Thêm đường dẫn API | `backend/server/routes/`, phần xử lý để ở file cạnh nó trong `server/` |
 | Sửa một màn hình | thư mục của màn đó trong `frontend/src/screens/`, kiểu dáng ở `frontend/src/styles/` |
 | Thêm nút việc ở màn chuyên sâu | `frontend/src/lib/design/actions.ts` |
+| Đổi chỗ đặt, cỡ của khối mới | `frontend/src/lib/design/addBlock.ts`; cửa bị che thì `coveredDoors.ts` |
+| Đổi cách chia hàng cột khung | `backend/building/frame.py` (`bay_lines`) và bản giống hệt ở `frontend/src/lib/design/columnLines.ts` |
+| Đổi cách chép khối, chép cả nhà | `frontend/src/lib/design/copyPlacement.ts` (đặt ở đâu), `copyParts.ts` (chép gì) |
 | Đổi giới hạn khi kéo tường ngăn, tường ngoài | `frontend/src/lib/design/walls.ts` (chung), `outerWallLimits.ts` (tường ngoài) |
 | Đổi thứ gì đi theo khi kéo tường ngoài (mái, ban công, bậc, cột) | `frontend/src/lib/design/followers.ts` |
 | Đổi chỗ đặt được cửa, cột khi kéo | `frontend/src/lib/design/doorDrag.ts`, `columns.ts` |

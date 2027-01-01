@@ -84,5 +84,6 @@ def tower() -> dict:
         "mai": [{"id": "MAI", "kieu": "bang", "hcn": _hcn(5, 8, 24, 12), "tren_tang": "T3"},
                 {"id": "MAIT", "kieu": "bang", "hcn": _hcn(17, 13, 6, 7), "tren_tang": "TUM", "tuong_chan_m": 0.6}],
         "bac": [{"id": "BAC", "hcn": _hcn(21, 6.5, 4, 1.5), "huong_xuong": "truoc"}],
-        "doc_xe": [{"id": "DX", "hcn": _hcn(8, 20, 4, 20), "huong_xuong": "truoc", "tang": "H1"}],
+        # nằm gọn giữa hai cột ở x = 9 và 13
+        "doc_xe": [{"id": "DX", "hcn": _hcn(9, 20, 4, 20), "huong_xuong": "truoc", "tang": "H1"}],
     }

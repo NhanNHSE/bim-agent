@@ -204,6 +204,21 @@ button.mo-nut:hover {
   gap: 8px;
 }
 
+.hoi-cach {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: var(--bo-o);
+  background: var(--nen);
+  font-size: 14px;
+}
+
+.hoi-cach .nut-chu {
+  min-height: 36px;
+  padding: 0 8px;
+}
+
 .hai-cot-sua {
   display: flex;
   flex-wrap: wrap;

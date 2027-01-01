@@ -64,6 +64,10 @@ export function itemTitle({ muc, it }: SelectedItem, form: EditorForm): string {
       return `Cột ${it.id}`;
     case "bac":
       return `Bậc tam cấp ${it.id}`;
+    case "doc_xe":
+      return `Dốc xe ${it.id}`;
+    case "cau_truc":
+      return `Cầu trục ${it.id}`;
     case "khu_dat":
       return "Khu đất";
     case "phong_cach":

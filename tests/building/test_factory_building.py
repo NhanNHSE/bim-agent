@@ -139,6 +139,19 @@ def test_crane_rail_leaves_room_under_the_eaves():
     assert "1,5 m" in msg
 
 
+def test_crane_cannot_run_through_a_bay_with_a_tall_office_in_it():
+    msg = errors(with_(lambda d: d["cau_truc"][0].update(nhip=1)))["cau_truc"][0]
+    assert "vướng khối VP" in msg  # văn phòng hai tầng cao 9 m, ray ở 6,5 m
+
+    def low_office(d):
+        d["cau_truc"][0]["nhip"] = 1
+        d["khoi"][1]["den_tang"] = "T1"  # cao 4,5 m: cầu trục chạy phía trên
+        d["phong"] = [p for p in d["phong"] if p["id"] != "VP2"]
+        d["cua"] = [c for c in d["cua"] if c["phong"] != "VP2"]
+
+    assert "cau_truc" not in errors(with_(low_office))
+
+
 # ───────────────────────── dựng: tường, sàn, khung thép ─────────────────────────
 
 
@@ -169,6 +182,27 @@ def test_hall_walls_are_a_brick_base_then_metal_cladding_rising_in_one_piece(asm
         assert e.origin[2] == pytest.approx(1.5) and top_of(e) == pytest.approx(9.2)
     assert sum(e.props["dai_m"] for e in clad) == pytest.approx(2 * (30 + 40), abs=0.01)
     assert not [e for e in els(asm, "IfcWall", "SOLIDWALL") if e.storey == "T2"]
+
+
+def test_hall_wall_continues_above_a_lower_annex():
+    """Khối một tầng áp vào xưởng: tường xưởng phía trên nóc khối đó vẫn phải có, không hở vào lòng xưởng."""
+    from backend.building.assembly.assembler import Assembly
+
+    d = xuong()
+    d["khoi"].append({"id": "KHO", "hcn": {"x": 35, "y": 10, "rong": 5, "sau": 10}, "tu_tang": "T1", "den_tang": "T1"})
+    d["phong"].append({"id": "KHO", "ten": "Kho", "tang": "T1", "loai": "kho",
+                       "hcn": {"x": 35, "y": 10, "rong": 5, "sau": 10}})
+    a = Assembly(bt_of(d)).run()
+    walls = [w for w in a.walls["T2"] if abs(w.a[0] - 35) < 1e-6 and abs(w.b[0] - 35) < 1e-6]
+    spans = sorted(tuple(sorted((w.a[1], w.b[1]))) for w in walls)
+    assert spans == [(5, 10), (10, 20), (20, 45)]  # kín cả mặt phải của xưởng
+    above = next(w for w in walls if sorted((w.a[1], w.b[1])) == [10, 20])
+    assert [e.name for e, _, _ in above.parts] == ["Tôn sóng ốp tường"]  # không có chân gạch ở lưng chừng
+    bottom, top = above.parts[0][1], above.parts[-1][2]
+    assert bottom < 4.5 < top and top == pytest.approx(max(z1 for w in walls for _, _, z1 in w.parts))
+    # cột xưởng cạnh khối đó cũng đứng sau lớp tôn, không lòi ra trên nóc
+    beside = [x + dx / 2 for x, y, dx, _ in a.steel_cols.values() if 34 < x < 36 and 9 < y < 21]
+    assert len(beside) >= 2 and max(beside) <= 35 - a.st.t_ext + 1e-6
 
 
 def test_openings_cut_each_wall_layer_they_cross(asm):
@@ -307,6 +341,25 @@ def test_crane_runs_on_runway_beams_along_its_span(asm):
     zs = [v[2] for it in crane.items for v in it.mesh.verts]
     assert max(zs) < 9.0 and min(zs) > 0  # nằm dưới đỉnh cột, móc cẩu chưa chạm sàn
     assert len([e for e in els(asm, "IfcMember") if e.props.get("loai") == "vai_cot"]) == 2 * 6
+
+
+def test_crane_ignores_columns_of_another_house_on_the_same_rows(tmp_path):
+    """Nhà thứ hai đứng nối đuôi, trùng hàng cột: dầm ray chỉ chạy trong khối có cầu trục, mô hình ghi ra được."""
+    from backend.building.assembly.assembler import Assembly
+    from backend.building.ifc_writer import write
+
+    d = xuong()
+    hall = next(k for k in d["khoi"] if k["id"] == d["cau_truc"][0]["khoi"])
+    length = hall["hcn"]["sau"]
+    d["khu_dat"]["dai_m"] += length + 10
+    twin = copy.deepcopy(hall)
+    twin.update(id="X2", hcn={**hall["hcn"], "y": hall["hcn"]["y"] + length + 6})
+    d["khoi"].append(twin)
+    d["phong"].append({"id": "P-X2", "ten": "Xưởng 2", "tang": "T1", "loai": "xuong", "hcn": dict(twin["hcn"])})
+    a = Assembly(bt_of(d)).run()
+    runway = [e for e in els(a, "IfcBeam") if e.props.get("loai") == "dam_ray"]
+    assert len(runway) == 2 * 5 and sum(e.props["dai_m"] for e in runway) == pytest.approx(2 * length)
+    write(a.model, tmp_path / "hai-nha.ifc")
 
 
 def test_roller_door_has_slats_guides_and_a_coil_box(asm):

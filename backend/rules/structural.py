@@ -13,8 +13,9 @@ from typing import get_args
 from backend.building.assembly.records import WallRef
 from backend.building.frame import Beam, Panel
 from backend.building.geometry.plan import Pt, Rect, point_in_loop
+from backend.building.library.stair_shapes import RAMP_WALL
 from backend.building.model import Extrusion
-from backend.design.queries import rect
+from backend.design.queries import ramp_low_edge, rect
 from backend.design.schema import LoaiCongTrinh
 from backend.number_format import metres, trimmed
 from backend.rules.base import NHA_O, Context, element_points, error, hint, rule, seg_distance, warning
@@ -115,7 +116,7 @@ def _cantilever(b_rect: Rect, rects: list[Rect]) -> float | None:
 def balconies(ctx: Context):
     for b in ctx.bt.ban_cong:
         i = ctx.bt.storey_index(b.tang)
-        if i == 0 or not b.co_san:
+        if i <= ctx.bt.ground_index or not b.co_san:  # sảnh, hiên tầng 1 nằm trên nền đất
             continue
         r = rect(b.hcn)
         below = ctx.bt.tang[i - 1].id
@@ -230,6 +231,25 @@ def openings_over_columns(ctx: Context):
             cid, ov = hit
             yield error(f"cửa {c.id} đè lên cột {cid} {metres(ov)} theo chiều dài tường; {_clear_of(ctx, c, blocking)}",
                         c.id, cid)
+
+
+@rule("cot_chan_doc_xe", "ket_cau", "Cột không đứng giữa lối xe xuống hầm", "nguyen_tac")
+def columns_in_ramp_mouth(ctx: Context):
+    """Chân dốc là chỗ xe chui qua tường hầm: cột nằm trong tường ở đó chắn lối xe. Cột nằm gọn trong bề dày tường chắn
+    hai bên dốc thì được."""
+    for d in ctx.bt.doc_xe:
+        (ax, ay), (bx, by) = ramp_low_edge(d)
+        across_x = abs(ay - by) < EPS  # chân dốc chạy theo trục x
+        (lo, hi), line = (sorted((ax, bx)), ay) if across_x else (sorted((ay, by)), ax)
+        lo, hi = lo + RAMP_WALL, hi - RAMP_WALL  # lối xe thật, giữa hai tường chắn
+        for c in ctx.frame.columns:
+            (along, size), cross = ((c.x, c.bx), c.y) if across_x else ((c.y, c.by), c.x)
+            if d.tang not in c.storeys or abs(cross - line) > ctx.style.t_ext + COLUMN_REACH:
+                continue
+            if min(hi, along + size / 2) - max(lo, along - size / 2) > OVERLAP:
+                axis = "x" if across_x else "y"
+                yield error(f"cột {c.id} đứng giữa chân dốc xe {d.id}, xe không vào hầm được; dời dốc cho nằm giữa hai "
+                            f"cột (cột này ở {axis} = {trimmed(along)} m)", d.id, c.id)
 
 
 def _clear_of(ctx: Context, c, blocking: list[list]) -> str:

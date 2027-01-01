@@ -18,7 +18,8 @@ ROAD_W, WALK_W, KERB = 7.0, 2.0, 0.12  # đường trước lô đất (y < 0): 
 def ground(lo: Vector, hi: Vector, site: dict | None, objs) -> None:
     """Mặt cỏ rộng (che hết phần trời phía dưới đường chân trời) và sân lát phía trước nhà trong khu đất.
 
-    Chỗ có dốc xe xuống hầm thì khoét lỗ trên cỏ và sân lát để nhìn thấy bản dốc.
+    Chỗ có dốc xe xuống hầm thì khoét lỗ trên cỏ và sân lát để nhìn thấy bản dốc. Cỏ cũng khoét ở chỗ có sân: hai mặt
+    chồng sát nhau thì nhìn từ xa cỏ hiện đè lên sân.
     """
     z = float(site["cot_san_m"]) if site else lo.z
     holes = []
@@ -30,8 +31,7 @@ def ground(lo: Vector, hi: Vector, site: dict | None, objs) -> None:
     cx, cy = (lo.x + hi.x) / 2, (lo.y + hi.y) / 2
     grass = build_material("co", grass_spec)
     vary_brightness(grass)
-    road = [(cx - 1500, -ROAD_W - 2 * WALK_W, cx + 1500, 0.0)] if site else []
-    _plane("mat_co", (cx - 1500, cy - 1500, cx + 1500, cy + 1500), z - 0.01, grass, [*holes, *road])
+    paved = [(cx - 1500, -ROAD_W - 2 * WALK_W, cx + 1500, 0.0)] if site else []  # đường và vỉa hè vẽ ở `surroundings`
     if site:
         walls = [ob for ob in objs if ob.get("ifc_class") == "IfcWall" and bbox([ob])[0].z >= z - 0.05]  # bỏ tường hầm
         wlo, whi = bbox(walls) if walls else (lo, hi)
@@ -41,7 +41,9 @@ def ground(lo: Vector, hi: Vector, site: dict | None, objs) -> None:
             key = site.get("san_truoc")  # gói phong cách có vật liệu sân riêng (vd gạch bát sân chùa)
             mat = material(key) if key in MATERIALS else build_material("san_lat", pave)
             x0, x1 = max(0.0, wlo.x - 1.0), min(float(site["rong_m"]), whi.x + 1.0)
-            _plane("san_truoc", (x0, 0.0, x1, front), z - 0.005, mat, holes)
+            _plane("san_truoc", (x0, 0.0, x1, front), z - 0.01, mat, holes)
+            paved.append((x0, 0.0, x1, front))
+    _plane("mat_co", (cx - 1500, cy - 1500, cx + 1500, cy + 1500), z - 0.01, grass, [*holes, *paved])
 
 
 def surroundings(site: dict) -> None:

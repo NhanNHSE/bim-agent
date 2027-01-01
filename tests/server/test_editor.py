@@ -184,6 +184,9 @@ def test_compare_lists_changes_in_plain_words():
         "Thêm cột C1",
     ]
     assert design_diff.compare_designs(a, a) == []
+    b = {**a, "phong": [*a["phong"], {"id": "WC1", "ten": "WC nam", "tang": "T1", "loai": "ve_sinh",
+                                      "hcn": {"x": 0, "y": 0, "rong": 2, "sau": 2}}]}
+    assert design_diff.compare_designs(a, b) == ["Thêm WC nam (WC1)"]  # chữ viết tắt không thành "wC"
 
 
 def test_version_history_says_who_made_each_version_and_how_it_checked(tmp_path):

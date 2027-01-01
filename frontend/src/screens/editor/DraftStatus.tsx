@@ -69,6 +69,25 @@ export function QuickCheckPanel({ check, hasDraft, itemKey }: {
   );
 }
 
+const SHOWN_CHANGES = 8; // thêm hay nhân bản cả khối sinh vài chục dòng; phần sau gập lại để nút dựng không bị đẩy xuống
+
+function ChangeList({ changes }: { changes: string[] }) {
+  const rows = (list: string[]) => list.map((t, i) => <li key={i}>{t}</li>);
+  // thừa một, hai dòng thì hiện luôn, gập lại không gọn hơn
+  const shown = changes.length <= SHOWN_CHANGES + 2 ? changes.length : SHOWN_CHANGES;
+  return (
+    <>
+      <ul className="ds-thay-doi">{rows(changes.slice(0, shown))}</ul>
+      {changes.length > shown && (
+        <details className="van-de-muc">
+          <summary>Xem thêm {changes.length - shown} thay đổi</summary>
+          <ul className="ds-thay-doi">{rows(changes.slice(shown))}</ul>
+        </details>
+      )}
+    </>
+  );
+}
+
 export function DraftBar({ projectId, state, onDiscard }: {
   projectId: string;
   state: DesignState;
@@ -94,11 +113,7 @@ export function DraftBar({ projectId, state, onDiscard }: {
       <h2 id="tieu-de-nhap" className="nho-hon">
         Thay đổi chưa dựng ({draft.thay_doi.length})
       </h2>
-      <ul className="ds-thay-doi">
-        {draft.thay_doi.map((t, i) => (
-          <li key={i}>{t}</li>
-        ))}
-      </ul>
+      <ChangeList changes={draft.thay_doi} />
       {draft.cu && (
         <p className="luu-y">
           Bản nháp này sửa từ phiên bản {draft.tu_ban}, nhưng sau đó đã có phiên bản {state.phien_ban}. Dựng bản nháp sẽ thay

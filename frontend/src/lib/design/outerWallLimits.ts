@@ -2,36 +2,22 @@
 // và tầng dưới, kích thước nhỏ nhất của khối và mái.
 import { lowerCase } from "../format";
 import { craneCountsBays, MAX_BAY, MIN_BAY, openSpans, type BlockFace, type BuildingLine } from "./buildingLines";
-import { columnRect, type Follower } from "./followers";
+import type { Follower } from "./followers";
 import {
   axisRange, blockOnStorey, crossRange, isHorizontal, overlapLength, sharedSpan, SIDES, storeyIndex, subtract,
   TOLERANCE, type Axis, type Span,
 } from "./geometry";
 import { groundStoreyId } from "./items";
-import type { BanThietKe, HCN, Mai } from "./types";
+import { outdoorItems, roofReach, TRIM, type OutdoorItem } from "./site";
+import type { BanThietKe, HCN } from "./types";
 import { MIN_ROOM_WIDTH, type LimitFinder } from "./walls";
 
 const BLOCK_GAP = 0.6; // m: không kéo sát vào khối nhà khác
-const TRIM = 0.15; // m: phào tầng, phào quanh cửa, nền và mép ban công nhô ra ngoài mặt tường
-const CURVED_CORNER = 1.1; // m: đầu đao mái cong vươn thêm ngoài độ vươn khai báo
-
-type Item = { id: string; name: string; hcn: HCN; storey: number };
 
 /** Mục ngoài trời không đi theo tường: ban công, bậc, dốc xe, cột. */
-function fixedItems(design: BanThietKe, followers: Follower[]): Item[] {
-  const ground = storeyIndex(design, groundStoreyId(design)!);
+function fixedItems(design: BanThietKe, followers: Follower[]): OutdoorItem[] {
   const moving = new Set(followers.map((f) => f.id));
-  const all: Item[] = [
-    ...(design.ban_cong ?? []).map((b) => ({
-      id: b.id, name: lowerCase(b.ten), hcn: b.hcn, storey: storeyIndex(design, b.tang),
-    })),
-    ...(design.bac ?? []).map((b) => ({ id: b.id, name: `bậc ${b.id}`, hcn: b.hcn, storey: ground })),
-    ...(design.doc_xe ?? []).map((d) => ({ id: d.id, name: `dốc xe ${d.id}`, hcn: d.hcn, storey: ground })),
-    ...(design.cot ?? []).map((c) => ({
-      id: c.id, name: `cột ${c.id}`, hcn: columnRect(c), storey: storeyIndex(design, c.tang),
-    })),
-  ];
-  return all.filter((x) => !moving.has(x.id));
+  return outdoorItems(design).filter((x) => !moving.has(x.id));
 }
 
 export function limitOutside(limits: LimitFinder, design: BanThietKe, line: BuildingLine, followers: Follower[]) {
@@ -95,14 +81,8 @@ function limitByLot(limits: LimitFinder, design: BanThietKe, { axis, v }: Buildi
   }
 }
 
-/** Mái dốc vươn ra khỏi mặt tường bao xa; độ vươn mặc định như máy chủ. */
-function roofReach({ kieu, vuon_m = 0.8 }: Mai): number {
-  if (kieu === "bang") return 0;
-  return vuon_m + (kieu === "cong" ? CURVED_CORNER : 0);
-}
-
 /** Thu vào thì khối không hẹp quá, và mục gắn ở hai tường vuông góc vẫn còn tường để gắn. */
-function limitByFace(limits: LimitFinder, { block, side, from, to }: BlockFace, axis: Axis, fixed: Item[]) {
+function limitByFace(limits: LimitFinder, { block, side, from, to }: BlockFace, axis: Axis, fixed: OutdoorItem[]) {
   const [a, b] = axisRange(block.hcn, axis);
   const tooNarrow = `khối ${block.id} sẽ hẹp dưới 0,9 m`;
   if (side === "low") limits.atLeast(a + MIN_ROOM_WIDTH, tooNarrow);
@@ -133,7 +113,7 @@ function limitByCrane(limits: LimitFinder, design: BanThietKe, { block, side }: 
 /** Tầng trên không hẫng: thu tầng dưới vào không quá tường tầng trên, nới tầng trên ra không quá mép tầng dưới. Phần nằm
  * dưới tầng 1 thì bỏ qua, vì nhà ngoài phạm vi tầng hầm đứng trên nền đất. */
 function limitByStoreys(
-  limits: LimitFinder, design: BanThietKe, { axis, v, faces }: BuildingLine, f: BlockFace, fixed: Item[],
+  limits: LimitFinder, design: BanThietKe, { axis, v, faces }: BuildingLine, f: BlockFace, fixed: OutdoorItem[],
 ) {
   const ground = storeyIndex(design, groundStoreyId(design)!);
   const above = f.to + 1;

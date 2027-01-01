@@ -82,7 +82,7 @@ Mọi file đều sinh từ **cùng một mô hình IFC**. Sửa mô hình thì 
       Ngoài ra còn có:
       <ul>
         <li>sửa bằng lời ("thêm một cửa sổ ở phòng ngủ 2") và hoàn tác;</li>
-        <li><b>chế độ chuyên sâu</b>: kéo tường, cửa, cột ngay trên mặt bằng, sửa từng thông số, bản nháp kiểm tra nhanh, lịch sử và so sánh phiên bản;</li>
+        <li><b>chế độ chuyên sâu</b>: kéo tường, cửa, cột ngay trên mặt bằng, thêm và nhân bản khối nhà, thêm tầng hầm, dốc xe, cầu trục, sửa từng thông số, bản nháp kiểm tra nhanh, lịch sử và so sánh phiên bản;</li>
         <li>xem từng vòng agent đã làm gì;</li>
         <li>dùng được trên điện thoại và bằng bàn phím.</li>
       </ul>

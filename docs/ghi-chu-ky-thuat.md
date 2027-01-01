@@ -106,7 +106,7 @@ phiên: out/phien/<ngày-giờ>/  mo-ta.txt, vNNN.json, ifc/, xem/, nhat-ky.json
 - Căn mẫu cố tình sai: `designs/<loai>-mau-loi.json` sinh bằng `scripts/make_faulty_designs.py` từ căn mẫu đã
   duyệt cộng một lô thao tác `agent.tools.apply_ops` (mỗi lỗi một dòng `gia_dinh`). tests/rules/test_faulty_designs.py khóa
   đúng các phát hiện mới so với căn mẫu và kiểm file trên đĩa khớp script. Tên phòng, tầng đặt giữa câu thông báo đi
-  qua `rules.base.thuong` (chỉ viết thường chữ đầu: "phòng học A2", "WC nam"). Agent sửa được mọi mục của khuôn mẫu
+  qua `rules.base.lower_first` (chỉ viết thường chữ đầu: "phòng học A2", "WC nam"). Agent sửa được mọi mục của khuôn mẫu
   trừ `khuon` (`LIST_SECTIONS`, `VALUE_SECTIONS` có cả `cau_truc`, `cap_hoc`, `so_cong_nhan`; test khóa).
 - Khung (`building/frame.py`) liên quan: `support_beams()` thêm dầm đỡ (`kind = "do"`) ở sàn ngay dưới khối bắt đầu
   từ tầng trên, theo tim tường các cạnh nằm trên sàn mà chưa có dầm, kéo tới dầm vuông góc gần nhất và chia nhịp ở mỗi
@@ -146,6 +146,27 @@ phiên: out/phien/<ngày-giờ>/  mo-ta.txt, vNNN.json, ifc/, xem/, nhat-ky.json
   - Mặt tường cách ranh đất 0,15 m (`TRIM`) vì phào tầng nhô ra tới 0,14 m; mái dốc cộng thêm độ vươn.
   - `backend/server/draft._avoid_columns` dời mọi cửa trúng cột một lượt rồi kiểm một lần (0,1–0,3 s mỗi lần kiểm); cửa nào chưa
     ổn thì bỏ ra. Chỉ chạy cho cửa có mã trong `keo`; sửa bằng số thì giữ đúng số người dùng gõ.
+- Nút thêm, nhân bản khối, hầm, dốc xe, cầu trục (quyết định 95), ở `frontend/src/lib/design/`:
+  - Mỗi nút trả về một lô thao tác (`ops.EditBatch`, mã mới không trùng cả mã vừa xoá trong lô), câu báo và `movable`: các cửa máy
+    chủ được dời khi trúng cột. Có nhiều cách thì trả `choices`, `ItemActions.tsx` hỏi.
+  - `addBlock.findSpot` chấm điểm từng chỗ đặt: rộng thì cộng; che cửa sổ, lệch hàng cột, chắn lối ra thì trừ. Khối thấp hơn nhà
+    tránh áp vào buồng thang: tường trệt ở đó thành tường trong, mỏng hơn tường ngoài tầng trên, lòng thang rộng ra và vế thang
+    thành rộng hơn chiếu tới.
+  - `copyBlock.ts` nhân bản khối cùng mọi thứ trong nó; xưởng thì không chép văn phòng bên trong, chỗ đó thành nền xưởng.
+  - Hàng cột tính ở `columnLines.ts`, chia từng bước như `frame.bay_lines` của máy chủ (đối chiếu 968 khối ở 202 bản thiết kế,
+    không lệch). Sửa cách chia ở một bên thì sửa cả bên kia, test `columnLines.test.ts` giữ số của máy chủ.
+  - Dốc xe (`basement.ts`) không quá 15 %, đặt giữa hai hàng cột của hầm. Luật `cot_chan_doc_xe` báo khi cột lấn vào lối xe, tức
+    khoảng giữa hai tường chắn dốc (`RAMP_WALL`); cột góc lấn mép dốc trong bề dày tường chắn thì được.
+  - Cầu trục thứ hai bỏ qua nhịp có văn phòng cao tới gần ray (`consistency._check_crane_path` giữ cùng ngưỡng 1 m).
+- Màn chuyên sâu tải lại khi việc nền xong. Trùng lúc đang lưu thì `screens/editor/draftSync.ts` giữ bản vừa lưu rồi tải lại sau;
+  trước đây cả hai câu trả lời bị bỏ, thay đổi đã lưu mà không hiện và mục vừa thêm không được chọn.
+- Nhiều nhà trên một khu đất: `design/houses.py` tách các khối chạm nhau thành từng nhà. Luật nhóm `quy_chuan` chạy cho từng nhà,
+  lời báo mở đầu bằng "nhà gồm khối …"; luật tính cho cả khu đất thì khai `ca_khu=True` (mật độ xây dựng, vượt ranh đất, tỷ lệ căn
+  hộ nhỏ). Hai nhà đứng cùng hàng cột: `cranes.columns_on_line` chỉ lấy cột trong khối có cầu trục, không thì sinh dầm ray dài 0 m
+  và không ghi được IFC.
+- Khối thấp áp vào xưởng: tường xưởng phía trên nóc khối đó vẫn phải dựng (`walls.add_storey_walls`), và cột xưởng ở đó vẫn lùi
+  sau lớp tôn (`steel_frame._behind_wall` xét từng tầng). Trước đây tầng trên bị hở, rồi cột lòi ra ngoài.
+- So hai cạnh của khối để chọn trục thì trừ sai số `EPS`: khối vuông có cạnh 9,000000000000002 m từng đổi trục chia cột.
 - Dốc xe (`BanThietKe.doc_xe`, quyết định 38): `design.queries.ramp_geometry` tính chiều dài, độ sâu, độ dốc;
   `circulation.add_ramps()` dựng IfcRamp (`stair_shapes.ramp`) và khoét cửa xe `<dốc>-LO` vào tường hầm tìm bằng `wall_on()`. Render
   (`landscape.ground`) khoét mặt cỏ và sân lát theo hình bao của IfcRamp; máy ảnh bỏ các đỉnh dưới cốt sân khi đặt khung.
@@ -239,6 +260,7 @@ eval/cases.toml ─► mỗi ca × 3 lần: phiên agent ở eval/ket-qua/<đợ
 
 - Vật liệu lấy theo tên kiểu bề mặt trong IFC, tra bảng `backend/building/library/materials.json`. Vật liệu có `van` dùng bộ ảnh PBR trong `.tools/textures/<van>/` (Color, Roughness, Displacement), không cần UV: chiếu hộp theo toạ độ thế giới (`co_van_m` = kích thước thật của một ô ảnh); mái (`anh_xa: "mai"`) trải ảnh dọc theo dốc mái. `nhuom` nhân màu `mau` vào ảnh, `loi` là độ nổi khối.
 - Nền cỏ rộng 3 km (che hết phần trời dưới đường chân trời) ở cao độ sân `cot_san_m` (đọc từ pset `BimAgent_KhuDat` của `IfcSite`), sân lát trước nhà rộng bằng công trình (không tính tường hầm). Chỗ có IfcRamp thì cỏ và sân lát được khoét lỗ.
+- Các mặt nằm ngang (cỏ, sân lát, đường) không được chồng nhau cách vài mm: nhìn từ xa bộ đệm độ sâu không phân biệt nổi, cỏ hiện đè lên sân (gặp ở nhà xưởng, chung cư). Chỗ có sân, đường thì khoét mặt cỏ.
 - Máy ảnh: hướng nhìn cố định, khoảng cách tìm nhị phân sao cho mọi đỉnh của công trình nằm gọn trong khung; căn giữa bằng dịch ống kính (shift), nên ảnh tầm mắt giữ các cạnh đứng thẳng.
 - Nắng chiếu từ phía trước bên phải (`sun_azimuth` 300°, cao 38°): mặt tiền sáng, mặt bên trái trong bóng, có bóng đổ rõ.
 - Tham số góc nhìn, nắng, độ phơi sáng có thể đổi qua `extra` của `runner.render()` (`azimuth`, `elevation`, `eye_azimuth`, `sun_azimuth`, `sun_elevation`, `exposure`, `fill`).
