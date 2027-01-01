@@ -157,6 +157,14 @@
     "xac_nhan": true,
     "ghi_chu": "Luật giả định bậc chịu lửa I, cấp S0 (mức khắt khe ít nhất). Nhà xưởng (H.3) chưa kiểm."
   },
+  "qcvn06_e": {
+    "van_ban": "QCVN 06:2022/BXD Quy chuẩn kỹ thuật quốc gia về an toàn cháy cho nhà và công trình (văn bản hợp nhất số 92/2026/VBHN-TT-BXD ngày 28/9/2026, gồm Sửa đổi 1:2023)",
+    "dieu": "4.34 và phụ lục E",
+    "trich": "4.34: Phải bảo đảm khoảng cách phòng cháy chống cháy giữa các nhà (quy định tại E.1 và E.2 trong Phụ lục E) hoặc khoảng cách phòng cháy chống cháy theo đường ranh giới (quy định tại E.3 trong Phụ lục E) tương ứng với diện tích lỗ mở không được bảo vệ chống cháy của tường ngoài nhà. Bảng E.1 (bậc I, II, III, S0): 6 m giữa các nhà ở, nhà công cộng; 10 m tới nhà sản xuất, nhà kho. Bảng E.2 (S0, hạng A, B, C): 9 m. CHÚ THÍCH E.1: gara để xe tương tự như nhà kho; nhà hành chính - phụ trợ trong cơ sở công nghiệp tương tự như nhà công cộng. Bảng E.1 CHÚ THÍCH 5, 6: không quy định khoảng cách giữa các nhà ở và công trình phục vụ sinh hoạt, giữa các nhà công cộng khi tổng diện tích đất xây dựng (gồm cả đất không xây dựng giữa chúng) không vượt quá diện tích tầng lớn nhất của một khoang cháy (Phụ lục H).",
+    "url": "https://datafiles.chinhphu.vn/cpp/files/vbpq/2026/10/92-vbhn-bxd.signed.pdf",
+    "xac_nhan": true,
+    "ghi_chu": "Giả định bậc chịu lửa I–III, cấp S0; nhà sản xuất, nhà kho, gara hạng C; tường xây đạt E 120; tôn và kính là phần không được bảo vệ. Chưa xét chữa cháy tự động (được giảm khoảng cách), tường ngăn cháy loại 1, khoảng cách tới khu đất bên cạnh và đường cho xe chữa cháy (mục 6.2). Chú thích 2a của Bảng E.2 viết cho nhà bậc III, IV; luật lấy diện tích của bậc IV, hạng C."
+  },
   "qcvn06_3.4.13": {
     "van_ban": "QCVN 06:2022/BXD Quy chuẩn kỹ thuật quốc gia về an toàn cháy cho nhà và công trình (văn bản hợp nhất số 572-VBHN, Công báo 26/10/2026, gồm Sửa đổi 1:2023)",
     "dieu": "3.4.13",

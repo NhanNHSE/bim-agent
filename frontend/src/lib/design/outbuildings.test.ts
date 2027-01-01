@@ -54,7 +54,7 @@ describe("nhà bảo vệ, nhà xe", () => {
   it.each(SAMPLES)("%s: chỗ nào cũng nằm trong đất, cách nhà, không chắn lối ra, xe vào được", (name) => {
     const design = sample(name);
     const lot: HCN = { x: 0, y: 0, rong: design.khu_dat.rong_m, sau: design.khu_dat.dai_m };
-    expect(both(design).length).toBeGreaterThan(2);
+    expect(both(design).length).toBeGreaterThan(name === "van-phong" ? 1 : 2); // văn phòng: sân sau hẹp, chỉ còn nhà bảo vệ
     for (const [label, x] of both(design)) {
       const { block: { hcn } } = added(design, x);
       expect(isInside(grow(hcn, 0.3), lot), label).toBe(true);

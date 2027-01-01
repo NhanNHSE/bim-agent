@@ -3,7 +3,7 @@
 // Tìm chỗ ở copyPlacement.ts, chép ở copyParts.ts.
 import { carriedWith, carrierOf, houseOf, insideHall } from "./blockGroups";
 import { copyGroup } from "./copyParts";
-import { detachedSpot, groupOf, slidingSpot, whyNoRoom, WIDE_GAP, type Group } from "./copyPlacement";
+import { detachedSpot, groupOf, slidingSpot, whyNoRoom, wideGap, type Group } from "./copyPlacement";
 import { distinctChoices } from "./distinctChoices";
 import { emptyFloor } from "./emptyFloor";
 import {
@@ -94,8 +94,8 @@ function copyDetached(design: BanThietKe, khoi: Khoi[]): ActionResult | Choices 
     const spot = detachedSpot(design, g, axis, sign, mirrored);
     if (!spot) return [];
     const gap = `${formatNumber(spot.gap, 1)} m`;
-    const note = spot.gap < WIDE_GAP - 0.05 ? `Hai nhà chỉ cách nhau ${gap} vì khu đất không đủ rộng.` : "";
+    const note = spot.gap < wideGap(design, g) - 0.05 ? `Hai nhà chỉ cách nhau ${gap} vì khu đất không đủ rộng.` : "";
     return [{ label: `${label}, cách ${gap}`, edit: copyGroup(design, g, spot.at, note) }];
   });
-  return offer("Đặt bản sao ở đâu?", distinctChoices(design, options), { error: whyNoRoom(design, khoi) });
+  return offer("Đặt bản sao ở đâu?", distinctChoices(design, options), { error: whyNoRoom(design, g) });
 }

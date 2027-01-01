@@ -60,7 +60,7 @@ def lower_first(ten: str) -> str:
     return ten[:1].lower() + ten[1:]
 
 
-def _short_list(ids: list[str]) -> str:
+def short_list(ids: list[str]) -> str:
     return ", ".join(ids) if len(ids) <= 3 else f"{ids[0]} và {len(ids) - 1} khối nữa"
 
 
@@ -164,7 +164,7 @@ class Context:
         each = houses(self.bt)
         if len(each) == 1:
             return [("", self)]
-        return [(f"nhà gồm khối {_short_list([k.id for k in h.khoi])}: ", Context(h)) for h in each]
+        return [(f"nhà gồm khối {short_list([k.id for k in h.khoi])}: ", Context(h)) for h in each]
 
     def clear_height(self, p: Phong) -> float:
         """Chiều cao thông thủy của phòng: từ mặt sàn tới đáy sàn tầng trên."""

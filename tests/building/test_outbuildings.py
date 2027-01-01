@@ -15,7 +15,7 @@ from backend.paths import DESIGNS
 from backend.rules import quick_check
 
 GUARD = {"x": 1.0, "y": 1.0, "rong": 3.6, "sau": 3.0}
-SHED = {"x": 1.0, "y": 8.0, "rong": 5.0, "sau": 15.0}
+SHED = {"x": 1.0, "y": 10.5, "rong": 5.0, "sau": 15.0}  # cách nhà bảo vệ 6,5 m: nhà xe để hở phải cách hơn 6 m
 
 
 def school(**block) -> dict:
@@ -44,7 +44,7 @@ def inside(p, h) -> bool:
 
 def test_levels_depend_on_where_you_stand():
     bt = BanThietKe.model_validate(school())
-    guard, shed, main = (2, 2), (3, 12), (20, 40)
+    guard, shed, main = (2, 2), (3, 14), (20, 40)
     assert [bt.elevation("T1", p) for p in (guard, shed, main)] == [-0.3, -0.4, 0.0]
     assert [bt.top("T1", p) for p in (guard, shed, main)] == [2.7, 2.4, bt.tang[0].cao_m]
     assert bt.top("T2", guard) == bt.top("T2")  # tầng 2 không có khối thấp
@@ -63,7 +63,7 @@ def test_walls_columns_and_roof_stop_at_the_own_height(asm):
 def test_shed_is_open_with_columns_only(asm):
     assert not [w for w in asm.walls["T1"] if inside(w.a, SHED) and inside(w.b, SHED)]
     columns = {c.src for c in asm.frame.columns if inside(c.src, SHED)}
-    assert columns == {(x, y) for x in (1.0, 6.0) for y in (8.0, 13.0, 18.0, 23.0)}
+    assert columns == {(x, y) for x in (1.0, 6.0) for y in (10.5, 15.5, 20.5, 25.5)}
 
 
 def test_nothing_sticks_up_along_the_open_sides(asm):

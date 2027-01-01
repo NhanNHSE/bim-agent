@@ -23,6 +23,7 @@ EGRESS = Topic("số và kích thước lối ra, hành lang, cầu thang thoát
                "khoảng trống trên đầu), khoảng cách thoát nạn, chiều cao PCCC (QCVN 06:2022 chương 3 và phụ lục G, H)",
                ("qcvn06_",))
 EGRESS_PAGODA = Topic("số và kích thước lối ra, hành lang, cầu thang thoát nạn (QCVN 06:2022 chương 3)", ("qcvn06_",))
+SPACING = Topic("khoảng cách chống cháy lan giữa các nhà trên cùng khu đất (QCVN 06:2022 phụ lục E)", ("qcvn06_e",))
 STRUCTURE = Topic("kết cấu sơ bộ: nhịp dầm, ô sàn, cột không có cột đỡ, cửa cắt qua dầm hay đè lên cột",
                   ("so_bo_ket_cau", "nguyen_tac"))
 COMMON = Topic("lối đi tới mọi phòng, cửa vào buồng thang, ranh đất, mái, diện tích người dùng nêu, mô hình IFC",
@@ -39,7 +40,8 @@ CHECKED_BY_TYPE: dict[str, tuple[Topic, ...]] = {
 }
 
 UNCHECKED_COMMON = (
-    "QCVN 06:2022 chương 2, 4, 5, 6: bậc chịu lửa, ngăn cháy lan, cấp nước chữa cháy, chữa cháy và cứu nạn",
+    "QCVN 06:2022 chương 2, 4, 5, 6: bậc chịu lửa, ngăn cháy lan trong nhà và tới khu đất bên cạnh, cấp nước "
+    "chữa cháy, chữa cháy và cứu nạn",
     "phần còn lại của QCVN 06:2022 chương 3: chiều mở cửa (3.2.10), buồng thang bộ và chống khói, vật liệu (3.5)",
     "mật độ xây dựng và khoảng lùi theo quy hoạch (QCVN 01:2021)",
     "lối tiếp cận cho người khuyết tật",
@@ -70,7 +72,7 @@ def _type_key(loai: str, cap_hoc: str | None) -> str:
 
 def checked_topics(loai: str, cap_hoc: str | None = None) -> list[Topic]:
     """Các mục đã kiểm cho một loại khác nhà ở."""
-    return [EGRESS_PAGODA if loai == "chua" else EGRESS, STRUCTURE, COMMON,
+    return [EGRESS_PAGODA if loai == "chua" else EGRESS, SPACING, STRUCTURE, COMMON,
             *CHECKED_BY_TYPE.get(_type_key(loai, cap_hoc), ())]
 
 

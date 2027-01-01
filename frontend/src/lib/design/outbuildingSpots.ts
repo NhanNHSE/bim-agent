@@ -1,6 +1,7 @@
 // Chỗ đặt nhà phụ (nhà bảo vệ, nhà xe) trên sân: sát ranh đất, cách nhà chính, không chắn cửa, bậc, lối ra đường; nhà xe
 // thì xe phải chạy vào được.
 import { accessKeeper, driveways } from "./driveways";
+import { fireKeeper, type Use } from "./fireSpacing";
 import { blockOnStorey, grow, isInside, overlaps, roundMm, roundTo5cm, storeyIndex, type Side } from "./geometry";
 import { groundStoreyId } from "./items";
 import { outdoorItems, roofReach, wallTrim } from "./site";
@@ -38,9 +39,11 @@ export function vehicleSides(
 }
 
 /** Các chỗ đặt được, mỗi góc đất một chỗ tốt nhất: cỡ đứng trước trong `sizes` được ưu tiên, rồi tới chỗ gần góc đất.
- * `gap`: khoảng hở tới nhà chính; `frontOnly`: chỉ ở nửa trước khu đất, nhìn thẳng ra đường. */
+ * `gap`: khoảng hở để đi lại quanh nhà chính; `use`: công dụng, để giữ khoảng cách chống cháy lan; `frontOnly`: chỉ ở nửa
+ * trước khu đất, nhìn thẳng ra đường. */
 export function outbuildingSpots(
-  design: BanThietKe, sizes: OutbuildingSize[], roof: Partial<Mai>, { gap, frontOnly }: { gap: number; frontOnly: boolean },
+  design: BanThietKe, sizes: OutbuildingSize[], roof: Partial<Mai>,
+  { gap, use, frontOnly }: { gap: number; use: Use; frontOnly: boolean },
 ): OutbuildingSpot[] {
   const { rong_m, dai_m } = design.khu_dat;
   const lot: HCN = { x: 0, y: 0, rong: rong_m, sau: dai_m };
@@ -51,10 +54,11 @@ export function outbuildingSpots(
   const roofs = (design.mai ?? []).filter((m) => m.tren_tang === ground).map((m) => grow(m.hcn, roofReach(m)));
   const outdoor = outdoorItems(design).map((x) => x.hcn);
   const clear = keepClear(design);
+  const farEnough = fireKeeper(design);
   const fits = (h: HCN) => {
     const wide = grow(h, eaves);
     return isInside(wide, lot) && !blocks.some((o) => overlaps(o, h)) &&
-      ![...roofs, ...outdoor, ...clear].some((o) => overlaps(o, wide));
+      ![...roofs, ...outdoor, ...clear].some((o) => overlaps(o, wide)) && farEnough({ blocks: [h], use, storeys: 1 });
   };
   const seesStreet = (h: HCN) => !design.khoi.some((k) => overlaps(k.hcn, ahead(h, "truoc", h.y)));
   // thêm nhà phụ mà chắn mất lối xe của nhà xe, dốc xe đang có thì không được

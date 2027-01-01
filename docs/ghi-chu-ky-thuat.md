@@ -178,7 +178,18 @@ phiên: out/phien/<ngày-giờ>/  mo-ta.txt, vNNN.json, ifc/, xem/, nhat-ky.json
     không thì sân co lại chỉ còn tới lưng nhà bảo vệ.
   - Tìm chỗ: `outbuildingSpots.ts` dò dọc bốn ranh đất, bước 0,5 m; `yard.keepClear` là chỗ phải để trống (trước cửa, bậc, dốc xe và
     lối ra đường); `driveways.ts` loang từ mép đường xem xe rộng chừng đó vào được không (không tính bán kính quay). Khoảng cách
-    tới nhà chính 1–2 m là để đi lại, **chưa đối chiếu QCVN 06** về khoảng cách chống cháy giữa các nhà.
+    1–2 m tới nhà chính là để đi lại; khoảng cách chống cháy lan xét riêng (gạch đầu dòng dưới).
+- Khoảng cách chống cháy lan giữa các nhà trên khu đất (quyết định 98), luật `khoang_cach_nha`:
+  - `rules/house_spacing.py` xét từng cặp nhà, đạt khi có một trong ba điều: đủ khoảng cách Bảng E.1, E.2; cụm nhà nhỏ hơn một khoang
+    cháy nên được miễn (chú thích 5, 6 của E.1, chú thích 2a của E.2); hai mặt tường ít cửa so với khoảng cách (E.3, E.4). Mục 4.34
+    bản 2022 nối khoảng cách với đường ranh giới bằng chữ "và", Sửa đổi 1:2023 đổi thành "hoặc".
+  - `rules/fire_facades.py` giữ Bảng E.4 và đo phần hở của từng mặt tường trên mô hình đã dựng: cửa, kính, tôn, cạnh để trống đều
+    tính là hở; tường xây coi như chịu lửa E 120. Bảng E.4b bản in có ô "2.5" là lỗi in của "25".
+  - Giao diện (`lib/design/fireSpacing.ts`) chỉ nhận chỗ chắc chắn đạt dù mặt tường hở hết, nên khắt khe hơn máy chủ. Sửa một bên thì sửa
+    bên kia: nhà nào tính là nhà kho, diện tích được miễn, xưởng cao suốt tính một tầng.
+  - Giả định: bậc chịu lửa I–III, cấp S0, nhà xưởng và kho hạng C. Chưa xét: chữa cháy tự động (được giảm khoảng cách), tường ngăn cháy
+    loại 1, nhà trên khu đất bên cạnh, đường cho xe chữa cháy.
+  - Nhà ở riêng lẻ không áp; chùa chỉ cảnh báo vì nhà thờ cúng nằm ngoài phạm vi bắt buộc (mục 1.1.2b).
 - `number_format.trimmed(x, 0)` từng cắt cả số 0 hàng chục: "quá 80 m" in thành "quá 8 m". Chỉ bỏ số 0 sau dấu phẩy.
 - Màn chuyên sâu tải lại khi việc nền xong. Trùng lúc đang lưu thì `screens/editor/draftSync.ts` giữ bản vừa lưu rồi tải lại sau;
   trước đây cả hai câu trả lời bị bỏ, thay đổi đã lưu mà không hiện và mục vừa thêm không được chọn.

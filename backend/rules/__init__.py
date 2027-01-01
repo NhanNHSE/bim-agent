@@ -28,6 +28,7 @@ from backend.rules import (  # noqa: F401
     stairwells,
     stair_headroom,
     fire_limits,
+    house_spacing,
     schools,
 )
 

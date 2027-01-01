@@ -4,13 +4,15 @@ import {
   axisRange, blockOnStorey, blockStoreys, EPS, grow, isHorizontal, isInside, overlapLength, overlaps, roundMm,
   sharedSpan, storeyIndex, TOLERANCE, type Axis, type Side, type Span,
 } from "./geometry";
+import { fireKeeper, OPEN_GAP, riskyRooms, storeysOf, useOf } from "./fireSpacing";
 import { groundStoreyId } from "./items";
 import { blockEnvelope, columnRect, occupied, roofReach, TRIM } from "./site";
 import { placeRect, type Placement } from "./placement";
 import type { Bac, BanCong, BanThietKe, Cot, Cua, HCN, Khoi, Mai, Phong } from "./types";
 import { formatNumber } from "../format";
 
-export const WIDE_GAP = 6; // m: khoảng cách chống cháy lan giữa hai nhà chung cư, nhà công cộng khung bê tông
+/** Khoảng cách theo bảng của QCVN 06 phụ lục E (m): hai nhà xưởng hạng C cách nhau 9 m, hai nhà khác 6 m. */
+export const wideGap = (design: BanThietKe, g: Group) => (useOf(design, g.phong) === "san_xuat" ? 9 : 6);
 const MIN_GAP = 3; // m: gần hơn thì hai nhà che hết cửa sổ của nhau
 const STEP = 0.1;
 
@@ -86,18 +88,28 @@ const lotSize = (design: BanThietKe, axis: Axis) => (axis === "x" ? design.khu_d
 const place = (axis: Axis, [a, b]: Span, d: number, mirrored: boolean): Placement =>
   mirrored ? { axis, sign: -1, offset: roundMm(a + b + d) } : { axis, sign: 1, offset: roundMm(d) };
 
-/** Chỗ đặt tách rời về phía `sign`: cách 6 m trở lên nếu đất đủ, không thì cách xa nhất có thể, ít nhất 3 m. Trả chỗ
- * đặt và khoảng cách tới nhà cũ. */
+/** Bản sao đặt ở đó có đủ xa các nhà khác để lửa không lan sang không. */
+function farFromFire(design: BanThietKe, g: Group, joined?: Khoi): (at: Placement) => boolean {
+  const keeps = fireKeeper(design, joined);
+  const [use, storeys, risky] = [useOf(design, g.phong), storeysOf(design, g.khoi), riskyRooms(design, g.phong)];
+  const placed = (hs: HCN[], at: Placement) => hs.map((h) => placeRect(h, at));
+  return (at) => keeps({ blocks: placed(g.khoi.map((k) => k.hcn), at), risky: placed(risky, at), use, storeys });
+}
+
+/** Chỗ đặt tách rời về phía `sign`: cách đủ theo bảng của quy chuẩn nếu đất đủ, không thì cách xa nhất có thể, ít nhất
+ * 3 m. Trả chỗ đặt và khoảng cách tới nhà cũ. */
 export function detachedSpot(
   design: BanThietKe, g: Group, axis: Axis, sign: 1 | -1, mirrored: boolean,
 ): { at: Placement; gap: number } | null {
   const [a, b] = extent(g.khoi, axis);
   const gaps: number[] = [];
-  for (let gap = WIDE_GAP; b - a + gap <= lotSize(design, axis); gap += STEP) gaps.push(gap);
-  for (let gap = WIDE_GAP - STEP; gap > MIN_GAP - EPS; gap -= STEP) gaps.push(gap);
+  const wide = wideGap(design, g);
+  const farEnough = farFromFire(design, g);
+  for (let gap = wide; b - a + gap <= lotSize(design, axis); gap += STEP) gaps.push(gap);
+  for (let gap = wide - STEP; gap > MIN_GAP - EPS; gap -= STEP) gaps.push(gap);
   for (const gap of gaps) {
     const at = place(axis, [a, b], sign * (b - a + gap), mirrored);
-    if (fits(design, g, at, Math.min(gap, WIDE_GAP))) return { at, gap };
+    if (fits(design, g, at, Math.min(gap, wide)) && farEnough(at)) return { at, gap };
   }
   return null;
 }
@@ -115,23 +127,30 @@ export function slidingSpot(
     const shared = sharedSpan(h, side, host.hcn);
     return shared ? shared[1] - shared[0] : 0;
   };
+  const farEnough = farFromFire(design, g, host);
+  const attached = (at: Placement) => contact(placeRect(base.hcn, at)) > contact(base.hcn) - TOLERANCE;
   const distances = [c + e - a - b];
   for (let d = nearest; d <= e - c; d += STEP) distances.push(d, -d);
   return distances.filter((d) => Math.abs(d) > nearest - TOLERANCE)
     .map((d) => place(axis, [a, b], d, mirrored))
-    .find((at) => contact(placeRect(base.hcn, at)) > contact(base.hcn) - TOLERANCE && fits(design, g, at)) ?? null;
+    .find((at) => attached(at) && fits(design, g, at) && farEnough(at)) ?? null;
 }
 
 /** Vì sao không đặt được bản sao tách rời: đất thiếu mấy mét, hay còn vướng vật khác. */
-export function whyNoRoom(design: BanThietKe, khoi: Khoi[]): string {
+export function whyNoRoom(design: BanThietKe, g: Group): string {
+  const farEnough = farFromFire(design, g);
+  let far = false;
   const [width, depth] = (["x", "y"] as const).map((axis) => {
-    const [a, b] = extent(khoi, axis);
+    const [a, b] = extent(g.khoi, axis);
     const available = Math.max(lotSize(design, axis) - a, b);
-    return 2 * (b - a) + MIN_GAP + TRIM - available;
+    const near = farEnough(place(axis, [a, b], b - a + MIN_GAP, false));
+    far ||= !near;
+    return 2 * (b - a) + (near ? MIN_GAP : OPEN_GAP) + TRIM - available;
   });
   if (width <= 0 || depth <= 0)
     return "Chỗ đất trống quanh nhà vướng mái vươn, bậc, ban công hay khối khác nên không đặt được bản sao.";
   const metres = (x: number) => `${formatNumber(Math.ceil(x * 10) / 10, 1)} m`;
   return `Khu đất không đủ chỗ cho một nhà nữa: cần rộng thêm khoảng ${metres(width)}, hoặc sâu thêm khoảng ` +
-    `${metres(depth)}. Sửa cỡ đất ở mục Khu đất rồi thử lại.`;
+    `${metres(depth)}${far ? `, vì hai nhà phải cách nhau ${metres(OPEN_GAP)} để lửa không lan sang (QCVN 06)` : ""}. ` +
+    "Sửa cỡ đất ở mục Khu đất rồi thử lại.";
 }

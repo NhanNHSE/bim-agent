@@ -50,7 +50,8 @@ building/             bản thiết kế → mô hình → file IFC
   door_swing.py         chỗ cánh cửa quét qua; overhead.py: khoảng trống trên đầu, đo trên khối 3D
   stairwell.py          buồng thang từng tầng: chỗ đứng được, cửa nào vướng bậc (phần dựng và bộ luật dùng chung)
   model.py              mô hình trung gian (dữ liệu thuần); ifc_writer.py: nơi duy nhất ghi file IFC
-rules/                bộ luật: công năng, quy chuẩn, buồng thang, thoát nạn, PCCC, kết cấu, trường học, chung cư, nhà xưởng;
+rules/                bộ luật: công năng, quy chuẩn, buồng thang, thoát nạn, PCCC, khoảng cách giữa các nhà, kết cấu, trường học,
+                      chung cư, nhà xưởng;
                       coverage.py: đã kiểm gì và chưa kiểm gì; sources.json: điều khoản trích dẫn
 outputs/              mọi thứ xuất ra từ mô hình
   drawings/             bản vẽ 2D (bắt đầu từ drawing_set.py)
@@ -111,6 +112,7 @@ styles/               mỗi màn một file; màu và cỡ chữ chung ở base.
 | Đổi chỗ đặt, cỡ của khối mới | `frontend/src/lib/design/addBlock.ts`; cửa bị che thì `coveredDoors.ts` |
 | Đổi cách chia hàng cột khung | `backend/building/frame.py` (`bay_lines`) và bản giống hệt ở `frontend/src/lib/design/columnLines.ts` |
 | Đổi thứ dời cùng khối, chỗ dời được | `frontend/src/lib/design/moveUnit.ts` (gom), `moveRange.ts` (giới hạn), `moveBlock.ts` (thao tác, trổ lại cửa) |
+| Đổi khoảng cách chống cháy giữa các nhà | luật: `backend/rules/house_spacing.py`, `fire_facades.py`; chỗ máy gợi ý: `frontend/src/lib/design/fireSpacing.ts` (sửa cả hai) |
 | Đổi cỡ, cửa, mái của nhà bảo vệ, nhà xe | `frontend/src/lib/design/outbuildings.ts`; chỗ đặt ở `outbuildingSpots.ts`, lối xe ở `driveways.ts` |
 | Đổi cách chép khối, chép cả nhà | `frontend/src/lib/design/copyPlacement.ts` (đặt ở đâu), `placement.ts` (dời hay soi gương), `copyParts.ts` (chép gì) |
 | Đổi giới hạn khi kéo tường ngăn, tường ngoài | `frontend/src/lib/design/walls.ts` (chung), `outerWallLimits.ts` (tường ngoài) |

@@ -1,5 +1,6 @@
 // Nhà phụ đứng rời trên sân: nhà bảo vệ cạnh lối vào, nhà xe. Là khối một tầng có chiều cao, cốt nền riêng (`cao_m`,
 // `nen_m`), dựng cùng phòng, cửa và mái trong một lần bấm; đặt xong kéo đi chỗ khác được như mọi khối.
+import { OPEN_GAP, type Use } from "./fireSpacing";
 import { storeyIndex } from "./geometry";
 import { groundStoreyId } from "./items";
 import { EditBatch, offer, type ActionResult, type Choice, type Choices } from "./ops";
@@ -100,7 +101,8 @@ function buildParking(design: BanThietKe, spot: OutbuildingSpot): ActionResult {
 }
 
 function place(
-  design: BanThietKe, sizes: OutbuildingSize[], where: { gap: number; frontOnly: boolean }, question: string, none: string,
+  design: BanThietKe, sizes: OutbuildingSize[], where: { gap: number; use: Use; frontOnly: boolean }, question: string,
+  none: string,
   build: (design: BanThietKe, spot: OutbuildingSpot) => ActionResult,
 ): ActionResult | Choices {
   const repeats = design.tang.find((t) => t.giong_tang === groundStoreyId(design));
@@ -117,7 +119,7 @@ function place(
 
 export function addGuardhouse(design: BanThietKe): ActionResult | Choices {
   const { wide, deep } = GUARD_SIZES.at(-1)!;
-  return place(design, GUARD_SIZES, { gap: NEAR, frontOnly: true }, "Đặt nhà bảo vệ ở đâu?",
+  return place(design, GUARD_SIZES, { gap: NEAR, use: "cong_cong", frontOnly: true }, "Đặt nhà bảo vệ ở đâu?",
     `Sân trước không còn chỗ cho nhà bảo vệ: cần khoảng trống ${formatNumber(wide, 1)} × ${formatNumber(deep, 1)} m, cách nhà ` +
     `${NEAR} m, không chắn lối ra đường.`, buildGuardhouse);
 }
@@ -125,8 +127,10 @@ export function addGuardhouse(design: BanThietKe): ActionResult | Choices {
 export function addParking(design: BanThietKe): ActionResult | Choices {
   const sizes = isHome(design) ? HOME_PARKING : PUBLIC_PARKING;
   const { wide, deep, vehicle } = sizes.at(-1)!;
-  const gap = isHome(design) ? NEAR : PUBLIC_PARKING_GAP;
-  return place(design, sizes, { gap, frontOnly: false }, "Đặt nhà xe ở đâu?",
+  const home = isHome(design);
+  const away = home ? `${NEAR} m` : `${formatNumber(OPEN_GAP, 1)} m để lửa không lan sang (QCVN 06)`;
+  const instead = home || design.tang.some((t) => t.ham) ? "" : " Có thể cho xe xuống tầng hầm: chọn tầng 1 rồi bấm Thêm tầng hầm.";
+  return place(design, sizes, { gap: home ? NEAR : PUBLIC_PARKING_GAP, use: "san_xuat", frontOnly: false }, "Đặt nhà xe ở đâu?",
     `Trên sân không còn chỗ cho nhà xe: cần khoảng trống ${formatNumber(wide, 1)} × ${formatNumber(deep, 1)} m, cách nhà ` +
-    `${gap} m, và lối xe rộng ${formatNumber(vehicle!.lane, 1)} m từ đường vào.`, buildParking);
+    `${away}, và lối xe rộng ${formatNumber(vehicle!.lane, 1)} m từ đường vào.${instead}`, buildParking);
 }

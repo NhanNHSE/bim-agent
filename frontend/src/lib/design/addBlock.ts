@@ -2,9 +2,10 @@
 import { columnLines } from "./columnLines";
 import { coveredDoors, removeCovered } from "./coveredDoors";
 import { freeSpans } from "./doors";
+import { fireKeeper, useOf } from "./fireSpacing";
 import {
-  blockStoreys, crossRange, EPS, isHorizontal, overlapLength, overlaps, roundMm, sharedSpan, sideLine, SIDES, sideStart,
-  sideLength, storeyIndex, subtract, type Axis, type Side, type Span,
+  blockStoreys, crossRange, EPS, isHorizontal, isInside, overlapLength, overlaps, roundMm, sharedSpan, sideLine, SIDES,
+  sideStart, sideLength, storeyIndex, subtract, type Axis, type Side, type Span,
 } from "./geometry";
 import { groundStoreyId } from "./items";
 import { storeyText } from "./labels";
@@ -89,6 +90,9 @@ function findSpot(design: BanThietKe, host: Khoi, side: Side, to: number): HCN |
   const roomEdges = design.phong.flatMap((p) => crossRange(p.hcn, along));
   const stairwells = design.phong.filter((p) => lower && p.loai === "thang" && storeyIndex(design, p.tang) <= to);
   const besideStairs = (h: HCN) => stairwells.some((p) => SIDES.some((s) => sharedSpan(h, s, p.hcn)));
+  // khối mới thành một phần của nhà này, nên vẫn phải đủ xa nhà xe, nhà bảo vệ đứng rời
+  const farEnough = fireKeeper(design, host);
+  const use = useOf(design, design.phong.filter((p) => isInside(p.hcn, host.hcn)));
   const offGrid = (v: number) => !columns.some((c) => Math.abs(c - v) < EPS);
   const spots: Spot[] = [];
   for (const depth of DEPTHS) {
@@ -105,6 +109,7 @@ function findSpot(design: BanThietKe, host: Khoi, side: Side, to: number): HCN |
         const covered = coveredDoors(design, hcn, from, to);
         const exits = covered.filter((c) => c.door.loai === "cua_di");
         if (exits.some((c) => !c.usable) || !reachable(design, hcn, from, to)) continue;
+        if (!farEnough({ blocks: [hcn], use, storeys: to - from + 1 })) continue;
         const area = Math.min(span[1] - span[0], USUAL_LENGTH) * depth;
         const windows = covered.length - exits.length;
         const score = area - 3 * windows - 40 * exits.length - 15 * span.filter(offGrid).length;
