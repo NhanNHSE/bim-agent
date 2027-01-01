@@ -95,7 +95,7 @@ def stair_plan(view: View, asm: Assembly, down: Stair | None, up: Stair | None, 
     lay = (up or down).lay
     storey = here.tang
     p = Panel(f"ct_mb_{here.id}", title, view, name="mặt bằng", scales=SCALES)
-    crop = (*lay.xy(-FRONT, -SIDE), *lay.xy(lay.length + SIDE, lay.span + SIDE))
+    crop = lay.rect(-FRONT, lay.length + SIDE, -SIDE, lay.span + SIDE)
     rails = {e.id for e in asm.model.by_class("IfcRailing") if e.props.get("o_thang")}
     own = View(view.key, view.kind, view.name, view.origin, view.u_axis, view.v_axis,
                [s for s in view.strokes if s.ifc_class != "IfcStair" and s.tag not in rails
@@ -187,20 +187,21 @@ def _dims(p: Panel, down: Stair | None, up: Stair | None, crop, k: float) -> Non
     """Hai chuỗi dọc ô thang (bên vế 1 và bên vế 2) và một chuỗi ngang ô."""
     x0, y0, x1, y1 = crop
     one, two = (up or down).lay, (down or up).lay
-    i = 0 if one.along_x else 1
-    near, far = ((y0, y1) if one.along_x else (x0, x1))
+    low, high = ((y0, y1) if one.along_x else (x0, x1))
+    below, above = low - 5 * k, high + 6 * k
 
     def along(lay: StairLayout, marks: list[float], at: float) -> None:
         texts = ["", run_text(lay.n1 - 1, lay.tread), ""]
-        pts = [lay.origin[i] + s for s in marks]
+        pts = [lay.run(s) for s in marks]
         if marks[1] - marks[0] < 1e-6:
             pts, texts = pts[1:], texts[1:]
+        if lay.flip:
+            pts, texts = pts[::-1], texts[::-1]
         p.dims.extend(dim_chain(pts, texts, at, one.along_x, k))
 
-    along(one, [0.0, one.foot, one.land - one.tread, one.length], near - 5 * k)
-    along(two, [0.0, two.foot + two.tread, two.land, two.length], far + 6 * k)
-    o = one.origin[1 - i]
-    ngang = [o, o + one.flight_w, o + one.flight_w + GAP, o + one.span]
+    along(one, [0.0, one.foot, one.land - one.tread, one.length], above if one.swap else below)
+    along(two, [0.0, two.foot + two.tread, two.land, two.length], below if one.swap else above)
+    ngang = sorted(one.across(t) for t in (0.0, one.flight_w, one.flight_w + GAP, one.span))
     p.dims += dim_chain(ngang, ["", "", ""], (x0 if one.along_x else y0) - 5 * k, not one.along_x, k)
 
 
@@ -208,9 +209,11 @@ def _section_marks(p: Panel, lay: StairLayout, crop, k: float, text: str) -> Non
     """Ký hiệu mặt cắt dọc ở hai đầu ô thang, mũi tên chỉ hướng nhìn (về vế 1)."""
     pen = _Pen(p, lay, k)
     t = lay.span - lay.flight_w / 2
-    i = 0 if lay.along_x else 1
-    for edge, out in ((crop[i] - lay.origin[i] - 10 * k, -1.0), (crop[i + 2] - lay.origin[i] + 2 * k, 1.0)):
-        s = edge if out < 0 else edge + 3 * k
+    # phía đầu có chuỗi kích thước ngang ô; thang nằm ngang thì chữ của chuỗi đó cũng ở phía ngoài, phải đứng xa hơn
+    near = 13 if lay.along_x else 10
+    for at in (crop[lay.axis] - near * k, crop[lay.axis + 2] + 5 * k):
+        s = lay.s_of(at)
+        out = -1.0 if s < 0 else 1.0
         pen.line([(s - out * 3 * k, t), (s, t), (s, t - 2.5 * k)], "marker")
         pen.line([(s, t - 5.5 * k), (s - 1.1 * k, t - 2.5 * k), (s + 1.1 * k, t - 2.5 * k)], "arrow", True)
         pen.text(s, t - 7.6 * k, text, 2.4, bold=True)

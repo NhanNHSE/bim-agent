@@ -23,7 +23,8 @@ from backend.building.assembly.roofs import add_roofs
 from backend.building.assembly.slabs import add_slabs
 from backend.building.assembly.spaces import add_spaces
 from backend.building.assembly.spans import EPS, in_block
-from backend.building.assembly.stairs import Stair, add_stairs, plan_stairs
+from backend.building.assembly.stair_planning import plan_stairs
+from backend.building.assembly.stairs import Stair, add_stairs
 from backend.building.assembly.walls import add_storey_walls
 from backend.building.frame import Frame as StructFrame
 from backend.building.frame import derive_frame

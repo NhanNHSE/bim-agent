@@ -12,6 +12,7 @@ from backend.building.geometry.mesh import P2, V3, extrude
 from backend.building.geometry.plan import Rect
 from backend.building.model import Element, Extrusion
 
+HEADROOM = 2.0  # chỗ đi lại phải cao ít nhất (m): TCVN 13967:2024 mục 5.14; QCVN 06:2022 mục 3.3.6
 FLAT = 1e-6  # mặt có pháp tuyến nằm ngang (mặt đứng) thì đường thẳng đứng không cắt
 
 Face = tuple[list[P2], list[list[P2]], tuple[float, float, float]]  # đường bao, các lỗ, (a, b, c): z = a·x + b·y + c

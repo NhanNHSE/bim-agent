@@ -11,7 +11,7 @@ import math
 from dataclasses import dataclass
 
 from backend.building.geometry.mesh import P2, Frame, Mesh, box, extrude
-from backend.building.geometry.plan import area
+from backend.building.geometry.plan import Rect, area
 from backend.building.library.railing_shapes import STEEL_BAR, STEEL_POST, STEEL_STEP, dedupe
 from backend.building.library.shape_base import Parts
 
@@ -34,6 +34,8 @@ class StairLayout:
     n1: int  # số bậc mỗi vế
     tread: float
     foot: float  # chiếu tới: s của cổ bậc đầu tiên
+    flip: bool = False  # chân thang ở cạnh phải (cạnh sau): s đi ngược chiều trục toạ độ
+    swap: bool = False  # vế 1 ở phía toạ độ lớn: t đi ngược chiều trục toạ độ
 
     @property
     def rise(self) -> float:
@@ -60,26 +62,49 @@ class StairLayout:
 
     # ───────── (s, t) → toạ độ mô hình ─────────
 
+    @property
+    def axis(self) -> int:
+        """Trục toạ độ chạy dọc theo s: 0 là x, 1 là y."""
+        return 0 if self.along_x else 1
+
+    def run(self, s: float) -> float:
+        """Toạ độ trên trục dọc của điểm có `s`."""
+        return self.origin[self.axis] + (-s if self.flip else s)
+
+    def s_of(self, v: float) -> float:
+        """Ngược lại của `run`: toạ độ trên trục dọc → s."""
+        d = v - self.origin[self.axis]
+        return -d if self.flip else d
+
+    def across(self, t: float) -> float:
+        """Toạ độ trên trục ngang của điểm có `t`."""
+        return self.origin[1 - self.axis] + (-t if self.swap else t)
+
+    def t_of(self, v: float) -> float:
+        d = v - self.origin[1 - self.axis]
+        return -d if self.swap else d
+
     def xy(self, s: float, t: float) -> P2:
-        x, y = self.origin
-        return (round(x + s, 6), round(y + t, 6)) if self.along_x else (round(x + t, 6), round(y + s, 6))
+        u, v = round(self.run(s), 6), round(self.across(t), 6)
+        return (u, v) if self.along_x else (v, u)
+
+    def rect(self, s0: float, s1: float, t0: float, t1: float) -> Rect:
+        (x0, y0), (x1, y1) = self.xy(s0, t0), self.xy(s1, t1)
+        return min(x0, x1), min(y0, y1), max(x0, x1), max(y0, y1)
 
     def box(self, s0: float, s1: float, t0: float, t1: float, z0: float, z1: float) -> Mesh:
-        (x0, y0), (x1, y1) = self.xy(s0, t0), self.xy(s1, t1)
+        x0, y0, x1, y1 = self.rect(s0, s1, t0, t1)
         return box(x0, y0, z0, x1, y1, z1)
 
     def prism(self, outline: list[P2], t0: float, t1: float) -> Mesh:
         """Đùn hình vẽ trên mặt phẳng (s, z) theo bề ngang ô từ t0 tới t1."""
-        pts = dedupe(outline)
+        pts = [(self.run(s), z) for s, z in dedupe(outline)]
         if area(pts) < 0:
             pts.reverse()
+        v = self.across(t1 if self.swap else t0)  # mép phía toạ độ nhỏ
         if self.along_x:
-            pts = [(self.origin[0] + s, z) for s, z in pts]
-            y = self.origin[1]
-            return extrude(pts, Frame((0.0, y + t0, 0.0), (1.0, 0.0, 0.0), (0.0, 0.0, 1.0)), -(t1 - t0), 0.0)
-        pts = [(self.origin[1] + s, z) for s, z in pts]
-        x = self.origin[0]
-        return extrude(pts, Frame((x + t0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0)), 0.0, t1 - t0)
+            return extrude(pts, Frame((0.0, v, 0.0), (1.0, 0.0, 0.0), (0.0, 0.0, 1.0)), -(t1 - t0), 0.0)
+        return extrude(pts, Frame((v, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0)), 0.0, t1 - t0)
 
     # ───────── mặt bậc và tay vịn ─────────
 
@@ -98,14 +123,20 @@ class StairLayout:
         return z0 + min(half, self.rise * (1 + run / self.tread)) + h
 
 
+def runs_along_x(r: Rect) -> bool:
+    """Thang chạy theo cạnh dài của ô."""
+    return (r[2] - r[0]) >= (r[3] - r[1]) - 1e-6
+
+
 def layout(x0: float, y0: float, x1: float, y1: float, height: float, riser_max: float = 0.175,
-           slope_deg: float | None = None) -> StairLayout:
-    """Chia bậc cho cầu thang trong ô (x0, y0)–(x1, y1), đi lên từ cạnh có toạ độ nhỏ của chiều dài.
+           slope_deg: float | None = None, flip: bool = False, swap: bool = False) -> StairLayout:
+    """Chia bậc cho cầu thang trong ô (x0, y0)–(x1, y1), đi lên từ cạnh có toạ độ nhỏ của chiều dài, vế 1 ở phía có toạ
+    độ nhỏ của bề ngang. `flip`, `swap`: đổi đầu, đổi bên.
 
     Mặt bậc 0,28 m, hoặc theo độ dốc `slope_deg` (trường tiểu học); ô ngắn quá thì mặt bậc thu lại cho vừa. Chiếu nghỉ
     sâu bằng bề rộng vế (làm tròn lên cm), còn thừa thì để ở chân thang.
     """
-    along_x = (x1 - x0) >= (y1 - y0) - 1e-6
+    along_x = runs_along_x((x0, y0, x1, y1))
     length, span = ((x1 - x0), (y1 - y0)) if along_x else ((y1 - y0), (x1 - x0))
     fw = (span - GAP) / 2
     n1 = math.ceil(math.ceil(height / riser_max - 1e-9) / 2)
@@ -114,7 +145,9 @@ def layout(x0: float, y0: float, x1: float, y1: float, height: float, riser_max:
     tread = min(target, (length - fw - 0.05) / n1)
     landing = math.ceil(fw * 100 - 1e-6) / 100
     foot = math.floor((length - n1 * tread - landing) * 100 + 1e-6) / 100
-    return StairLayout((x0, y0), along_x, length, span, height, n1, tread, foot if foot >= MIN_FOOT else 0.0)
+    from_right, from_back = (flip, swap) if along_x else (swap, flip)
+    origin = (x1 if from_right else x0, y1 if from_back else y0)
+    return StairLayout(origin, along_x, length, span, height, n1, tread, foot if foot >= MIN_FOOT else 0.0, flip, swap)
 
 
 def flights(lay: StairLayout) -> Parts:

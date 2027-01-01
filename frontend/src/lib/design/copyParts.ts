@@ -1,25 +1,25 @@
 // Nhân bản khối nhà, phần 2: chép từng mục sang chỗ mới, rồi sửa chỗ giáp nhà cũ (mở thông, cửa đi, cửa sổ, mái chung).
 import { CORNER_WALL, coveredDoors, removeCovered } from "./coveredDoors";
-import type { Group, Shift } from "./copyPlacement";
+import type { Group } from "./copyPlacement";
 import { isExteriorDoor, spanOnLine } from "./doors";
 import { touches } from "./followers";
 import {
-  blockStoreys, EPS, isHorizontal, OPPOSITE, overlapLength, overlaps, roomOfDoor, roundMm, sharedSpan, shiftRect,
-  sideLine, sideStart, storeyIndex, type Side,
+  blockStoreys, EPS, isHorizontal, OPPOSITE, overlapLength, overlaps, roomOfDoor, roundMm, sharedSpan, sideLine,
+  sideStart, storeyIndex, type Side,
 } from "./geometry";
 import { groundStoreyId } from "./items";
 import { connectRoom, hasWayIn } from "./newRooms";
 import { addOp, deleteOp, EditBatch, editOp, uniqueName, type Edit } from "./ops";
+import { placeBays, placeCrane, placeDoor, placeRect, placeSide, placeValue, type Placement } from "./placement";
 import { hasRoof } from "./storeys";
-import type { BanThietKe, Cua, HCN, Khoi } from "./types";
+import type { BanThietKe, CauTruc, Cua, HCN, Khoi, MatDung } from "./types";
 
 type Ids = Map<string, string>; // mã gốc → mã bản sao
 
-/** Chép cả nhóm khối, dời đi theo `shift`. `source`: bản để chép ra khi không chép đúng y nhà đang có (xem emptyHall). */
-export function copyGroup(design: BanThietKe, g: Group, shift: Shift, note = "", source = design): Edit {
-  const { axis, d } = shift;
+/** Chép cả nhóm khối sang chỗ `at`. `source`: bản để chép ra khi không chép đúng y nhà đang có (xem emptyHall). */
+export function copyGroup(design: BanThietKe, g: Group, at: Placement, note = "", source = design): Edit {
   const batch = new EditBatch(design);
-  const moved = (x: { hcn: HCN }) => ({ hcn: shiftRect(x.hcn, axis, d) });
+  const moved = (x: { hcn: HCN }) => ({ hcn: placeRect(x.hcn, at) });
   const copyAll = <T extends { id: string }>(muc: string, items: T[], change: (x: T) => object): Ids =>
     new Map(items.map((x) => {
       const id = batch.newId(x.id);
@@ -29,7 +29,7 @@ export function copyGroup(design: BanThietKe, g: Group, shift: Shift, note = "",
 
   const ground = storeyIndex(design, groundStoreyId(design)!);
   const khoi = copyAll("khoi", g.khoi, (k) => ({
-    ...moved(k), tu_tang: design.tang[Math.max(ground, blockStoreys(design, k)[0])].id,
+    ...moved(k), ...placeBays(k, at), tu_tang: design.tang[Math.max(ground, blockStoreys(design, k)[0])].id,
   }));
   const names = design.phong.map((p) => p.ten);
   const phong = copyAll("phong", g.phong, ({ mo_thong: _, dt_yeu_cau_m2: __, ...p }) => {
@@ -37,15 +37,19 @@ export function copyGroup(design: BanThietKe, g: Group, shift: Shift, note = "",
     return { ...moved(p), ten: names.at(-1), mo_thong: [], dt_yeu_cau_m2: undefined };
   });
   copyLinks(batch, g, phong);
-  const cua = copyAll("cua", g.cua, (c) => ({ phong: phong.get(c.phong)! }));
-  copyAll("ban_cong", g.ban_cong, moved);
-  copyAll("cot", g.cot, (c) => ({ [axis]: roundMm(c[axis] + d) }));
-  copyAll("bac", g.bac, moved);
+  const cua = copyAll("cua", g.cua, (c) => ({
+    phong: phong.get(c.phong)!, ...placeDoor(c, roomOfDoor(source, c)!.hcn, at),
+  }));
+  copyAll("ban_cong", g.ban_cong, (b) => ({ ...moved(b), canh_lan_can: b.canh_lan_can?.map((c) => placeSide(c, at)) }));
+  copyAll("cot", g.cot, (c) => ({ [at.axis]: placeValue(c[at.axis], at) }));
+  copyAll("bac", g.bac, (b) => ({ ...moved(b), huong_xuong: placeSide(b.huong_xuong, at) }));
   copyAll("mai", g.mai, moved);
-  for (const muc of ["vach_kinh", "lam", "cau_truc"] as const) {
-    const items: { id: string; khoi: string }[] = source[muc] ?? [];
-    copyAll(muc, items.filter((v) => khoi.has(v.khoi)), (v) => ({ khoi: khoi.get(v.khoi)! }));
-  }
+  const ofBlocks = <T extends { khoi: string }>(items: T[] = []) => items.filter((v) => khoi.has(v.khoi));
+  for (const muc of ["vach_kinh", "lam"] as const)
+    copyAll<MatDung>(muc, ofBlocks(source[muc]), (v) => ({ khoi: khoi.get(v.khoi)!, canh: placeSide(v.canh, at) }));
+  copyAll<CauTruc>("cau_truc", ofBlocks(source.cau_truc), (v) => ({
+    khoi: khoi.get(v.khoi)!, nhip: placeCrane(source, v, at),
+  }));
   for (const k of g.khoi) addMissingRoof(batch, source, k, khoi.get(k.id)!);
 
   // chỗ bản sao áp vào nhà cũ: những cửa trước nhìn ra ngoài, của cả hai bên
@@ -59,7 +63,7 @@ export function copyGroup(design: BanThietKe, g: Group, shift: Shift, note = "",
   const exterior = g.cua.filter((c) => isExteriorDoor(source, c)).map((c) => cua.get(c.id)!);
   const blind = exterior.filter((id) => facesOldHouse(batch.design, id, newRooms));
   const lost = removeCovered(batch, [...facing, ...blind], new Set(blind));
-  const doors = [...cua.values(), ...copyDoorsOfNeighbours(batch, source, phong, shift)];
+  const doors = [...cua.values(), ...copyDoorsOfNeighbours(batch, source, phong, at)];
   removeMisplacedDoors(batch, doors, newRooms);
   for (const p of g.phong) if (hasWayIn(source, p)) connectRoom(batch, phong.get(p.id)!); // mất cửa vì dời chỗ thì trổ lại
 
@@ -87,19 +91,20 @@ function copyLinks(batch: EditBatch, g: Group, copies: Ids) {
 }
 
 /** Cửa đi khai ở phòng của nhà cũ mà mở sang phòng được chép: bản sao khai ở phía phòng mới. */
-function copyDoorsOfNeighbours(batch: EditBatch, design: BanThietKe, copies: Ids, { axis, d }: Shift): string[] {
+function copyDoorsOfNeighbours(batch: EditBatch, design: BanThietKe, copies: Ids, at: Placement): string[] {
   const added: string[] = [];
   for (const c of design.cua ?? []) {
     const owner = roomOfDoor(design, c);
     if (!owner || copies.has(owner.id) || c.loai !== "cua_di") continue;
     const target = roomsAcross(design, c).find((x) => x.whole && copies.has(x.id));
     if (!target) continue;
-    const canh = OPPOSITE[c.canh as Side];
-    const span = spanOnLine(design, c, owner.tang, isHorizontal(canh), sideLine(owner.hcn, c.canh))!;
+    const span = spanOnLine(design, c, owner.tang, isHorizontal(c.canh), sideLine(owner.hcn, c.canh))!;
+    const center = (span[0] + span[1]) / 2;
+    const canh = placeSide(OPPOSITE[c.canh as Side], at);
     const mine = batch.design.phong.find((p) => p.id === copies.get(target.id))!;
-    const along = isHorizontal(canh) === (axis === "x") ? d : 0;
+    const moves = isHorizontal(canh) === (at.axis === "x");
     const id = batch.newId(c.id);
-    const cach_m = roundMm((span[0] + span[1]) / 2 + along - sideStart(mine.hcn, canh));
+    const cach_m = roundMm((moves ? placeValue(center, at) : center) - sideStart(mine.hcn, canh));
     batch.add("cua", { ...c, id, phong: mine.id, canh, cach_m });
     added.push(id);
   }

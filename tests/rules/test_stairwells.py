@@ -119,19 +119,22 @@ def test_a_door_into_the_flight_has_no_floor_behind_it():
 
 
 def test_a_door_beside_the_steps_going_up_is_caught():
-    # tường trái nhà (x = 1), cạnh vế 1: bậc đầu ở s = 1,75, tức y = 4,805
-    ((muc, ma, oid, msg),) = found(design(mo=True, cua=[_door("D-SAN", "PT1", "trai", 2.6)]))
+    # tường trái nhà (x = 1), cạnh vế 1: bậc đầu ở s = 1,75, tức y = 4,805. Cửa phòng K ở bên kia, dưới vế 2 (còn cao)
+    # thì được; đổi bên hai vế thì tới lượt cửa này vướng nên giữ cách xếp thường
+    other = _door("D-K", "KT1", "trai", 2.6)
+    ((muc, ma, oid, msg),) = found(design(mo=True, cua=[_door("D-SAN", "PT1", "trai", 2.6), other]))
     assert (muc, ma, oid) == ("loi", "loi_vao_thang", "D-SAN") and "bậc thang" in msg
 
 
 def test_a_leaf_that_sweeps_over_the_steps_should_open_the_other_way():
-    # chiếu tới 0,75 m, cánh dài 0,9 m; hành lang bắt đầu từ x = 1 nên cửa đổi chiều vẫn ở cach 1,35
-    raw = design(sau=5.0, cua=[_door("D1", "PT1", "truoc", 1.35), _door("D2", "HT2", "sau", 1.35)])
+    # chiếu tới 0,75 m, hai cánh mỗi cánh dài 0,8 m chắn cả hai vế; hành lang bắt đầu từ x = 1 nên cửa đổi chiều vẫn ở
+    # cach 1,35
+    raw = design(sau=5.0, cua=[_door("D1", "PT1", "truoc", 1.35, 1.6), _door("D2", "HT2", "sau", 1.35)])
     ((muc, ma, oid, msg),) = found(raw, "loi_vao_thang")
     assert (muc, ma, oid) == ("loi", "loi_vao_thang", "D1")
-    assert "dài 0,9 m" in msg and "0,75 m" in msg
+    assert "dài 0,8 m" in msg and "0,75 m" in msg
     assert "phong = HT1, canh = sau, cach_m = 1,35" in msg
-    raw["cua"][0] = _door("D1", "HT1", "sau", 1.35)
+    raw["cua"][0] = _door("D1", "HT1", "sau", 1.35, 1.6)
     assert found(raw, "loi_vao_thang") == []
 
 
@@ -141,31 +144,45 @@ def test_a_roller_shutter_has_no_leaf():
 
 
 def test_an_open_leaf_must_leave_the_landing_wide_enough():
-    # chiếu tới 1,75 m, cánh 1,1 m: mở 90° còn 0,65 m, dưới 0,7 m của nhà thấp, ít người. Tầng 1 chỉ có vế 1 (bên trái)
-    # đi lên: cửa nằm trước vế 1 thì chắn, nằm trước vế 2 thì không
-    def office(cach):
-        return design(cua=[_door("D1", "PT1", "truoc", cach, 1.1), _door("D2", "HT2", "sau", 1.35)], loai="van_phong")
+    # chiếu tới 5,525 − 2,8 − 1,17 = 1,555 → 1,55 m. Hai cánh 1 m chắn trước cả hai vế: mở 90° còn 0,55 m, dưới 0,7 m
+    # của nhà thấp, ít người
+    def office(rong):
+        doors = [_door("D1", "PT1", "truoc", 1.35, rong), _door("D2", "HT2", "sau", 1.35)]
+        return design(sau=5.8, cua=doors, loai="van_phong")
 
-    assert required_flight(Context(BanThietKe.model_validate(office(1.35)))) == 0.7
-    ((muc, ma, oid, msg),) = found(office(1.35), "loi_vao_thang", "canh_cua_thang")
+    assert required_flight(Context(BanThietKe.model_validate(office(2.0)))) == 0.7
+    ((muc, ma, oid, msg),) = found(office(2.0), "loi_vao_thang", "canh_cua_thang")
     assert (muc, ma, oid) == ("canh_bao", "canh_cua_thang", "D1")
-    assert "còn 0,65 m" in msg and "0,7 m" in msg and "mục 3.4.3" in msg
-    assert found(office(2.05), "loi_vao_thang", "canh_cua_thang") == []  # bản lề phải, cánh ở x = 3,6, trước vế 2
-    small = design(cua=[_door("D1", "PT1", "truoc", 1.35, 0.9)], loai="van_phong")
-    assert found(small, "canh_cua_thang") == []  # còn 0,85 m
+    assert "còn 0,55 m" in msg and "0,7 m" in msg and "mục 3.4.3" in msg
+    assert found(office(1.6), "canh_cua_thang") == []  # cánh 0,8 m: còn 0,75 m
 
 
-def test_a_stairwell_open_only_at_the_far_end_cannot_be_climbed():
-    # hành lang nằm sau phòng thang: chỗ thông duy nhất ở cuối ô, còn chân thang luôn ở phía trước
-    raw = design(sau=6.0)
+def test_the_flights_trade_places_when_a_door_is_in_the_way():
+    # tầng 1 chỉ có vế đi lên: cửa một cánh 1,1 m ở x 1,45–2,55, bản lề trái, chắn trước vế bên trái, nên vế đi lên dời
+    # sang phải; cửa ở gần góc phải thì để nguyên
+    def lanes(cach):
+        raw = design(cua=[_door("D1", "PT1", "truoc", cach, 1.1), _door("D2", "HT2", "sau", 1.35)], loai="van_phong")
+        assert found(raw, "loi_vao_thang", "canh_cua_thang") == []
+        return Assembly(BanThietKe.model_validate(raw)).run().stairs["PT1"].lay.swap
+
+    assert (lanes(1.0), lanes(2.05)) == (True, False)
+
+
+def test_a_stairwell_entered_at_opposite_ends_cannot_be_climbed():
+    # thêm hành lang S phía sau: tầng 1, tầng 3 vào thang từ đó nên chân thang ở phía sau; tầng 2 vào từ phía trước
+    raw = design(sau=6.0, cao=(3.3, 3.3, 3.3), mo=True)
+    raw["khoi"].append({"id": "KX", "hcn": _hcn(1, 9, 8, 2), "tu_tang": "T1", "den_tang": "T3"})
+    for p in [p for p in raw["phong"] if p["loai"] == "thang"]:
+        raw["phong"].append({"id": f"S{p['tang']}", "ten": "Hành lang sau", "tang": p["tang"], "loai": "hanh_lang",
+                             "hcn": _hcn(1, 9, 8, 2)})
+        if p["tang"] != "T2":
+            p["mo_thong"] = [f"S{p['tang']}"]
     for p in raw["phong"]:
-        p["hcn"]["y"] = 7 if p["loai"] == "hanh_lang" else 1
-        if p["loai"] != "lam_viec":
-            p["mo_thong"] = [("P" if p["loai"] == "hanh_lang" else "H") + p["tang"]]
-    raw["khoi"][0]["hcn"]["y"], raw["khoi"][1]["hcn"]["y"] = 7, 1
-    out = [o for o in found(raw) if o[1] == "loi_vao_thang"]
-    assert [(o[0], o[2]) for o in out] == [("loi", "PT1"), ("loi", "PT2")]
-    assert "chân thang" in out[0][3] and "cạnh trước" in out[0][3]
+        if p["id"] in ("HT1", "HT3"):
+            p["mo_thong"] = []
+    ((muc, _, oid, msg),) = [o for o in found(raw) if o[1] == "loi_vao_thang"]
+    assert (muc, oid) == ("loi", "PT2")
+    assert "chỉ thông ra ở cạnh trước" in msg and "chân thang nằm sát tường cạnh sau" in msg
 
 
 # ───────────────────────── khoảng trống trên đầu ─────────────────────────

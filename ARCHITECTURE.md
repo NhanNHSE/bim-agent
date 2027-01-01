@@ -48,6 +48,7 @@ building/             bản thiết kế → mô hình → file IFC
   geometry/             toán hình học thuần: lưới, mặt bằng, mái cong
   frame.py              khung bê tông, khung gỗ tự sinh; steel_shapes.py: tiết diện thép, mái tôn
   door_swing.py         chỗ cánh cửa quét qua; overhead.py: khoảng trống trên đầu, đo trên khối 3D
+  stairwell.py          buồng thang từng tầng: chỗ đứng được, cửa nào vướng bậc (phần dựng và bộ luật dùng chung)
   model.py              mô hình trung gian (dữ liệu thuần); ifc_writer.py: nơi duy nhất ghi file IFC
 rules/                bộ luật: công năng, quy chuẩn, buồng thang, thoát nạn, PCCC, kết cấu, trường học, chung cư, nhà xưởng;
                       coverage.py: đã kiểm gì và chưa kiểm gì; sources.json: điều khoản trích dẫn
@@ -100,6 +101,7 @@ styles/               mỗi màn một file; màu và cỡ chữ chung ở base.
 | Thêm tờ bản vẽ, đổi cách ghi chú | `backend/outputs/drawings/drawing_set.py`, `plan_view.py`, `elevation_view.py`, `roof_view.py` |
 | Đổi tờ chi tiết thang | `backend/outputs/drawings/stair_sheets.py` (chọn hình), `stair_plan.py`, `stair_section.py` |
 | Đổi cách chia bậc, chiếu nghỉ, lan can thang | `backend/building/library/u_stair.py`, `building/assembly/stairs.py` |
+| Đổi cách chọn đầu đặt chân thang, bên đặt vế lên | `backend/building/assembly/stair_planning.py` |
 | Đổi góc máy, ánh sáng, cây cối của ảnh render | `backend/outputs/render/blender/cameras.py`, `landscape.py` |
 | Đổi lời dặn hay công cụ của AI | `backend/agent/prompts.py`, `backend/agent/tools.py` |
 | Thêm nhà cung cấp model AI | một file mới trong `backend/ai/`, chọn ở `ai/__init__.py` |
@@ -108,7 +110,7 @@ styles/               mỗi màn một file; màu và cỡ chữ chung ở base.
 | Thêm nút việc ở màn chuyên sâu | `frontend/src/lib/design/actions.ts` |
 | Đổi chỗ đặt, cỡ của khối mới | `frontend/src/lib/design/addBlock.ts`; cửa bị che thì `coveredDoors.ts` |
 | Đổi cách chia hàng cột khung | `backend/building/frame.py` (`bay_lines`) và bản giống hệt ở `frontend/src/lib/design/columnLines.ts` |
-| Đổi cách chép khối, chép cả nhà | `frontend/src/lib/design/copyPlacement.ts` (đặt ở đâu), `copyParts.ts` (chép gì) |
+| Đổi cách chép khối, chép cả nhà | `frontend/src/lib/design/copyPlacement.ts` (đặt ở đâu), `placement.ts` (dời hay soi gương), `copyParts.ts` (chép gì) |
 | Đổi giới hạn khi kéo tường ngăn, tường ngoài | `frontend/src/lib/design/walls.ts` (chung), `outerWallLimits.ts` (tường ngoài) |
 | Đổi thứ gì đi theo khi kéo tường ngoài (mái, ban công, bậc, cột) | `frontend/src/lib/design/followers.ts` |
 | Đổi chỗ đặt được cửa, cột khi kéo | `frontend/src/lib/design/doorDrag.ts`, `columns.ts` |

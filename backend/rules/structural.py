@@ -15,6 +15,7 @@ from backend.building.frame import Beam, Panel
 from backend.building.geometry.plan import Pt, Rect, point_in_loop
 from backend.building.library.stair_shapes import RAMP_WALL
 from backend.building.model import Extrusion
+from backend.building.overhead import HEADROOM
 from backend.design.queries import ramp_low_edge, rect
 from backend.design.schema import LoaiCongTrinh
 from backend.number_format import metres, trimmed
@@ -23,7 +24,6 @@ from backend.rules.base import NHA_O, Context, element_points, error, hint, rule
 BEAM_SPAN_WARN, BEAM_SPAN_ERR = 6.0, 8.0
 PANEL_WARN, PANEL_ERR = 5.0, 6.0
 CANTILEVER_WARN, CANTILEVER_ERR = 1.2, 1.5
-HEADROOM = 2.0  # TCVN 13967:2024 mục 5.14; QCVN 06:2022 mục 3.3.6
 
 FRAMED_BUILDINGS = frozenset(get_args(LoaiCongTrinh)) - NHA_O
 # loại khung → (tên, nhịp dầm cảnh báo, nhịp dầm lỗi), m

@@ -135,12 +135,13 @@ def library_text() -> str:
         "chạy dọc cũng được chia cột ≤ 4,5 m. Chung cư, văn phòng sâu 15–22 m: chia thành các dải khối song song chạy "
         "dọc nhà (dải căn hộ phía trước, dải hành lang giữa, dải căn hộ phía sau), dải nào cũng có cạnh ngắn ≤ 8 m",
         "- cầu thang do máy tự sinh trong phòng loai = thang (thang chữ U); các tầng có thang phải xếp phòng thang "
-        "chồng đúng vị trí nhau. CHÂN THANG luôn ở cạnh trước (phòng thang dài theo chiều sâu) hoặc cạnh trái (dài "
-        "theo bề ngang); lên tới tầng trên cũng bước ra ở cạnh đó. Vế rộng = (bề ngang lọt lòng − 0,1) / 2, và ở mọi "
-        "tầng trước bậc đầu phải trống sâu ít nhất bằng vế. Vì vậy cho cạnh chân thang giáp hành lang, sảnh và ghi "
-        "mo_thong; khi đó phòng thang dài từ 0,28 × số bậc một vế + vế + 0,3 m; cạnh đó có tường và cửa thì dài thêm "
-        "một vế nữa. Số bậc một vế: tầng cao tới 3,15 m là 9, tới 3,5 m là 10, tới 3,85 m là 11, tới 4,2 m là 12. Hai "
-        "bên và cuối phòng thang là bậc thang, lỗ sàn: không đặt cửa đi của phòng khác mở vào đó (lỗi loi_vao_thang)",
+        "chồng đúng vị trí nhau. CHÂN THANG nằm ở cạnh ngắn có lối vào (mo_thong hoặc cửa), lên tới tầng trên cũng "
+        "bước ra ở cạnh đó: mọi tầng phải vào thang từ CÙNG MỘT cạnh ngắn. Vế rộng = (bề ngang lọt lòng − 0,1) / 2, và "
+        "ở mọi tầng trước bậc đầu phải trống sâu ít nhất bằng vế. Vì vậy cho cạnh chân thang giáp hành lang, sảnh và "
+        "ghi mo_thong; khi đó phòng thang dài từ 0,28 × số bậc một vế + vế + 0,3 m; cạnh đó có tường và cửa thì dài "
+        "thêm một vế nữa. Số bậc một vế: tầng cao tới 3,15 m là 9, tới 3,5 m là 10, tới 3,85 m là 11, tới 4,2 m là 12. "
+        "Hai bên và cuối phòng thang là bậc thang, lỗ sàn: không đặt cửa đi của phòng khác mở vào đó (lỗi "
+        "loi_vao_thang)",
         "- lưới cột (khoi.luoi_cot_m, vd 8,4): văn phòng, sàn lớn khai báo lưới cột thay cho cách chia khối hẹp ở "
         "trên. Máy chia đều mỗi cạnh khối thành các nhịp không quá luoi_cot_m, đặt cột ở MỌI giao điểm lưới (kể cả "
         "giữa sàn), dầm chạy theo đường lưới, ô sàn theo ô lưới; khi đó cạnh ngắn của khối không cần ≤ 8 m (khối "

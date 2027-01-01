@@ -35,6 +35,19 @@ describe("tầng hầm và dốc xe", () => {
     const doors = dug.cua!.filter((c) => c.phong === shaft.id);
     expect(doors.map((c) => [c.canh, c.cach_m, c.cao_m])).toEqual([["trai", 2, 2]]);
   });
+  it("thang chạy ngang mở thông ra hành lang bên phải thì dưới hầm cũng mở về phía đó", () => {
+    const open: BanThietKe = {
+      ...NHA, cua: [], bac: [],
+      phong: [
+        P("B", 1, 2, 6, 4, { loai: "thang", mo_thong: ["H"] }), P("A", 1, 6, 6, 4), P("H", 7, 2, 4, 8, { loai: "hanh_lang" }),
+        ...NHA.phong.filter((p) => p.tang === "T2"),
+      ],
+    };
+    const d = previewDesign(open, only(addBasement(open)).ops);
+    const rooms = d.phong.filter((p) => p.tang === d.tang[0].id);
+    const shaft = rooms.find((p) => p.loai === "thang")!;
+    expect(shaft.mo_thong!.map((id) => rooms.find((p) => p.id === id)!.hcn.x)).toEqual([7]);
+  });
   it("chưa có cầu thang thì không đào hầm", () => {
     expect(addBasement(NHA)).toHaveProperty("error");
   });

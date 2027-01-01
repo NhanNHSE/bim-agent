@@ -23,13 +23,22 @@ test("nhân bản khối thành nhà chữ U, thêm khối bên cạnh, thêm h�
     await expect(draft).toHaveCount(0);
   };
 
-  // dãy phòng nhô ra ở một đầu: bản sao sang đầu kia, không phải hỏi
+  // dãy phòng nhô ra ở một đầu: bản sao sang đầu kia, hỏi quay mặt thế nào; đối xứng thì hai hành lang cùng nhìn vào
+  // sân
   await open("K-B");
   await actions.getByRole("button", { name: "Nhân bản khối" }).click();
+  await page.getByRole("group", { name: "Bản sao quay mặt thế nào?" })
+    .getByRole("button", { name: "Đối xứng với khối gốc" }).click();
   await expect(title).toHaveText("Khối K-B-2");
   await expect(draft.getByText(/^Xem thêm \d+ thay đổi$/)).toBeVisible(); // vài chục dòng thì gập bớt
   await expect(draft.getByText("Thêm WC nam 2 (WCB1-3)")).toBeVisible();
   await page.screenshot({ path: "e2e/screenshots/man-5-nhan-ban-khoi.png", fullPage: true });
+  // thêm dãy thứ hai thì mỗi tầng quá 200 học sinh, hai thang cũ hẹp hơn mức đòi: đúng hai cảnh báo đó, không gì khác
+  const problems = page.getByRole("region", { name: "Khối K-B-2" }).getByRole("article");
+  await expect(problems).toHaveText([
+    /CT-TA-1 là cầu thang chính.*210 học sinh/,
+    /CT-TA-2 là cầu thang chính.*210 học sinh/,
+  ]);
   await undo();
 
   // thêm khối: hỏi phía và số tầng; "Thôi" thì không làm gì; làm xong báo cửa sổ nào đã bỏ

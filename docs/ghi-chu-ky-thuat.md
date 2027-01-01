@@ -153,6 +153,8 @@ phiên: out/phien/<ngày-giờ>/  mo-ta.txt, vNNN.json, ifc/, xem/, nhat-ky.json
     tránh áp vào buồng thang: tường trệt ở đó thành tường trong, mỏng hơn tường ngoài tầng trên, lòng thang rộng ra và vế thang
     thành rộng hơn chiếu tới.
   - `copyBlock.ts` nhân bản khối cùng mọi thứ trong nó; xưởng thì không chép văn phòng bên trong, chỗ đó thành nền xưởng.
+    Chỗ đặt là một `Placement` (`placement.ts`): dời hoặc soi gương dọc một trục, mọi thứ có hướng (cạnh cửa, lan can, hướng
+    bậc, gian nhà, nhịp cầu trục) đổi theo ở đó. `distinctChoices.ts` bỏ lựa chọn cho ra cùng một hình.
   - Hàng cột tính ở `columnLines.ts`, chia từng bước như `frame.bay_lines` của máy chủ (đối chiếu 968 khối ở 202 bản thiết kế,
     không lệch). Sửa cách chia ở một bên thì sửa cả bên kia, test `columnLines.test.ts` giữ số của máy chủ.
   - Dốc xe (`basement.ts`) không quá 15 %, đặt giữa hai hàng cột của hầm. Luật `cot_chan_doc_xe` báo khi cột lấn vào lối xe, tức
@@ -174,13 +176,17 @@ phiên: out/phien/<ngày-giờ>/  mo-ta.txt, vNNN.json, ifc/, xem/, nhat-ky.json
   mái `<mái>-TC` (IfcWall PARAPET) theo các đoạn mép ngoài không tựa vào khối cao hơn (`chain_paths`). Phào tầng chỉ
   nhường chỗ cho mái chóp, nên tầng có mái bằng vẫn có gờ phân tầng.
 - Cầu thang (quyết định 92): `library/u_stair.py::layout` chia bậc cho ô thang lọt lòng (bậc rộng 280, chiếu nghỉ sâu
-  bằng bề rộng vế, phần dài thừa dồn về chân thang thành chiếu tới); `assembly/stairs.py` đặt vào từng phòng thang, khoét
-  lỗ sàn, thêm lan can `CT-<phòng>-LC` (dọc vế, cao 0,9 m) và `CT-<phòng>-LCT` (mép lỗ sàn tầng trên). `rong_ve_m` là bề
-  rộng bản thang, chưa trừ lan can: luật so số này.
+  bằng bề rộng vế, phần dài thừa dồn về chân thang thành chiếu tới); `assembly/stairs.py` khoét lỗ sàn, thêm
+  lan can `CT-<phòng>-LC` (dọc vế, cao 0,9 m) và `CT-<phòng>-LCT` (mép lỗ sàn tầng trên). `rong_ve_m` là bề rộng bản thang,
+  chưa trừ lan can: luật so số này.
+- Chiều thang (quyết định 96): `assembly/stair_planning.py` chọn chung cho cả chồng thang. `flip`: chân thang ở cạnh phải hay
+  cạnh sau, khi đầu đó có lối vào ở nhiều tầng hơn (cửa, `mo_thong`). `swap`: vế 1 ở phía toạ độ lớn, khi cách xếp thường làm
+  cửa vướng nhiều hơn (đo bằng `building/stairwell.py`, cùng thước với bộ luật). Ngang nhau thì giữ trái, trước. Mã dùng
+  `StairLayout` phải đổi toạ độ qua `run/across` và `s_of/t_of`, không cộng thẳng vào `origin`.
 - Dầm rơi vào lòng ô thang được `frame.py::clear_stairs` dời ra mép ô và gác lên hai dầm vuông góc (`kind = "thang"`). Hai
   mép ô đã có dầm, hoặc không có chỗ gác, thì dầm để nguyên (vd ô thang sâu bằng cả khối nhà có hàng cột giữa): luật
   `tren_dau_*` báo.
-- Luật buồng thang (quyết định 93) ở `rules/stairwells.py`, đo trên thang đã dựng (`asm.stairs`), không trên số khai báo:
+- Luật buồng thang (quyết định 93) ở `rules/stairwells.py` và `rules/stair_headroom.py` (trên đầu), đo trên thang đã dựng (`asm.stairs`), không trên số khai báo:
   - `chieu_toi_thang` (nhà ở), `chieu_toi_thoat_nan` (loại khác): từ bậc đầu ra tới tường hoặc lỗ sàn phải sâu ≥ bề rộng vế,
     ở cả sàn dưới lẫn sàn trên. Cạnh chân thang không có tường (`mo_thong`) thì tính cả sàn phòng bên ngoài.
   - `loi_vao_thang` (mọi loại): sau cửa phải có sàn; cánh không quét trúng bậc (`building/door_swing.py`, dùng chung với bản
@@ -191,8 +197,7 @@ phiên: out/phien/<ngày-giờ>/  mo-ta.txt, vNNN.json, ifc/, xem/, nhat-ky.json
     lấy bề rộng liền còn cao từ 2 m. Dầm, cột nhô vào sát tường được phép nếu phần còn lại đủ vế tối thiểu (0,7 m nhà ở,
     `required_flight` loại khác). Cột tính theo khung bao: khe giữa hai cánh thép chữ H không phải chỗ đi. Lưới đo 5 cm, sát
     ngưỡng thì đo lại ở 1 cm.
-  - Chưa làm: chân thang luôn ở cạnh trước hoặc cạnh trái, chưa tự chọn theo lối vào; cửa mở theo chiều thoát (3.2.10) vẫn ở
-    danh sách chưa kiểm.
+  - Chưa làm: cửa mở theo chiều thoát (3.2.10) vẫn ở danh sách chưa kiểm.
 - Thang máy (quyết định 40): `slabs.shaft_holes()` khoét sàn cho cả phòng thang và thang máy; `shaft_stacks()` gom
   phòng thang máy chồng nhau, `add_lifts()` đặt một IfcTransportElement `TM-<phòng thấp nhất>` mỗi chồng.
 - Từ vựng chung cư (quyết định 41, 42): `door_shapes.storefront` (cửa sổ `mat_kinh`), `lift_door`, `railing_shapes.glass_railing`

@@ -2,10 +2,11 @@
 import { contains, touches } from "./followers";
 import {
   axisRange, blockOnStorey, blockStoreys, EPS, grow, isHorizontal, isInside, overlapLength, overlaps, roundMm,
-  sharedSpan, shiftRect, storeyIndex, TOLERANCE, type Axis, type Side, type Span,
+  sharedSpan, storeyIndex, TOLERANCE, type Axis, type Side, type Span,
 } from "./geometry";
 import { groundStoreyId } from "./items";
 import { columnRect, occupied, roofReach, TRIM } from "./site";
+import { placeRect, type Placement } from "./placement";
 import type { Bac, BanCong, BanThietKe, Cot, Cua, HCN, Khoi, Mai, Phong } from "./types";
 import { formatNumber } from "../format";
 
@@ -17,8 +18,6 @@ const STEP = 0.1;
 export type Group = {
   khoi: Khoi[]; phong: Phong[]; cua: Cua[]; mai: Mai[]; ban_cong: BanCong[]; cot: Cot[]; bac: Bac[];
 };
-/** Bản sao dời đi `d` mét theo trục. */
-export type Shift = { axis: Axis; d: number };
 
 export function groupOf(design: BanThietKe, khoi: Khoi[]): Group {
   const ground = storeyIndex(design, groundStoreyId(design)!);
@@ -56,10 +55,10 @@ function coversMostly(design: BanThietKe, m: Mai, khoi: Khoi[]): boolean {
 
 /** Bản sao có nằm trong đất và không đè lên gì không. `gap`: khoảng hở phải giữ tới các khối khác; bản sao áp tường vào
  * khối khác thì không có `gap`, và mái được chồng lên mái nhà đó. */
-function fits(design: BanThietKe, g: Group, { axis, d }: Shift, gap?: number): boolean {
+function fits(design: BanThietKe, g: Group, at: Placement, gap?: number): boolean {
   const { rong_m, dai_m } = design.khu_dat;
   const lot: HCN = { x: 0, y: 0, rong: rong_m, sau: dai_m };
-  const moved = (x: { hcn: HCN }) => shiftRect(x.hcn, axis, d);
+  const moved = (x: { hcn: HCN }) => placeRect(x.hcn, at);
   const storeys = g.khoi.flatMap((k) => blockStoreys(design, k));
   const others = occupied(design, Math.min(...storeys), Math.max(...storeys));
   const clear = (h: HCN) => !others.some((o) => overlaps(o, h));
@@ -67,7 +66,7 @@ function fits(design: BanThietKe, g: Group, { axis, d }: Shift, gap?: number): b
   const blocksFit = g.khoi.map(moved).every((h) =>
     isInside(h, grow(lot, -TRIM)) && clear(h) &&
     (gap === undefined || !design.khoi.some((k) => overlaps(grow(h, gap - TOLERANCE), k.hcn))));
-  const outdoor = [...g.ban_cong.map(moved), ...g.bac.map(moved), ...g.cot.map((c) => shiftRect(columnRect(c), axis, d))];
+  const outdoor = [...g.ban_cong.map(moved), ...g.bac.map(moved), ...g.cot.map((c) => placeRect(columnRect(c), at))];
   const roofsFit = g.mai.every((m) => {
     const eaves = grow(moved(m), roofReach(m));
     const sameLevel = (design.mai ?? []).filter((o) => o.tren_tang === m.tren_tang);
@@ -83,23 +82,31 @@ const extent = (khoi: Khoi[], axis: Axis): Span => {
 };
 const lotSize = (design: BanThietKe, axis: Axis) => (axis === "x" ? design.khu_dat.rong_m : design.khu_dat.dai_m);
 
-/** Chỗ đặt tách rời về phía `sign`: cách 6 m trở lên nếu đất đủ, không thì cách xa nhất có thể, ít nhất 3 m. Trả độ dời
- * và khoảng cách tới nhà cũ. */
-export function detachedShift(design: BanThietKe, g: Group, axis: Axis, sign: 1 | -1): (Shift & { gap: number }) | null {
+/** Dời đoạn a–b đi `d` mét, `mirrored`: soi gương luôn nội dung trong đoạn đó. */
+const place = (axis: Axis, [a, b]: Span, d: number, mirrored: boolean): Placement =>
+  mirrored ? { axis, sign: -1, offset: roundMm(a + b + d) } : { axis, sign: 1, offset: roundMm(d) };
+
+/** Chỗ đặt tách rời về phía `sign`: cách 6 m trở lên nếu đất đủ, không thì cách xa nhất có thể, ít nhất 3 m. Trả chỗ
+ * đặt và khoảng cách tới nhà cũ. */
+export function detachedSpot(
+  design: BanThietKe, g: Group, axis: Axis, sign: 1 | -1, mirrored: boolean,
+): { at: Placement; gap: number } | null {
   const [a, b] = extent(g.khoi, axis);
   const gaps: number[] = [];
   for (let gap = WIDE_GAP; b - a + gap <= lotSize(design, axis); gap += STEP) gaps.push(gap);
   for (let gap = WIDE_GAP - STEP; gap > MIN_GAP - EPS; gap -= STEP) gaps.push(gap);
   for (const gap of gaps) {
-    const shift = { axis, d: roundMm(sign * (b - a + gap)) };
-    if (fits(design, g, shift, Math.min(gap, WIDE_GAP))) return { ...shift, gap };
+    const at = place(axis, [a, b], sign * (b - a + gap), mirrored);
+    if (fits(design, g, at, Math.min(gap, WIDE_GAP))) return { at, gap };
   }
   return null;
 }
 
 /** Chỗ trượt dọc theo khối `host` mà khối `base` đang áp mặt `side` vào: đối xứng qua giữa khối đó (nhà chữ L thành chữ
  * U), không được thì gần bản gốc nhất. Xưởng xây liền được với xưởng; nhà khác cách ra lấy sáng. */
-export function slideShift(design: BanThietKe, g: Group, base: Khoi, host: Khoi, side: Side): Shift | null {
+export function slidingSpot(
+  design: BanThietKe, g: Group, base: Khoi, { host, side }: { host: Khoi; side: Side }, mirrored: boolean,
+): Placement | null {
   const axis: Axis = isHorizontal(side) ? "x" : "y";
   const [a, b] = axisRange(base.hcn, axis);
   const [c, e] = axisRange(host.hcn, axis);
@@ -108,13 +115,11 @@ export function slideShift(design: BanThietKe, g: Group, base: Khoi, host: Khoi,
     const shared = sharedSpan(h, side, host.hcn);
     return shared ? shared[1] - shared[0] : 0;
   };
-  const distances = [roundMm(c + e - a - b)];
-  for (let d = nearest; d <= e - c; d += STEP) distances.push(roundMm(d), roundMm(-d));
-  const d = distances.find((x) =>
-    Math.abs(x) > nearest - TOLERANCE &&
-    contact(shiftRect(base.hcn, axis, x)) > contact(base.hcn) - TOLERANCE &&
-    fits(design, g, { axis, d: x }));
-  return d === undefined ? null : { axis, d };
+  const distances = [c + e - a - b];
+  for (let d = nearest; d <= e - c; d += STEP) distances.push(d, -d);
+  return distances.filter((d) => Math.abs(d) > nearest - TOLERANCE)
+    .map((d) => place(axis, [a, b], d, mirrored))
+    .find((at) => contact(placeRect(base.hcn, at)) > contact(base.hcn) - TOLERANCE && fits(design, g, at)) ?? null;
 }
 
 /** Vì sao không đặt được bản sao tách rời: đất thiếu mấy mét, hay còn vướng vật khác. */

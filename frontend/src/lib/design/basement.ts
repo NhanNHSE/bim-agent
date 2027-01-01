@@ -58,12 +58,20 @@ function openTogether(batch: EditBatch, ids: string[]) {
   }
 }
 
+/** Đầu buồng thang có chân thang: đầu mở thông, như `stair_foot.py` của máy chủ. */
+function footSide(design: BanThietKe, stairwell: Phong): Side {
+  const [near, far]: Side[] = stairwell.hcn.rong >= stairwell.hcn.sau ? ["trai", "phai"] : ["truoc", "sau"];
+  const joined = design.phong.filter((q) => q.mo_thong?.includes(stairwell.id) || stairwell.mo_thong?.includes(q.id));
+  const isOpen = (side: Side) => joined.some((q) => sharedSpan(stairwell.hcn, side, q.hcn));
+  return isOpen(far) && !isOpen(near) ? far : near;
+}
+
 /** Lối vào buồng thang ở hầm giống tầng 1: chỗ tầng 1 mở thông thì hầm mở thông, chỗ tầng 1 có cửa thì hầm có cửa. */
 function openShaft(batch: EditBatch, design: BanThietKe, upstairs: Phong, id: string) {
   const parking = batch.design.phong.filter((p) => p.loai === "de_xe" && touches(p.hcn, upstairs.hcn));
   const isOpen = design.phong.some((q) => q.mo_thong?.includes(upstairs.id) || upstairs.mo_thong?.includes(q.id));
   if (isOpen) {
-    const foot: Side = upstairs.hcn.rong >= upstairs.hcn.sau ? "trai" : "truoc"; // chân thang luôn ở cạnh này
+    const foot = footSide(design, upstairs);
     const beside = parking.filter((p) => sharedSpan(upstairs.hcn, foot, p.hcn));
     if (beside.length) return batch.push(editOp("phong", id, { mo_thong: beside.map((p) => p.id) }));
   }

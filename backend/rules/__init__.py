@@ -26,6 +26,7 @@ from backend.rules import (  # noqa: F401
     egress_exits,
     egress_routes,
     stairwells,
+    stair_headroom,
     fire_limits,
     schools,
 )

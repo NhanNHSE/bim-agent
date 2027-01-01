@@ -230,7 +230,7 @@ giao diện, bộ chấm, chạy model AI trên máy): [docs/phat-trien.md](docs
 .venv/Scripts/python -m pytest -m blender         # render thật bằng Blender
 .venv/Scripts/python -m ruff check .
 (cd frontend && npx vitest run && npx tsc --noEmit)    # test logic giao diện, kiểm kiểu
-(cd frontend && npm run e2e)                           # Playwright đi trọn luồng trên trang thật
+(cd frontend && npm run e2e)                           # dựng lại giao diện, Playwright đi trọn luồng
 ```
 
 Test và e2e dùng **model giả theo kịch bản**, nên không tốn lượt gọi Gemini. Mọi bước có đầu ra hình ảnh còn được

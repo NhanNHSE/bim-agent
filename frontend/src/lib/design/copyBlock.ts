@@ -1,22 +1,27 @@
-// Nhân bản khối nhà cùng mọi thứ của nó. Khối đang áp tường vào khối khác thì bản sao trượt dọc theo khối đó; khối hay cả
-// ngôi nhà đứng riêng thì bản sao đặt cách ra, người dùng chọn phía. Tìm chỗ ở copyPlacement.ts, chép ở copyParts.ts.
+// Nhân bản khối nhà cùng mọi thứ của nó. Khối đang áp tường vào khối khác thì bản sao trượt dọc theo khối đó; khối hay
+// cả ngôi nhà đứng riêng thì bản sao đặt cách ra, người dùng chọn phía. Bản sao soi gương bản gốc, hoặc giống hệt nó.
+// Tìm chỗ ở copyPlacement.ts, chép ở copyParts.ts.
 import { carriedWith, carrierOf, houseOf, insideHall } from "./blockGroups";
 import { copyGroup } from "./copyParts";
-import { detachedShift, groupOf, slideShift, whyNoRoom, WIDE_GAP, type Group } from "./copyPlacement";
+import { detachedSpot, groupOf, slidingSpot, whyNoRoom, WIDE_GAP, type Group } from "./copyPlacement";
+import { distinctChoices } from "./distinctChoices";
 import { emptyFloor } from "./emptyFloor";
 import {
   blockOnStorey, isInside, overlaps, sharedSpan, SIDES, storeyIndex, type Axis, type Side,
 } from "./geometry";
 import { groundStoreyId } from "./items";
 import { addWindows, placeRoom } from "./newRooms";
-import { deleteOp, EditBatch, editOp, offer, type ActionResult, type Choice, type Choices } from "./ops";
+import { deleteOp, EditBatch, editOp, offer, type ActionResult, type Choices } from "./ops";
 import { deleteRoomsOps } from "./rooms";
 import type { BanThietKe, HCN, Khoi } from "./types";
 import { formatNumber } from "../format";
 
-const DIRECTIONS: { axis: Axis; sign: 1 | -1; label: string }[] = [
+/** Chỗ đặt nhà đứng riêng. Chỉ soi gương trái phải: soi gương trước sau thì nhà quay lưng ra đường. */
+const DIRECTIONS: { axis: Axis; sign: 1 | -1; mirrored?: boolean; label: string }[] = [
   { axis: "x", sign: 1, label: "Bên phải" },
+  { axis: "x", sign: 1, mirrored: true, label: "Bên phải, đối xứng" },
   { axis: "x", sign: -1, label: "Bên trái" },
+  { axis: "x", sign: -1, mirrored: true, label: "Bên trái, đối xứng" },
   { axis: "y", sign: 1, label: "Phía sau" },
   { axis: "y", sign: -1, label: "Phía trước" },
 ];
@@ -51,11 +56,16 @@ export function copyBlock(design: BanThietKe, k: Khoi): ActionResult | Choices {
   const g = groupOf(source, group.filter((x) => !offices.includes(x)));
   const crossing = crossingRoom(source, g);
   if (crossing) return { error: `${crossing.ten} nằm trên cả khối này lẫn khối bên cạnh nên không chép riêng khối này được.` };
-  const shift = slideShift(design, g, k, contact.host, contact.side);
-  if (!shift) return { error: `Dọc theo khối ${contact.host.id} không còn đủ chỗ cho một khối nữa cùng cỡ.` };
   const names = offices.map((o) => o.id).join(", ");
   const note = offices.length ? `Bản sao không có văn phòng (khối ${names}); nền chỗ đó thành nền xưởng.` : "";
-  return copyGroup(design, g, shift, note, source);
+  const options = [true, false].flatMap((mirrored) => {
+    const at = slidingSpot(design, g, k, contact, mirrored);
+    const label = mirrored ? "Đối xứng với khối gốc" : "Giống hệt khối gốc";
+    return at ? [{ label, edit: copyGroup(design, g, at, note, source) }] : [];
+  });
+  return offer("Bản sao quay mặt thế nào?", distinctChoices(design, options), {
+    error: `Dọc theo khối ${contact.host.id} không còn đủ chỗ cho một khối nữa cùng cỡ.`,
+  });
 }
 
 /** Bản thiết kế mà khối xưởng `hall` không còn văn phòng, sàn lửng bên trong: chỗ đó thành nền xưởng. */
@@ -80,12 +90,12 @@ export const copyHouse = (design: BanThietKe, k: Khoi) => copyDetached(design, h
 
 function copyDetached(design: BanThietKe, khoi: Khoi[]): ActionResult | Choices {
   const g = groupOf(design, khoi);
-  const choices: Choice[] = DIRECTIONS.flatMap(({ axis, sign, label }) => {
-    const shift = detachedShift(design, g, axis, sign);
-    if (!shift) return [];
-    const gap = `${formatNumber(shift.gap, 1)} m`;
-    const note = shift.gap < WIDE_GAP - 0.05 ? `Hai nhà chỉ cách nhau ${gap} vì khu đất không đủ rộng.` : "";
-    return [{ label: `${label}, cách ${gap}`, run: () => copyGroup(design, g, shift, note) }];
+  const options = DIRECTIONS.flatMap(({ axis, sign, mirrored = false, label }) => {
+    const spot = detachedSpot(design, g, axis, sign, mirrored);
+    if (!spot) return [];
+    const gap = `${formatNumber(spot.gap, 1)} m`;
+    const note = spot.gap < WIDE_GAP - 0.05 ? `Hai nhà chỉ cách nhau ${gap} vì khu đất không đủ rộng.` : "";
+    return [{ label: `${label}, cách ${gap}`, edit: copyGroup(design, g, spot.at, note) }];
   });
-  return offer("Đặt bản sao ở đâu?", choices, { error: whyNoRoom(design, khoi) });
+  return offer("Đặt bản sao ở đâu?", distinctChoices(design, options), { error: whyNoRoom(design, khoi) });
 }

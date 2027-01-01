@@ -113,10 +113,9 @@ def headroom(polys: list[Poly], points: list[V2]) -> tuple[V2, float] | None:
 
 def section_panel(view: View, asm: Assembly, stack: Stack, grid: AxisGrid, title: str) -> Panel:
     lay0, bt = stack.stairs[0].lay, asm.bt
-    i = 0 if lay0.along_x else 1
 
     def u_of(lay: StairLayout, s: float) -> float:
-        w = lay.origin[i] + s
+        w = lay.run(s)
         return view.to_view((w, 0.0, 0.0) if lay.along_x else (0.0, w, 0.0))[0]
 
     lo, hi = sorted((u_of(lay0, -BEFORE), u_of(lay0, lay0.length + AFTER)))

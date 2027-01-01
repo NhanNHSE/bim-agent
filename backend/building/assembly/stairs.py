@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING
 
 from backend.building.assembly.spans import EPS
 from backend.building.geometry.mesh import P2
-from backend.building.geometry.plan import area, point_on_loops, polyline_length, rects_overlap
+from backend.building.geometry.plan import area, point_on_loops, polyline_length
 from backend.building.library import railing_shapes, u_stair
 from backend.building.library.shape_base import Parts
 from backend.building.library.u_stair import GAP, INSET, StairLayout
@@ -46,35 +46,19 @@ def step_limits(bt: BanThietKe) -> dict[str, float]:
     return {"riser_max": PRIMARY_RISER, "slope_deg": PRIMARY_SLOPE} if primary else {}
 
 
-def plan_stairs(asm: Assembly) -> dict[str, Stair]:
-    """Id phòng thang tầng dưới → cầu thang đi lên từ phòng đó, xếp theo tầng."""
-    tang, kw = asm.bt.tang, step_limits(asm.bt)
-    out = {}
-    for lower, upper in zip(tang, tang[1:], strict=False):
-        for p in asm.bt.phong:
-            if p.tang != lower.id or p.loai != "thang":
-                continue
-            q = next((q for q in asm.bt.phong if q.tang == upper.id and q.loai == "thang"
-                      and rects_overlap(rect(p.hcn), rect(q.hcn))), None)
-            if q is not None:
-                out[p.id] = Stair(p, q, u_stair.layout(*asm.clear_rect(p), lower.cao_m, **kw))
-    return out
-
-
-def next_foot(asm: Assembly, st: Stair) -> float | None:
+def next_foot(stairs: dict[str, Stair], st: Stair) -> float | None:
     """Chiếu tới (s, tính trong ô thang `st`) của cầu thang đi tiếp lên từ tầng trên; None nếu `st` là thang cuối."""
-    nxt = asm.stairs.get(st.above.id)
+    nxt = stairs.get(st.above.id)
     if nxt is None or nxt.lay.along_x != st.lay.along_x:
         return None
-    i = 0 if st.lay.along_x else 1
-    return nxt.lay.foot + nxt.lay.origin[i] - st.lay.origin[i]
+    return st.lay.s_of(nxt.lay.run(nxt.lay.foot))
 
 
 def stair_hole(asm: Assembly, st: Stair) -> list[P2]:
     """Lỗ ở sàn tầng trên: chừa chiếu tới của thang lên (`st`) và của thang đi tiếp, sâu nông có thể khác nhau."""
     lay = st.lay
     foot1 = lay.foot
-    foot0 = next_foot(asm, st)
+    foot0 = next_foot(asm.stairs, st)
     if foot0 is None:
         foot0 = foot1
     split = lay.flight_w + (GAP if foot0 < foot1 else 0.0)  # khe giữa luôn để trống
@@ -116,15 +100,15 @@ def open_spans(asm: Assembly, p: Phong, horizontal: bool, line: float, lo: float
 
 def open_sides(asm: Assembly, p: Phong, lay: StairLayout) -> dict[str, list[tuple[float, float]]]:
     """Đoạn không tường ở ba cạnh ô thang: "ve_1", "ve_2" (dọc hai vế, theo s) và "chieu_nghi" (cuối ô, theo t)."""
-    h, (ox, oy) = p.hcn, lay.origin
-    if lay.along_x:
-        spans = {"ve_1": (True, h.y, h.x, h.x2, ox), "ve_2": (True, h.y2, h.x, h.x2, ox),
-                 "chieu_nghi": (False, h.x2, h.y, h.y2, oy)}
-    else:
-        spans = {"ve_1": (False, h.x, h.y, h.y2, oy), "ve_2": (False, h.x2, h.y, h.y2, oy),
-                 "chieu_nghi": (True, h.y2, h.x, h.x2, ox)}
-    return {k: [(a - o, b - o) for a, b in open_spans(asm, p, horiz, line, lo, hi)]
-            for k, (horiz, line, lo, hi, o) in spans.items()}
+    r, i, j = rect(p.hcn), lay.axis, 1 - lay.axis
+    near, far = (r[j + 2], r[j]) if lay.swap else (r[j], r[j + 2])
+    sides = {}
+    for key, line in (("ve_1", near), ("ve_2", far)):
+        found = open_spans(asm, p, lay.along_x, line, r[i], r[i + 2])
+        sides[key] = sorted((min(a, b), max(a, b)) for a, b in ((lay.s_of(u), lay.s_of(v)) for u, v in found))
+    found = open_spans(asm, p, not lay.along_x, r[i] if lay.flip else r[i + 2], r[j], r[j + 2])
+    sides["chieu_nghi"] = sorted((min(a, b), max(a, b)) for a, b in ((lay.t_of(u), lay.t_of(v)) for u, v in found))
+    return sides
 
 
 def _clip(spans: list[tuple[float, float]], lo: float, hi: float) -> list[tuple[float, float]]:
@@ -176,7 +160,7 @@ def edge_rail_paths(asm: Assembly, st: Stair) -> tuple[list[P2], list[list[P2]]]
     tầng cuối thì chắn ngang chỗ vế 1 tới tường; và các đường dọc cạnh ô thang không có tường."""
     lay = st.lay
     t0, t1 = lay.lanes
-    foot0 = next_foot(asm, st)
+    foot0 = next_foot(asm.stairs, st)
     turn = u_stair.start_post(lay.foot if foot0 is None else min(foot0, lay.foot))
     path = [(u_stair.top_post(lay), t1), (turn, t1)]
     if foot0 is None:
@@ -200,7 +184,7 @@ def _add_edge_rail(asm: Assembly, st: Stair) -> None:
     h = edge_rail_height(asm)
     path, more = edge_rail_paths(asm, st)
     main, *others = [[st.lay.xy(s, t) for s, t in p] for p in [path, *more]]
-    parts = railing_shapes.steel_railing(main, h, last_post=next_foot(asm, st) is None)
+    parts = railing_shapes.steel_railing(main, h, last_post=next_foot(asm.stairs, st) is None)
     parts += [x for p in others for x in railing_shapes.steel_railing(p, h)]
     _rail_element(asm, f"{st.id}-LCT", "Lan can mép ô thang", st.above.tang, parts, h,
                   railing_shapes.steel_railing_gap(), sum(polyline_length(p) for p in [main, *others]))

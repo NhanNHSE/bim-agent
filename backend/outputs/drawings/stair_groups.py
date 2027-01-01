@@ -47,7 +47,8 @@ class Stack:
 
 def _shape(st: Stair) -> tuple:
     lay = st.lay
-    return (lay.along_x, *(round(v, 4) for v in (lay.length, lay.span, lay.height, lay.tread, lay.foot)), lay.n1)
+    sizes = (lay.length, lay.span, lay.height, lay.tread, lay.foot)
+    return (lay.along_x, lay.flip, lay.swap, lay.n1, *(round(v, 4) for v in sizes))
 
 
 def stacks(asm: Assembly) -> list[Stack]:
@@ -116,10 +117,11 @@ def section_pass(asm: Assembly, stack: Stack) -> DrawingPass:
     s0, s1, t = -BEFORE, lay.length + AFTER, section_t(stack.stairs[0])
     x, y = lay.xy((s0 + s1) / 2, t)
     # nhìn về phía t giảm: trục z của camera ngược hướng nhìn, trục x sang phải
-    z_dir, x_dir = ((0.0, 1.0, 0.0), (-1.0, 0.0, 0.0)) if lay.along_x else ((1.0, 0.0, 0.0), (0.0, 1.0, 0.0))
+    d = -1.0 if lay.swap else 1.0
+    z_dir, x_dir = ((0.0, d, 0.0), (-d, 0.0, 0.0)) if lay.along_x else ((d, 0.0, 0.0), (0.0, d, 0.0))
     camera = Camera((x, y, (z0 + z1) / 2), z_dir, x_dir, s1 - s0, z1 - z0, t + 0.2)
     # chỉ giữ cấu kiện chạm hộp nhìn, cho nhanh
-    (ax, ay), (bx, by) = lay.xy(s0, -0.2), lay.xy(s1, t + 0.01)
+    ax, ay, bx, by = lay.rect(s0, s1, -0.2, t + 0.01)
     keep = []
     for e in asm.model.elements:
         pts = list(element_points(e))
