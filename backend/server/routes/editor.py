@@ -21,7 +21,7 @@ router = APIRouter(prefix="/api")
 
 class EditsBody(BaseModel):
     thao_tac: list[dict[str, Any]]  # đúng dạng của công cụ sua_thiet_ke; kiểm ở draft.edit_draft
-    keo: list[str] = []  # mã cửa vừa kéo trên mặt bằng: đè lên cột thì được tự dời
+    keo: list[str] = []  # mã các cửa được tự dời khi đè lên cột: cửa vừa kéo, hay cửa cả nhà khi kéo tường ngoài
 
 
 class VersionBody(BaseModel):

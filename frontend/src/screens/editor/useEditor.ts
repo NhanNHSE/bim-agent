@@ -109,12 +109,13 @@ export function useEditor(project: Project) {
     onSaved?.(saved);
   };
 
-  const save: SaveEdits = async (ops, selectAfter, dragged = []) => {
+  const save: SaveEdits = async (ops, selectAfter, movableDoors = [], onSaved) => {
     const selectionAtStart = latestSelection.current;
     saving.current++;
     try {
-      await requestDraft("PUT", { thao_tac: ops, keo: dragged }, () => {
+      await requestDraft("PUT", { thao_tac: ops, keo: movableDoors }, (saved) => {
         setUndoStack((stack) => [...stack.slice(1 - MAX_UNDO), design!]);
+        if (saved.ban_thiet_ke) onSaved?.(saved.ban_thiet_ke);
         // trong lúc lưu mà người dùng đã sang mục khác thì ở yên đó
         if (selectAfter && latestSelection.current === selectionAtStart) selectItem(selectAfter);
       });

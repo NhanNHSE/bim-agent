@@ -132,6 +132,20 @@ phiên: out/phien/<ngày-giờ>/  mo-ta.txt, vNNN.json, ifc/, xem/, nhat-ky.json
   đi, mật độ) dùng hai thuộc tính này, không dùng `tang[0]`. Tường bao hầm vai trò `tuong_ham`; đáy hầm `NEN-<hầm>-k`
   dày `BASEMENT_SLAB`; nền tầng 1 chỉ phủ phần ngoài hầm (`difference_loops`). `building/frame.py`: cột tầng 1 ngoài hầm
   có móng riêng, móng dưới hầm nằm dưới đáy hầm.
+- Móng của cột sát ranh đất lệch tâm vào trong (`frame.inside_lot`): mép móng trùng ranh, không sang đất bên cạnh.
+- Kéo trên mặt bằng (quyết định 83, 94), ở `frontend/src/lib/design/`:
+  - `buildingLines.ts` gom các mặt khối thẳng hàng và nối liền nhau thành một đường tường ngoài; `followers.ts` tìm thứ đi theo.
+    Mục nằm ở góc trong, chạm hai tường, thì gắn với tường nó áp vào dài hơn; không có quy tắc này thì kéo tường này dính
+    ban công của tường kia.
+  - Khối có cầu trục (`buildingLines.craneCountsBays`): cầu trục đếm nhịp theo cạnh ngắn, nên cạnh ngắn phải vẫn là cạnh ngắn
+    sau khi kéo.
+  - Góc nhà cách mép cửa 0,27 m (`OUTER_GAP`), bằng bề dày tường ngoài cộng 5 cm, trùng `Assembly.find_wall`; để ít hơn thì cửa
+    báo `khong_co_tuong`.
+  - Khung nhìn (viewBox) phải tính theo bản đã lưu, không theo bản xem trước: tính cả bậc đang dời theo thì hình co lại trong lúc
+    kéo và tường chạy xa hơn tay.
+  - Mặt tường cách ranh đất 0,15 m (`TRIM`) vì phào tầng nhô ra tới 0,14 m; mái dốc cộng thêm độ vươn.
+  - `backend/server/draft._avoid_columns` dời mọi cửa trúng cột một lượt rồi kiểm một lần (0,1–0,3 s mỗi lần kiểm); cửa nào chưa
+    ổn thì bỏ ra. Chỉ chạy cho cửa có mã trong `keo`; sửa bằng số thì giữ đúng số người dùng gõ.
 - Dốc xe (`BanThietKe.doc_xe`, quyết định 38): `design.queries.ramp_geometry` tính chiều dài, độ sâu, độ dốc;
   `circulation.add_ramps()` dựng IfcRamp (`stair_shapes.ramp`) và khoét cửa xe `<dốc>-LO` vào tường hầm tìm bằng `wall_on()`. Render
   (`landscape.ground`) khoét mặt cỏ và sân lát theo hình bao của IfcRamp; máy ảnh bỏ các đỉnh dưới cốt sân khi đặt khung.

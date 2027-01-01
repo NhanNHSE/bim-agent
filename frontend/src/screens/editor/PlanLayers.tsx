@@ -1,8 +1,8 @@
-// Các lớp vẽ của mặt bằng kéo thả: nét tường, tên phòng, tay kéo tường, cửa kéo được.
+// Các lớp vẽ của mặt bằng kéo thả: nét tường, tên phòng, tay kéo tường, cửa và cột kéo được.
 import type { SVGProps } from "react";
-import { wallName, type MovableWall, type WallLine } from "../../lib/design/drag";
-import { doorCenter, doorSegment, isHorizontal, pointOnSide } from "../../lib/design/geometry";
-import type { Cua, HCN, Phong } from "../../lib/design/types";
+import { doorCenter, doorSegment, isHorizontal, pointOnSide, type Span } from "../../lib/design/geometry";
+import type { Cot, Cua, HCN, Phong } from "../../lib/design/types";
+import type { Wall, WallLine } from "../../lib/design/walls";
 import { formatNumber } from "../../lib/format";
 import { ACCENT, FAINT_LINE, FAINT_TEXT, LINE, type PlanAxes } from "./planDrawing";
 
@@ -77,26 +77,25 @@ export function RoomLabels({ rooms, axes: { flipY }, textSize }: LayerProps & { 
 
 type HandleProps = LayerProps & { locked: boolean; events: SVGProps<SVGGElement> };
 
-/** Vùng bắt tay kéo trên một tường ngăn; `v` là toạ độ đang hiện (đổi trong lúc kéo). */
+/** Vùng bắt tay kéo trên một tường; `v` là toạ độ đang hiện (đổi trong lúc kéo). */
 export function WallHandle({ wall, v, active, locked, events, axes: { flipY, rect }, textSize }: HandleProps & {
-  wall: MovableWall;
+  wall: Wall;
   v: number;
   active: boolean;
 }) {
   const reach = textSize * 0.7; // nửa bề rộng vùng bắt
-  const [a, b] = wall.span;
   const vertical = wall.axis === "x";
-  const hitArea: HCN = vertical
-    ? { x: v - reach, y: a, rong: 2 * reach, sau: b - a }
-    : { x: a, y: v - reach, rong: b - a, sau: 2 * reach };
-  const ends = vertical ? { x1: v, y1: flipY(a), x2: v, y2: flipY(b) } : { x1: a, y1: flipY(v), x2: b, y2: flipY(v) };
+  const hitArea = ([a, b]: Span): HCN =>
+    vertical ? { x: v - reach, y: a, rong: 2 * reach, sau: b - a } : { x: a, y: v - reach, rong: b - a, sau: 2 * reach };
+  const ends = ([a, b]: Span) =>
+    vertical ? { x1: v, y1: flipY(a), x2: v, y2: flipY(b) } : { x1: a, y1: flipY(v), x2: b, y2: flipY(v) };
   const cannotMove = !!wall.lockedReason || locked;
   const direction = cannotMove ? "bi-khoa" : vertical ? "keo-ngang" : "keo-doc";
   return (
     <g
       role="slider"
       tabIndex={locked ? -1 : 0}
-      aria-label={wallName(wall)}
+      aria-label={wall.name}
       aria-disabled={cannotMove}
       aria-orientation={vertical ? "horizontal" : "vertical"}
       aria-valuemin={wall.min}
@@ -106,9 +105,41 @@ export function WallHandle({ wall, v, active, locked, events, axes: { flipY, rec
       className={`tay-keo ${direction}${active ? " dang" : ""}`}
       {...events}
     >
-      <title>{wall.lockedReason ?? `${wallName(wall)}: kéo để dời`}</title>
-      <rect {...rect(hitArea)} fill="transparent" />
-      <line {...ends} strokeWidth={textSize * 0.35} strokeLinecap="round" />
+      <title>{wall.lockedReason ?? `${wall.name}: kéo để dời`}</title>
+      {wall.spans.map((span) => (
+        <g key={span[0]}>
+          <rect {...rect(hitArea(span))} fill="transparent" />
+          <line {...ends(span)} strokeWidth={textSize * 0.35} strokeLinecap="round" />
+        </g>
+      ))}
+    </g>
+  );
+}
+
+/** Cột khai riêng (cột hiên, cột sảnh), kéo được cả hai chiều. */
+export function ColumnHandle({ column, selected, locked, events, axes: { flipY }, textSize }: HandleProps & {
+  column: Cot;
+  selected: boolean;
+}) {
+  const size = Math.max(column.duong_kinh_m ?? 0.32, textSize * 0.35);
+  const at = { cx: column.x, cy: flipY(column.y) };
+  const color = selected ? ACCENT : LINE;
+  return (
+    <g
+      data-cot={column.id}
+      role="button"
+      tabIndex={0}
+      aria-label={`Cột ${column.id}`}
+      className={`tay-cua tay-cot${locked ? " bi-khoa" : ""}`}
+      {...events}
+    >
+      <title>{`Cột ${column.id}: kéo để dời`}</title>
+      <circle {...at} r={size / 2 + textSize * 0.35} fill="transparent" />
+      {column.mau === "vuong" ? (
+        <rect x={at.cx - size / 2} y={at.cy - size / 2} width={size} height={size} fill={color} />
+      ) : (
+        <circle {...at} r={size / 2} fill={color} />
+      )}
     </g>
   );
 }

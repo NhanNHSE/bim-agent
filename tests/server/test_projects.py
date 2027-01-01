@@ -32,6 +32,28 @@ def test_new_project_runs_agent_in_background_and_shows_in_list(web):
     assert web.get("/api/du-an").json()[0]["nhan"].startswith("Đạt")
 
 
+def test_status_and_job_list_of_one_answer_agree_when_a_job_ends_meanwhile(web, monkeypatch):
+    """Việc xong đúng lúc máy chủ đang soạn câu trả lời: không được báo "xong" mà danh sách việc còn "đang chạy"."""
+    from backend.server import projects
+
+    ma = create_project(web)
+    d = wait_for(web, ma, lambda d: d["trang_thai"] == "xong")
+    real, reads = projects.list_jobs, []
+
+    def ends_after_first_read(folder):
+        jobs = real(folder)
+        if not reads:
+            jobs[-1]["trang_thai"] = "dang_chay"
+        reads.append(1)
+        return jobs
+
+    monkeypatch.setattr(projects, "list_jobs", ends_after_first_read)
+    d = web.get(f"/api/du-an/{ma}").json()
+    assert (d["trang_thai"], d["viec"][-1]["trang_thai"]) == ("dang_lam", "dang_chay")
+    d = web.get(f"/api/du-an/{ma}").json()
+    assert (d["trang_thai"], d["viec"][-1]["trang_thai"]) == ("xong", "xong")
+
+
 def test_finished_design_is_exported_by_a_follow_up_job(web, monkeypatch):
     monkeypatch.setenv("BIM_TU_XUAT", "1")
     ma = create_project(web)

@@ -3,7 +3,7 @@
   "ten": "biet-thu-mau-loi",
   "tieu_de": "Biệt thự mẫu, bản cố tình sai để thử bộ luật",
   "mo_ta": "Biệt thự 3 tầng phong cách tân cổ điển trên đất 15 x 20 m, nhà lùi vào 4 m so với cổng để có sân trước. Mái Thái nhiều lớp lợp ngói màu nâu đỏ, mái vươn ra khoảng 0,8 m. Sảnh chính có 4 cột tròn đỡ ban công tầng 2, lan can con tiện màu trắng. Tầng 1: phòng khách, phòng ăn, bếp, một phòng ngủ cho ông bà. Tầng 2: 3 phòng ngủ và phòng sinh hoạt chung. Tầng 3: phòng thờ, phòng giặt và sân thượng. Tường sơn màu kem, phào chỉ trắng ở các tầng và quanh cửa sổ. Cửa sổ vòm.",
-  "khu_dat": {"rong_m": 13.8, "dai_m": 20.0, "cot_san_m": -0.45},
+  "khu_dat": {"rong_m": 13.5, "dai_m": 20.0, "cot_san_m": -0.45},
   "phong_cach": {"goi": "tan_co_dien"},
   "tang": [
     {"id": "T1", "ten": "Tầng 1", "cao_m": 3.9},
@@ -121,6 +121,6 @@
     "5. Cửa sổ chiếu nghỉ W1-thang cao 1,4 m như bản đầu tiên, cắt vào dầm sau.",
     "6. Ban công phòng ngủ 2 đua 1,6 m, không có cột đỡ.",
     "7. Mái cánh trái rộng 3,8 m, lấn 0,6 m vào khối giữa ba tầng.",
-    "8. Lô đất hẹp lại còn 13,8 m nên móng cánh phải lấn sang đất bên cạnh."
+    "8. Lô đất hẹp lại còn 13,5 m nên phào tường cánh phải nhô sang đất bên cạnh."
   ]
 }

@@ -10,8 +10,8 @@ Quy tắc:
 - **Dầm** ở đỉnh mỗi tầng: theo cạnh các khối giữa hai cột liền nhau (cạnh chung của hai khối chỉ có một dầm),
   và dầm ngang nối hai cột đối diện ở mỗi đường chia. Dầm chỉ gồm phần dưới sàn, dài từ mép cột tới mép cột.
 - Dầm ngang rơi vào lòng ô cầu thang thì dời ra mép ô (người đi thang không đụng đầu), gác lên hai dầm vuông góc.
-- **Móng đơn** dưới mọi cột chạm đất; **giằng móng** theo các đường dầm của tầng thấp nhất. Cột đi xuống tầng hầm
-  có móng nằm ngay dưới bản đáy hầm.
+- **Móng đơn** dưới mọi cột chạm đất, cột sát ranh đất thì móng lệch tâm vào trong; **giằng móng** theo các đường dầm
+  của tầng thấp nhất. Cột đi xuống tầng hầm có móng nằm ngay dưới bản đáy hầm.
 - Cột tròn khai báo trong bản thiết kế (`cot`) cũng là cột chịu lực: có móng riêng.
 - Khối khai báo lưới cột (`luoi_cot_m` đều, hoặc `nhip_x_m`/`nhip_y_m` theo từng nhịp như gian chùa): cột ở mọi
   giao điểm, dầm theo mọi đường lưới.
@@ -514,8 +514,17 @@ class _Deriver:
             z = z_bot
             if storeys[c.storeys[0]].ham:  # móng ngay dưới bản đáy hầm
                 z = r6(self.bt.elevation(c.storeys[0]) - self.rules.basement_slab - self.rules.footing_t)
-            out.append(Footing(f"M-{c.id}", c.id, c.x, c.y, footing_size(n), z, self.rules.footing_t))
+            size = footing_size(n)
+            x, y = self.inside_lot(c.x, size, self.bt.khu_dat.rong_m), self.inside_lot(c.y, size, self.bt.khu_dat.dai_m)
+            out.append(Footing(f"M-{c.id}", c.id, x, y, size, z, self.rules.footing_t))
         return out
+
+    @staticmethod
+    def inside_lot(at: float, size: float, lot: float) -> float:
+        """Tâm móng theo một trục. Cột sát ranh đất thì móng lệch tâm: dời vào cho mép móng không sang đất bên cạnh."""
+        if size > lot or not 0 <= at <= lot:
+            return at
+        return r6(min(max(at, size / 2), lot - size / 2))
 
     def panels(self) -> list[Panel]:
         out = []

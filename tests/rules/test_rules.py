@@ -405,8 +405,7 @@ def test_deliberately_wrong_villa_is_caught():
         ("cua_cat_dam", "W1-thang"),
         ("ban_cong_dua", "BC-ngu2"),
         ("mai_xuyen_khoi", "MAI-trai"), ("tren_dau_thang", "CT-P2-thang"),  # mái lấn đúng vào ô thang
-        ("vuot_ranh_dat", "M-C-04"), ("vuot_ranh_dat", "M-C-10"), ("vuot_ranh_dat", "M-C-14"),
-        ("vuot_ranh_dat", "M-C-18"),
+        ("vuot_ranh_dat", "PHAO-T1"), ("vuot_ranh_dat", "PHAO-T2"),
     }
 
 

@@ -193,3 +193,14 @@ def test_villa_frame_is_deterministic_and_continuous():
     assert max(b.span for b in f1.beams) <= 6.0
     ids = [x.id for x in f1.columns + f1.beams + f1.footings + f1.panels]
     assert len(ids) == len(set(ids))
+
+
+def test_footings_next_to_the_lot_line_are_eccentric():
+    """Nhà phố xây sát ranh: móng dời vào trong, mép móng trùng ranh đất, vẫn nằm dưới chân cột."""
+    f = derive_frame(design({"A": (0, 5, 5, 10, "T1", "T2")}), T, SLAB)
+    at = {c.id: c for c in f.columns}
+    left = [m for m in f.footings if at[m.column].x < 1]
+    assert left and {(m.x, m.size) for m in left} == {(0.6, 1.2)}
+    assert all(abs(m.x - at[m.column].x) <= (m.size - at[m.column].bx) / 2 + 1e-9 for m in left)
+    right = [m for m in f.footings if at[m.column].x > 1]
+    assert all((m.x, m.y) == (at[m.column].x, at[m.column].y) for m in right)

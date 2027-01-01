@@ -74,7 +74,8 @@ api.ts                mọi lời gọi máy chủ
 hooks/                theo dõi dự án trực tiếp, gửi lệnh cho dự án
 screens/              mỗi màn một thư mục: start (bắt đầu), working (đang làm), result (kết quả), documents (bản vẽ,
                       chi phí), editor (chuyên sâu); QuestionScreen là màn hỏi lại
-lib/design/           phép tính trên bản thiết kế, không vẽ gì: kéo tường và cửa (drag), thêm/xoá phòng, cửa, tầng…
+lib/design/           phép tính trên bản thiết kế, không vẽ gì: kéo tường ngăn (innerWalls), tường ngoài (outerWalls),
+                      cửa (doorDrag), cột (columns); thêm/xoá phòng, cửa, tầng…
 lib/project/          kiểu dữ liệu dự án, chọn màn theo trạng thái, câu chữ
 lib/viewer3d.ts       trình xem 3D (three.js)
 styles/               mỗi màn một file; màu và cỡ chữ chung ở base.css
@@ -103,7 +104,10 @@ styles/               mỗi màn một file; màu và cỡ chữ chung ở base.
 | Thêm đường dẫn API | `backend/server/routes/`, phần xử lý để ở file cạnh nó trong `server/` |
 | Sửa một màn hình | thư mục của màn đó trong `frontend/src/screens/`, kiểu dáng ở `frontend/src/styles/` |
 | Thêm nút việc ở màn chuyên sâu | `frontend/src/lib/design/actions.ts` |
-| Đổi giới hạn khi kéo tường, kéo cửa | `frontend/src/lib/design/drag.ts` |
+| Đổi giới hạn khi kéo tường ngăn, tường ngoài | `frontend/src/lib/design/walls.ts` (chung), `outerWallLimits.ts` (tường ngoài) |
+| Đổi thứ gì đi theo khi kéo tường ngoài (mái, ban công, bậc, cột) | `frontend/src/lib/design/followers.ts` |
+| Đổi chỗ đặt được cửa, cột khi kéo | `frontend/src/lib/design/doorDrag.ts`, `columns.ts` |
+| Thêm một thứ kéo được trên mặt bằng | `frontend/src/screens/editor/dragTargets.ts` |
 
 ## 4. Quy ước đặt tên
 

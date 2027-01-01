@@ -165,33 +165,49 @@ def editor_view(d: Path) -> dict[str, Any]:
 
 
 def _avoid_columns(design: dict[str, Any], thao_tac: list[dict[str, Any]], keo: Iterable[str] = ()) -> dict[str, Any]:
-    """Cửa vừa thêm hoặc vừa kéo trên mặt bằng (`keo`) mà đè lên cột (giao diện không biết cột khuất trong tường): dời
-    tới chỗ gần nhất luật gợi ý, nếu ở đó hết lỗi mà không sinh lỗi khác. Không có chỗ thì để nguyên, kiểm tra nhanh
-    sẽ báo."""
-    ids = {str(as_dict(op.get("gia_tri")).get("id")) for op in thao_tac if op.get("lam") == "them" and
-           op.get("muc") == "cua"} | set(keo)
-    if not ids or len(ids) > 2:  # cả tầng chép lại thì để người dùng xem từng cửa
+    """Cửa vừa thêm, vừa kéo, hay nằm trong ngôi nhà vừa kéo tường ngoài (`keo`) mà đè lên cột (giao diện không biết cột
+    khuất trong tường, và lưới cột chia lại khi nhà đổi cỡ): dời tới chỗ gần nhất luật gợi ý, miễn là ở đó hết lỗi mà
+    không sinh lỗi khác. Không có chỗ thì để nguyên, kiểm tra nhanh sẽ báo."""
+    added = {str(as_dict(op.get("gia_tri")).get("id")) for op in thao_tac
+             if op.get("lam") == "them" and op.get("muc") == "cua"}
+    ids = (added if len(added) <= 2 else set()) | set(keo)  # cả tầng chép lại thì để người dùng xem từng cửa
+    if not ids:
         return design
 
-    def loi(x: dict[str, Any]) -> dict[tuple, str]:
+    def errors(x: dict[str, Any]) -> dict[tuple, str]:
         return {_stamp(f): f["noi_dung"] for f in _check(x)[0] if f["muc"] == "loi"}
 
-    found = loi(design)
-    for (_, ma, ob), msg in list(found.items()):
-        if ma != "cua_trung_cot" or ob[0] not in ids:
-            continue
-        for m in re.findall(r"dời cửa tới (.*)", msg):
-            for so in re.findall(r"cach_m = ([0-9]+(?:,[0-9]+)?)", m):
-                thu = apply_ops(design, [{"lam": "sua", "muc": "cua", "id": ob[0],
-                                          "gia_tri": {"cach_m": float(so.replace(",", "."))}}])
-                if set(sau := loi(thu)) < set(found):
-                    design, found = thu, sau
-                    break
+    found = errors(design)
+    for nth in (0, 1):  # luật gợi ý tối đa hai chỗ, mỗi bên cột một chỗ
+        spots = {ob[0]: _column_free_spots(design, ob[0], msg)[nth:nth + 1]
+                 for (_, ma, ob), msg in found.items() if ma == "cua_trung_cot" and ob[0] in ids}
+        moves = {cua: spot[0] for cua, spot in spots.items() if spot}
+        while moves:  # dời mọi cửa một lượt rồi kiểm một lần; cửa nào chưa ổn thì bỏ ra, kiểm lại
+            moved = apply_ops(design, [{"lam": "sua", "muc": "cua", "id": cua, "gia_tri": {"cach_m": cach}}
+                                       for cua, cach in moves.items()])
+            left = errors(moved)
+            if set(left) < set(found) and not any(ma == "cua_trung_cot" and ob[0] in moves for _, ma, ob in left):
+                design, found = moved, left
+                break
+            bad = {cua for cua in moves for stamp in left
+                   if cua in stamp[2] and (stamp not in found or stamp[1] == "cua_trung_cot")}
+            moves = {cua: cach for cua, cach in moves.items() if cua not in bad} if bad else {}
     return design
 
 
+def _column_free_spots(design: dict[str, Any], cua: str, msg: str) -> list[float]:
+    """Các chỗ (`cach_m`) mà thông báo của luật cửa trùng cột gợi ý dời cửa tới, chỗ gần nhất trước."""
+    c = next(x for x in design["cua"] if x["id"] == cua)
+    room = next(p for p in design["phong"] if p["id"] == c["phong"])["hcn"]
+    middle = room["rong" if c["canh"] in ("truoc", "sau") else "sau"] / 2
+    now = c["cach_m"] if c.get("cach_m") is not None else middle
+    spots = [float(x.replace(",", ".")) for m in re.findall(r"dời cửa tới (.*)", msg)
+             for x in re.findall(r"cach_m = ([0-9]+(?:,[0-9]+)?)", m)]
+    return sorted(spots, key=lambda x: abs(x - now))
+
+
 def edit_draft(d: Path, thao_tac: list[dict[str, Any]], keo: Iterable[str] = ()) -> dict[str, Any]:
-    """Áp một lô thao tác (đúng dạng của công cụ sua_thiet_ke) lên bản nháp. `keo`: mã cửa vừa kéo, được tự né cột.
+    """Áp một lô thao tác (đúng dạng của công cụ sua_thiet_ke) lên bản nháp. `keo`: mã các cửa được tự né cột.
     Bản nháp trùng bản gốc thì tự bỏ."""
     d = Path(d)
     with _lock:

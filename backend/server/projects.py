@@ -192,9 +192,18 @@ def _title(s: Session) -> str:
     return _title_from_description(s.mo_ta)
 
 
-def project_summary(d: Path) -> dict[str, Any]:
-    s = Session(d)
+def _read(d: Path) -> tuple[Session, list[dict[str, Any]]]:
+    """Phiên làm việc và danh sách việc, đọc đúng một lần cho cả câu trả lời. Đọc việc trước: việc ghi xong phiên rồi
+    mới báo xong, nên thấy việc đã xong thì phiên đọc sau đó chắc chắn đủ."""
     viec = list_jobs(d)
+    return Session(d), viec
+
+
+def project_summary(d: Path) -> dict[str, Any]:
+    return _summary(d, *_read(d))
+
+
+def _summary(d: Path, s: Session, viec: list[dict[str, Any]]) -> dict[str, Any]:
     tt, nhan, muc = project_status(d, s, viec)
     t = _modified_at(d)
     return {"ma": d.name, "tieu_de": _title(s), "trang_thai": tt, "nhan": nhan, "muc": muc, "phien_ban": s.latest,
@@ -208,9 +217,8 @@ def _job_brief(v: dict[str, Any]) -> dict[str, Any]:
 
 def project_detail(d: Path) -> dict[str, Any]:
     """Toàn bộ những gì các màn cần biết về một dự án, đọc từ file."""
-    s = Session(d)
-    viec = list_jobs(d)
-    out = project_summary(d)
+    s, viec = _read(d)
+    out = _summary(d, s, viec)
     data = s.data
     end = data.get("ket_thuc")
     n = s.latest

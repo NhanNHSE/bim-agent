@@ -401,3 +401,25 @@ def test_only_a_dragged_door_is_moved_off_a_hidden_column():
             assert sau != thu and not [f for f in draft._check(sau)[0] if f["muc"] == "loi"]
             return
     raise AssertionError("không tìm được vị trí cửa nào đè cột để thử")
+
+
+def test_doors_step_off_the_columns_when_an_outer_wall_moves_the_whole_grid():
+    """Nới tường sau 0,8 m: lưới cột chia lại, nhiều cửa đứng yên bỗng đè lên cột. Kéo tường thì máy dời các cửa đó."""
+    d = json.loads(Path("designs/biet-thu-mau.json").read_text(encoding="utf-8"))
+    for muc in ("khoi", "phong", "ban_cong", "mai"):
+        for it in d[muc]:
+            if abs(it["hcn"]["y"] + it["hcn"]["sau"] - 16) < 1e-6:
+                it["hcn"]["sau"] = round(it["hcn"]["sau"] + 0.8, 3)
+
+    def errors(x):
+        return [f["ma"] for f in draft._check(x)[0] if f["muc"] == "loi"]
+
+    assert len(errors(d)) >= 5 and set(errors(d)) == {"cua_trung_cot"}
+    assert draft._avoid_columns(d, []) == d  # sửa khối nhà bằng số thì không tự dời cửa nào
+    moved = draft._avoid_columns(d, [], [c["id"] for c in d["cua"]])
+    assert errors(moved) == []
+    before = {c["id"]: c for c in d["cua"]}
+    shifts = [abs(c["cach_m"] - before[c["id"]]["cach_m"]) for c in moved["cua"]
+              if c != before[c["id"]] and before[c["id"]].get("cach_m") is not None]
+    assert shifts and max(shifts) <= 1.0
+    assert {k: v for k, v in moved.items() if k != "cua"} == {k: v for k, v in d.items() if k != "cua"}

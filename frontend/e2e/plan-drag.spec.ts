@@ -11,8 +11,8 @@ async function drag(page: Page, from: [number, number], to: [number, number], mi
   await page.mouse.up();
 }
 
-test("kéo tường, kéo cửa, hoàn tác, tường khoá có lý do", async ({ page }) => {
-  test.setTimeout(120_000);
+test("kéo tường ngăn, tường ngoài, cửa, cột; hoàn tác; tường khoá có lý do", async ({ page }) => {
+  test.setTimeout(150_000);
   const errors = collectConsoleErrors(page);
   await page.goto("/");
   const readyMade = page.getByRole("region", { name: "Bắt đầu từ bản có sẵn" });
@@ -54,6 +54,40 @@ test("kéo tường, kéo cửa, hoàn tác, tường khoá có lý do", async (
   await page.keyboard.press("Control+z");
   await expect(draft).toHaveCount(0);
 
+  // tường ngoài: nới ra thì khối nhà, phòng mọi tầng, mái đi theo trong cùng một bước lưu
+  const outer = plan.getByRole("slider", { name: "Tường ngoài phía sau: Sảnh cầu thang, Phòng ăn, Kho, Bếp" });
+  const outerBox = (await outer.boundingBox())!;
+  const outerPosition = Number(await outer.getAttribute("aria-valuenow"));
+  const outerGrip: [number, number] = [outerBox.x + outerBox.width * 0.45, outerBox.y + outerBox.height / 2];
+  const drawing = plan.getByRole("group", { name: /^Mặt bằng tầng 1/ });
+  const frame = await drawing.getAttribute("viewBox");
+  await drag(page, outerGrip, [outerGrip[0], outerGrip[1] - 28], async () => {
+    await expect(plan.getByRole("status")).toContainText(/Nới ra .* sàn thêm .* Đi theo: 3 tầng, 2 mái/);
+    await expect(drawing).toHaveAttribute("viewBox", frame!); // hình đứng yên trong lúc kéo, tường theo đúng tay
+    expect(Math.abs((await outer.boundingBox())!.y - (outerBox.y - 28))).toBeLessThan(3);
+    await page.screenshot({ path: "e2e/screenshots/man-5-keo-tuong-ngoai.png", fullPage: true });
+  });
+  // lưới cột chia lại theo nhà mới: cửa đè lên cột được máy dời, không để lại lỗi
+  await expect(plan.getByRole("status")).toContainText(/Đã dời \d+ cửa để né cột trong tường/);
+  await expect(page.getByText("không phát sinh vấn đề mới")).toBeVisible();
+  await expect(draft.getByRole("listitem").filter({ hasText: /^Bếp/ })).toBeVisible();
+  await page.screenshot({ path: "e2e/screenshots/man-5-tha-tuong-ngoai.png", fullPage: true });
+  expect(Number(await outer.getAttribute("aria-valuenow"))).toBeGreaterThan(outerPosition);
+  await undo.click();
+  await expect(draft).toHaveCount(0);
+  await expect(outer).toHaveAttribute("aria-valuenow", String(outerPosition));
+
+  // cột hiên: kéo được hai chiều, không ra khỏi hiên
+  const column = plan.locator("[data-cot=C2]");
+  const columnBox = (await column.boundingBox())!;
+  const columnCenter: [number, number] = [columnBox.x + columnBox.width / 2, columnBox.y + columnBox.height / 2];
+  await drag(page, columnCenter, [columnCenter[0] + 16, columnCenter[1]], async () => {
+    await page.screenshot({ path: "e2e/screenshots/man-5-keo-cot.png", fullPage: true });
+  });
+  await expect(draft.getByRole("listitem").filter({ hasText: /C2/ })).toBeVisible();
+  await undo.click();
+  await expect(draft).toHaveCount(0);
+
   // bàn phím: mũi tên rồi Enter; Esc thì thôi
   await wall.focus();
   await page.keyboard.press("ArrowRight");
@@ -66,7 +100,7 @@ test("kéo tường, kéo cửa, hoàn tác, tường khoá có lý do", async (
   await expect(draft).toHaveCount(0);
 
   // tường buồng thang: không kéo được, nói lý do
-  const stairWall = plan.getByRole("slider", { name: /Sảnh cầu thang/ }).first();
+  const stairWall = plan.getByRole("slider", { name: "Tường giữa Sảnh cầu thang và Phòng ăn" });
   const stairBox = (await stairWall.boundingBox())!;
   await page.mouse.click(stairBox.x + stairBox.width / 2, stairBox.y + stairBox.height / 2);
   await expect(plan.getByRole("status")).toContainText("phải thẳng hàng giữa các tầng");

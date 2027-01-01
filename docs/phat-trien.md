@@ -46,7 +46,7 @@ theo kịch bản `frontend/e2e/fake-agent.json` và render giả (chép ảnh `
 chạy Blender (việc xuất vẫn chạy thật nhưng bỏ render). Luồng e2e đi: mô tả → agent làm → màn kết quả (3D, bấm chọn cấu
 kiện, báo cáo, tải về) → bản vẽ (đổi tờ, phóng to, tải PDF/DXF) → khối lượng (sửa đơn giá, tổng đổi ngay, tải lại trang
 vẫn giữ, về giá mẫu; thêm, sửa, xoá hạng mục tự thêm) → sửa bằng lời → hoàn tác → chế độ chuyên sâu (sửa thông số một cửa, bản nháp và kiểm tra nhanh,
-xem dạng mã, kiểm tra đầy đủ và dựng lại thành phiên bản mới, so sánh, quay lại bản cũ, cài đặt agent). Muốn thử giao
+xem dạng mã, kiểm tra đầy đủ và dựng lại thành phiên bản mới, so sánh, quay lại bản cũ, cài đặt agent). `plan-drag.spec.ts` kéo tường ngăn, tường ngoài, cửa, cột trên mặt bằng. Muốn thử giao
 diện bằng tay theo cách đó:
 
 ```bash

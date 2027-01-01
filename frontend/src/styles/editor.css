@@ -623,6 +623,11 @@ button.mo-nut:hover {
   stroke-width: 2.5;
 }
 
+.tay-cot:hover > :last-child,
+.tay-cot:focus-visible > :last-child {
+  fill: var(--nhan);
+}
+
 .trang-thai-keo {
   margin: 0;
   min-height: 20px;
