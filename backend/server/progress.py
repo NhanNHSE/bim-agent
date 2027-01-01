@@ -14,7 +14,7 @@ from typing import Any
 
 from backend.agent.session import Session
 from backend.number_format import compact
-from backend.server.job_queue import ACTIVE
+from backend.server.job_queue import ACTIVE, SIDE_JOBS
 
 BUILD_STEP = "Dựng mô hình 3D và kiểm tra"
 RENDER_STEP = "Render xem trước và tự chấm"
@@ -208,7 +208,7 @@ def agent_steps(d: Path, s: Session, viec: list[dict[str, Any]], render: bool = 
         if step:
             out.append(step)
     active = [v for v in viec if v.get("trang_thai") in ACTIVE]
-    agent = [v for v in active if v.get("loai") != "xuat"]
+    agent = [v for v in active if v.get("loai") not in SIDE_JOBS]
     if agent and agent[0].get("trang_thai") == "dang_chay" and agent[0].get("loai") in NO_AI_JOBS:
         out.append(_pending_step(RUNNING_LABELS["dung_va_kiem_tra"], "chay", vong, tool="dung_va_kiem_tra"))
         out.append(_pending_step(EXPORT_STEP, "cho", vong))

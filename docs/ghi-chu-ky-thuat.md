@@ -300,13 +300,24 @@ eval/cases.toml ─► mỗi ca × 3 lần: phiên agent ở eval/ket-qua/<đợ
 - Máy ảnh: hướng nhìn cố định, khoảng cách tìm nhị phân sao cho mọi đỉnh của công trình nằm gọn trong khung; căn giữa bằng dịch ống kính (shift), nên ảnh tầm mắt giữ các cạnh đứng thẳng.
 - Nắng chiếu từ phía trước bên phải (`sun_azimuth` 300°, cao 38°): mặt tiền sáng, mặt bên trái trong bóng, có bóng đổ rõ.
 - Tham số góc nhìn, nắng, độ phơi sáng có thể đổi qua `extra` của `runner.render()` (`azimuth`, `elevation`, `eye_azimuth`, `sun_azimuth`, `sun_elevation`, `exposure`, `fill`).
-- Góc nhìn `ben_trong` (chỉ khi gọi `--views ben_trong`): máy ảnh trong IfcSpace có thể tích lớn nhất, đèn vùng sát mái không đổ bóng (`in_power`, `lens_in`, `shift_in`).
+- Góc nhìn `ben_trong` (xuất tự chụp cho xưởng, chùa; nhà khác thì gọi `--views ben_trong`): máy ảnh trong IfcSpace có thể tích lớn nhất, đèn vùng sát mái không đổ bóng (`in_power`, `lens_in`, `shift_in`).
+- Danh sách góc của từng công trình ở `render/views.py`; tên file ảnh, góc đứng nhìn (`CORNERS`) ở `blender/viewpoints.py`. Góc mặc định là `cat_1.png`, phía khác là `cat_1-sau_phai.png`. Khi so hai tầng giống nhau thì bỏ số tầng trong tên phòng (agent hay ghi "Căn 1 T2", "Căn 1 T3"). Đi sang phía khác thì nắng xoay theo để mặt nhìn thấy vẫn sáng, cây chắn trước ống kính được ẩn.
+- Ảnh cắt ngang (`cat_<số thứ tự tầng>`, `blender/cutaway.py`): cắt bản sao của từng cấu kiện bằng `bisect_plane`, chụp xong trả cảnh về như cũ. Chỉ bịt và tô đậm mặt cắt của tường, cột, sàn, thang, dốc; lan can, cửa, đố kính thì không. Cấu kiện nằm trọn trên mặt cắt thì ẩn.
+  - Cột, dầm nằm khuất trong tường vốn không nạp vào cảnh; ảnh cắt và ảnh trong lòng nhà nạp thêm cột đứng giữa sàn (`load_inner_columns`), thu nhỏ 2 mm để không chớp với mặt tường.
+  - IFC chưa có lớp hoàn thiện sàn, nên gạch lát trong ảnh vẽ theo phòng nào được tính lát gạch trong bảng khối lượng (`UNTILED` là các loại phòng không lát).
+  - Tên phòng nằm ngang ở cao độ mặt cắt, dịch về phía máy ảnh để rơi đúng giữa phần sàn nhìn thấy; xoay cho người đứng ở phía đó đọc xuôi. Cỡ chữ theo bề rộng nhà; phòng quá nhỏ thì bỏ tên.
+  - Bỏ nắng thẳng thì sàn ám xanh màu trời: ảnh cắt cân bằng trắng 7400 K.
+  - Tầng hầm: ẩn cảnh quan, cắt cả mặt đất ở cùng cao độ.
 
 ## Bẫy đã gặp
 
 - **Không gọi `bpy.ops.wm.read_factory_settings()` và không chạy Blender với `--factory-startup`.** Cả hai tắt Bonsai, và Blender xoá luôn các thư viện đi kèm Bonsai trong `.tools/.../extensions/.local`. Lần mở sau Blender tự cài lại, nhưng tiến trình đang chạy sẽ lỗi (`No geometry kernel registered`). Muốn cảnh trống thì tự xoá đối tượng.
 - `ifcopenshell.api.unit.assign_unit()` không truyền gì thì mặc định là **milimét**. Dự án luôn gán mét tường minh.
 - Tên vật liệu trong `ifcopenshell.geom`: `material.name` chỉ là kiểu `IfcSurfaceStyleShading-94`. Tên thật lấy từ `file.by_id(material.instance_id()).Name`.
+- `bmesh.ops.triangle_fill` nhận mọi cạnh của mặt cắt một lần thì nối các vòng rời nhau thành một mảng đen (gặp ở hàng lan can kính). Phải tách từng vòng kín rồi bịt từng nhóm vòng ngoài và lỗ của nó (`rings.py`).
+- Phông Inter đi kèm Blender mất nét ngang của chữ A hoa có dấu khi dựng thành hình khối. Tên phòng dùng DejaVu Sans đi kèm matplotlib.
+- Cỏ phủ kín dưới sàn tầng 1, nên lỗ thang xuống hầm nhìn từ trên thấy cỏ. Nền cỏ phải khoét theo các phòng của tầng hầm.
+- Trang web đọc ảnh trong lúc Blender đang ghi thì được nửa ảnh và giữ luôn bản hỏng. Render riêng một góc ghi vào thư mục tạm rồi mới đổi chỗ; đường dẫn ảnh kèm giờ ghi.
 - Profile đặt trên mặt phẳng XZ để khoét qua tường: trục đùn phải là (0, −1, 0) thì trục Y cục bộ mới hướng lên.
 - ifcopenshell.draw 0.9.0.post1: `cells=True` văng lỗi (tắt, tự tô vùng cắt bằng shapely); `door_arcs` không vẽ gì với cửa của dự án (tự vẽ); không có `addDrawing` trong Python nên mặt cắt tự chọn phải đặt bằng IfcAnnotation `DRAWING`, và **nhiều camera trong một lượt làm mất cấu kiện**: cấu kiện nằm trước mặt phẳng của camera này cũng biến khỏi hình của camera kia. Mỗi camera một lượt.
 - Mặt bằng của lõi vẽ không có mặt đất: móng lộ ra quanh nhà. Bỏ IfcFooting khi vẽ.

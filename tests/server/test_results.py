@@ -45,8 +45,8 @@ def test_result_summary_for_the_handed_over_version(tmp_path):
     # chỉ điểm từng tiêu chí; lời nhận xét nằm ở k["anh"]["tieu_chi"] (giao diện cho mở xem)
     assert k["nhom"][-1] == {"ten": "Hình ảnh tự chấm", "chi_tiet": "8/10 (cần 7): hình khối 8", "muc": "dat"}
     assert k["mo_hinh_3d"] == f"{base}/mo-hinh/3"
-    assert k["anh_render"] == [{"goc": "phoi_canh", "ten": "Ảnh xem trước nhẹ",
-                                "url": f"{base}/file/xem/v003/phoi_canh.png", "nhe": True}]
+    assert k["anh_render"] == [{"goc": "phoi_canh", "ten": "Phối cảnh 3/4", "ghi_chu": "",
+                                "nhe": f"{base}/file/xem/v003/phoi_canh.png", "huong": []}]
     assert [(f["ten"], f["url"]) for f in k["tai_ve"]] == [("Mô hình BIM", f"{base}/file/ifc/v003.ifc"),
                                                           ("Mô hình 3D", f"{base}/mo-hinh/3"),
                                                           ("Bản thiết kế", f"{base}/ban-thiet-ke/ban-v003.json")]
@@ -83,7 +83,8 @@ def test_result_uses_the_exported_files_once_ready(tmp_path):
     assert k["canh_bao"] == [{"nhom_ten": "Công năng", "noi_dung": "hành lang hẹp 1,1 m", "doi_tuong": ["P1"]}]
     assert k["goi_y"] == ["phòng ngủ nên rộng hơn"]
     assert [(a["goc"], a["ten"], a["nhe"]) for a in k["anh_render"]] == [
-        ("phoi_canh", "Phối cảnh 3/4", False), ("tam_mat", "Tầm mắt người đứng trước nhà", False)]
+        ("phoi_canh", "Phối cảnh 3/4", None), ("tam_mat", "Tầm mắt người đứng trước nhà", None),
+        ("cat_1", "Cắt ngang tầng 1", None)]
     cong_nang = next(g for g in k["nhom"] if g["ten"] == "Công năng")
     assert cong_nang["muc"] == "canh_bao" and "hành lang hẹp" in cong_nang["chi_tiet"]
 

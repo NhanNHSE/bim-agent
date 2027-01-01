@@ -41,7 +41,7 @@ export function editRequestText(c: Pick<BuildingElement, "ten" | "id" | "tang">)
 
 /** "Mô hình BIM" + ".ifc · mở bằng Revit" → tên file gợi ý khi tải (giữ đuôi của đường dẫn). */
 export function downloadName(url: string, projectId: string): string {
-  const fileName = url.split("/").pop() ?? "";
+  const fileName = url.split("?")[0].split("/").pop() ?? "";
   const extension = fileName.includes(".") ? fileName.slice(fileName.lastIndexOf(".")) : ".glb";
   const baseName = fileName.includes(".") ? fileName.slice(0, fileName.lastIndexOf(".")) : "mo-hinh";
   return `${projectId}-${baseName}${extension}`;

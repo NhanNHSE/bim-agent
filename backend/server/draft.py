@@ -26,7 +26,7 @@ from backend.agent.tools import LIST_SECTIONS, EditError, apply_ops
 from backend.design.schema import BanThietKe
 from backend.server.design_diff import compare_designs
 from backend.server.editor_form import number_text
-from backend.server.job_queue import ACTIVE, add_job, list_jobs, requeue_stopped_export
+from backend.server.job_queue import ACTIVE, SIDE_JOBS, add_job, list_jobs, requeue_stopped_export
 from backend.server.progress import as_dict
 from backend.server.results import delivered_version
 
@@ -140,7 +140,7 @@ def _write_draft(d: Path, data: dict[str, Any]) -> None:
 
 
 def _locked_reason(viec: list[dict[str, Any]]) -> str | None:
-    if any(v["trang_thai"] in ACTIVE and v["loai"] != "xuat" for v in viec):
+    if any(v["trang_thai"] in ACTIVE and v["loai"] not in SIDE_JOBS for v in viec):
         return "Agent đang làm. Đợi xong rồi hãy sửa thông số."
     return None
 

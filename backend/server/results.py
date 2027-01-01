@@ -17,9 +17,9 @@ from backend.design.schema import UNCHECKED_LABEL
 from backend.number_format import compact
 from backend.server.job_queue import ACTIVE
 from backend.server.progress import MODEL_GROUP, round_count, rounds, turns
+from backend.server.renders import gallery
 
 GROUPS = ("cong_nang", "quy_chuan", "ket_cau", "mo_hinh")
-VIEW_TITLES = {"phoi_canh": "Phối cảnh 3/4", "tam_mat": "Tầm mắt người đứng trước nhà"}
 IMAGE_NAMES = {"phoi_canh": "Ảnh phối cảnh", "tam_mat": "Ảnh tầm mắt"}
 PAPER_NAME = "A3 ngang"  # khổ giấy ở outputs/drawings/sheet.py
 
@@ -128,12 +128,6 @@ def result_view(d: Path, s: Session, viec: list[dict[str, Any]], nguong: float =
     def url(p: Path) -> str:
         return f"{base}/file/{p.relative_to(d).as_posix()}"
 
-    renders = [{"goc": g, "ten": ten, "url": url(out_dir / "render" / f"{g}.png"), "nhe": False}
-               for g, ten in VIEW_TITLES.items() if (out_dir / "render" / f"{g}.png").exists()]
-    preview = d / "xem" / f"v{n:03d}" / "phoi_canh.png"
-    if not renders and preview.exists():
-        renders = [{"goc": "phoi_canh", "ten": "Ảnh xem trước nhẹ", "url": url(preview), "nhe": True}]
-
     files: list[dict[str, str]] = []
     ifc = out_dir / "model.ifc" if (out_dir / "model.ifc").exists() else d / "ifc" / f"v{n:03d}.ifc"
     if ifc.exists():
@@ -146,7 +140,8 @@ def result_view(d: Path, s: Session, viec: list[dict[str, Any]], nguong: float =
                  ("ban-ve.dxf", "Bản vẽ CAD", ".dxf"), ("chi-phi.xlsx", "Khối lượng, chi phí", ".xlsx")]
         files += [{"ten": ten, "dinh_dang": fmt, "url": url(out_dir / name)} for name, ten, fmt in extra
                   if (out_dir / name).exists()]
-        files += [{"ten": IMAGE_NAMES[r["goc"]], "dinh_dang": ".png", "url": r["url"]} for r in renders if not r["nhe"]]
+        files += [{"ten": ten, "dinh_dang": ".png", "url": url(png)} for view, ten in IMAGE_NAMES.items()
+                  if (png := out_dir / "render" / f"{view}.png").exists()]
     files.append({"ten": "Bản thiết kế", "dinh_dang": ".json · mở lại ở trang đầu, sửa tiếp được",
                   "url": f"{base}/ban-thiet-ke/ban-v{n:03d}.json"})
 
@@ -187,7 +182,7 @@ def result_view(d: Path, s: Session, viec: list[dict[str, Any]], nguong: float =
         "loi": _brief(findings, "loi"),
         "canh_bao": _brief(findings, "canh_bao"),
         "goi_y": [f["thong_diep"] for f in findings if f.get("muc") == "goi_y"][:6],
-        "anh_render": renders,
+        "anh_render": gallery(d, n, viec, exported),
         "tai_ve": files,
         "ban_ve": ban_ve,
         "chi_phi": summary.get("chi_phi") if exported else None,

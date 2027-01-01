@@ -2,13 +2,15 @@
 import type { Job, Project, ProjectResult, Step, Tang } from "./types";
 
 type Jobs = Pick<Project, "viec">;
-/** Mọi việc trừ xuất hồ sơ: agent thiết kế, dựng bản sửa tay, quay lại bản cũ… */
-const isDesignJob = (v: Job) => v.loai !== "xuat";
+/** Việc làm thêm đầu ra từ bản đã giao (xuất hồ sơ, render riêng một góc ảnh): không đổi thiết kế. */
+const SIDE_JOBS = ["xuat", "render_goc"];
+/** Mọi việc còn lại: agent thiết kế, dựng bản sửa tay, quay lại bản cũ… */
+const isDesignJob = (v: Job) => !SIDE_JOBS.includes(v.loai);
 
 /** Việc thiết kế hay dựng gần nhất. */
 export const lastDesignJob = (d: Jobs) => d.viec.findLast(isDesignJob);
 /** Lần xuất hồ sơ gần nhất. */
-export const lastExportJob = (d: Jobs) => d.viec.findLast((v) => !isDesignJob(v));
+export const lastExportJob = (d: Jobs) => d.viec.findLast((v) => v.loai === "xuat");
 /** Đang có việc thiết kế hay dựng, đang chạy hoặc chờ tới lượt. */
 export const isAgentRunning = (d: Jobs) =>
   d.viec.some((v) => isDesignJob(v) && (v.trang_thai === "dang_chay" || v.trang_thai === "cho"));

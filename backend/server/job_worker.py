@@ -5,6 +5,7 @@ Loại việc:
 - sua_bang_loi, tra_loi: người dùng nhắn thêm (sửa bằng lời, trả lời câu hỏi lại) rồi chạy agent;
 - xuat: xuất trọn bộ một phiên bản (khối lượng, chi phí, bản vẽ, ảnh, glTF) vào xuat/vNNN/; trước hết sinh mô hình 3D
   cho trình xem (xem/vNNN/mo-hinh.glb) để màn kết quả mở được ngay;
+- render_goc: render một góc ảnh của bản đã xuất, khi người dùng bấm ở màn kết quả (backend.server.renders);
 - hoan_tac: chép một bản cũ thành phiên bản mới (không ghi đè), dựng và kiểm tra lại, không gọi AI;
 - mo_ban: dựng và kiểm tra bản thiết kế có sẵn của dự án mở từ căn mẫu hay từ file (phiên bản 1), không gọi AI;
 - sua_tay: lưu bản nháp sửa tay ở màn chuyên sâu (nhap.json) thành phiên bản mới, dựng và kiểm tra, không gọi AI.
@@ -27,6 +28,7 @@ from pathlib import Path
 from typing import Any
 
 from backend.server.job_queue import AGENT_JOBS, HEARTBEAT_S, add_job, read_job, requeue_stopped_export, write_job
+from backend.server.renders import render_view_job
 
 
 def _model(loai: str, mo_ta: str):
@@ -234,6 +236,8 @@ def main(argv: list[str]) -> int:
             ket = run_agent_job(du_an, job)
         elif job["loai"] == "xuat":
             ket = export_job(du_an, job)
+        elif job["loai"] == "render_goc":
+            ket = render_view_job(du_an, job)
         elif job["loai"] == "hoan_tac":
             ket = revert_job(du_an, job)
         elif job["loai"] == "sua_tay":

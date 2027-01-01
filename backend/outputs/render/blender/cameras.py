@@ -8,7 +8,7 @@ import bpy
 import numpy as np
 from mathutils import Vector
 from settings import ARGS
-from viewpoints import view_angles
+from viewpoints import CUT_PREFIX, corner_azimuth, cut_view_angles, view_angles
 
 
 def points(objs) -> np.ndarray:
@@ -22,6 +22,19 @@ def points(objs) -> np.ndarray:
     return pts[:: max(1, len(pts) // 60000)]
 
 
+def view_direction(name: str, lo: Vector, hi: Vector) -> tuple[float, float]:
+    """(phương vị, độ cao) của máy ảnh, độ; tham số `corner` chọn góc đứng nhìn."""
+    if name == "tam_mat":  # người đứng ở sân trước
+        return ARGS.get("eye_azimuth", 25), 0.0
+    az, el = (cut_view_angles if is_cut(name) else view_angles)(hi.x - lo.x, hi.y - lo.y)
+    return corner_azimuth(ARGS.get("azimuth", az), ARGS.get("corner", "truoc_trai")), ARGS.get("elevation", el)
+
+
+def is_cut(name: str) -> bool:
+    """Ảnh cắt ngang một tầng."""
+    return name.startswith(CUT_PREFIX)
+
+
 def camera_view(name: str, pts: np.ndarray, lo: Vector, hi: Vector, ground_z: float) -> bpy.types.Object:
     """Đặt máy ảnh theo hướng nhìn cố định rồi lùi tới khoảng cách nhỏ nhất mà cả công trình nằm gọn trong khung.
 
@@ -30,15 +43,12 @@ def camera_view(name: str, pts: np.ndarray, lo: Vector, hi: Vector, ground_z: fl
     centre = (lo + hi) / 2
     cam = bpy.data.objects.new(f"cam_{name}", bpy.data.cameras.new(f"cam_{name}"))
     bpy.context.scene.collection.objects.link(cam)
-    if name == "tam_mat":  # người đứng ở sân trước, mắt cao 1,6 m, máy ảnh để thẳng
+    az, el = map(math.radians, view_direction(name, lo, hi))
+    target = centre.copy()
+    cam.data.lens = 50 if is_cut(name) else 35
+    if name == "tam_mat":  # mắt cao 1,6 m, máy ảnh để thẳng
         cam.data.lens = 30
-        az, el = math.radians(ARGS.get("eye_azimuth", 25)), 0.0
         target = Vector((centre.x, centre.y, ground_z + 1.6))
-    else:  # phối cảnh 3/4 từ trên cao, phía trước bên trái
-        cam.data.lens = 35
-        az0, el0 = view_angles(hi.x - lo.x, hi.y - lo.y)
-        az, el = math.radians(ARGS.get("azimuth", az0)), math.radians(ARGS.get("elevation", el0))
-        target = centre.copy()
     back = Vector((math.sin(az) * math.cos(el), -math.cos(az) * math.cos(el), math.sin(el)))
     rot = (-back).to_track_quat("-Z", "Y")
     m = np.array(rot.to_matrix())  # cột: phải, lên, sau

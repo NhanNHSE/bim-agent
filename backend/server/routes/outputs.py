@@ -1,4 +1,5 @@
-"""Kết quả của một phiên bản: mô hình 3D cho trình xem; bảng chi phí, đơn giá và hạng mục tự thêm của dự án."""
+"""Kết quả của một phiên bản: mô hình 3D cho trình xem; render riêng một góc ảnh; bảng chi phí, đơn giá và hạng mục
+tự thêm của dự án."""
 
 from __future__ import annotations
 
@@ -14,10 +15,17 @@ from pydantic import BaseModel
 from backend.server.cost_edits import add_item, edit_item, edit_prices, remove_item
 from backend.server.costs import cost_view
 from backend.server.glb import write_glb
+from backend.server.renders import request_render
 from backend.server.routes.common import NO_CACHE, ProjectDir, error
 
 router = APIRouter(prefix="/api/du-an/{ma}")
 _glb_lock = threading.Lock()  # hai yêu cầu cùng lúc không sinh trùng một file
+
+
+class RenderBody(BaseModel):
+    phien_ban: int
+    goc: str
+    huong: str
 
 
 class PricesBody(BaseModel):
@@ -35,6 +43,15 @@ def model_3d(d: ProjectDir, n: int) -> FileResponse | JSONResponse:
             if not glb.exists():
                 write_glb(ifc, glb)
     return FileResponse(glb, media_type="model/gltf-binary", headers=NO_CACHE)
+
+
+@router.post("/render", response_model=None)
+def render_view(d: ProjectDir, body: RenderBody) -> dict | JSONResponse:
+    try:
+        request_render(d, body.phien_ban, body.goc, body.huong)
+    except ValueError as e:
+        return error(str(e), 409)
+    return {"ok": True}
 
 
 @router.get("/chi-phi/{n}", response_model=None)

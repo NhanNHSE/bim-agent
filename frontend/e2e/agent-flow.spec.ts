@@ -76,6 +76,24 @@ test("mô tả → agent làm từng bước, tự sửa lỗi → kết quả: 
   await expect(page.locator(".anh-lon img")).toBeVisible();
   await page.screenshot({ path: "e2e/screenshots/man-3-anh.png", fullPage: true });
 
+  // ảnh chưa có thì bấm để render riêng ảnh đó; đang render vẫn ở màn kết quả; nhìn từ phía khác cũng vậy
+  const pictures = page.getByRole("group", { name: "Chọn ảnh" });
+  const large = page.locator(".anh-lon img");
+  await expect(page.getByText(/ảnh xem trước nhẹ$/)).toBeVisible();
+  await pictures.getByRole("button", { name: "Cắt ngang tầng 1" }).click();
+  await expect(page.getByText("Chưa có ảnh này.")).toBeVisible();
+  await page.screenshot({ path: "e2e/screenshots/man-3-anh-chua-co.png", fullPage: true });
+  await page.getByRole("button", { name: "Render ảnh này" }).click();
+  await expect(page.getByText(/^Đang render ảnh này/)).toBeVisible();
+  await expect(large).toHaveAttribute("src", /\/render\/cat_1\.png\?t=/, { timeout: 30_000 });
+  await page.getByRole("group", { name: "Nhìn từ" }).getByRole("button", { name: "Sau, bên phải" }).click();
+  await expect(page.getByText("Chưa có ảnh nhìn từ phía này.")).toBeVisible();
+  await page.getByRole("button", { name: "Render ảnh này" }).click();
+  await expect(large).toHaveAttribute("src", /\/render\/cat_1-sau_phai\.png\?t=/, { timeout: 30_000 });
+  await expect.poll(() => large.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(100);
+  await expect(page.getByRole("link", { name: "Tải ảnh này" })).toHaveAttribute("download", /-cat_1-sau_phai\.png$/);
+  await expect(page.getByRole("button", { name: "Render lại" })).toBeVisible();
+
   // ── Màn 4: bản vẽ 2D ──
   await page.getByRole("link", { name: "Bản vẽ 2D" }).click();
   await expect(page).toHaveURL(/\/ban-ve$/);
@@ -295,13 +313,14 @@ const TOWNHOUSE_DESCRIPTION =
   "phòng nào cũng có WC riêng và cửa sổ nhìn ra mặt tiền. Sân thượng có hồ bơi.";
 
 test("mô tả mâu thuẫn → agent hỏi lại → chọn cách xử lý → agent làm tiếp", async ({ page }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(240_000);
   const errors = collectConsoleErrors(page);
   await page.goto("/");
   await page.getByLabel("Mô tả công trình").fill(TOWNHOUSE_DESCRIPTION);
   await page.getByRole("button", { name: "Bắt đầu thiết kế" }).click();
 
-  await expect(page.getByText("Cần bạn trả lời · 2 câu")).toBeVisible({ timeout: 30_000 });
+  // mỗi lúc một việc nặng: phải đợi máy xuất xong hồ sơ của dự án ở bài trên (gần một phút khi máy bận)
+  await expect(page.getByText("Cần bạn trả lời · 2 câu")).toBeVisible({ timeout: 120_000 });
   await expect(page.getByText("CHỖ 1 / 2 · KHÔNG ĐỦ CHỖ")).toBeVisible();
   await expect(page.getByText("CHỖ 2 / 2 · HAI YÊU CẦU NGƯỢC NHAU")).toBeVisible();
   await expect(page.getByText("Khuyên dùng")).toHaveCount(2);

@@ -56,7 +56,10 @@ export type ChatMessage =
 
 export type RepairTurn = { tieu_de: string; vong: { vong: number; tim_thay: string; da_sua: string }[] };
 
-export type RenderImage = { goc: string; ten: string; url: string; nhe: boolean };
+/** Ảnh một góc nhìn từ một phía của nhà; `url` null là chưa render. */
+export type RenderShot = { ma: string; ten: string; url: string | null; dang_render: boolean; loi: string | null };
+/** `nhe`: ảnh xem trước nhẹ thay tạm khi chưa có ảnh đầy đủ. `huong` rỗng là chưa xuất, chưa render được. */
+export type RenderView = { goc: string; ten: string; ghi_chu: string; nhe: string | null; huong: RenderShot[] };
 
 export type DownloadFile = { ten: string; dinh_dang: string; url: string };
 
@@ -127,7 +130,7 @@ export type ProjectResult = {
   loi: OpenIssue[];
   canh_bao: OpenIssue[];
   goi_y: string[];
-  anh_render: RenderImage[];
+  anh_render: RenderView[];
   tai_ve: DownloadFile[];
   ban_ve: DrawingSet | null;
   chi_phi: { tong: number; tren_m2: number; dien_tich_san: number } | null;

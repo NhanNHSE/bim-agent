@@ -283,7 +283,8 @@
 
 .luoi-anh {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  /* điện thoại: hai ảnh một hàng */
+  grid-template-columns: repeat(auto-fill, minmax(min(200px, calc(50% - 6px)), 1fr));
   gap: 12px;
 }
 
@@ -311,6 +312,63 @@
 .the-anh[aria-pressed="true"] {
   border: 2px solid var(--nhan);
   padding: 7px;
+}
+
+.the-anh .o-trong {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 10;
+  font-size: 13px;
+  color: var(--chu-phu);
+  background: var(--mat-phu);
+  border-radius: 6px;
+}
+
+/* chưa có ảnh: giữ đúng khổ ảnh để bấm render xong khung không nhảy */
+.khung-trong {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  aspect-ratio: 16 / 10;
+  max-height: 640px;
+  width: 100%;
+}
+
+.khung-trong p {
+  margin: 0;
+}
+
+.dang-chup {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  margin: 0;
+  padding: 8px 14px;
+  transform: translateX(-50%);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--nhan-dam);
+  background: var(--mat);
+  border: 1px solid var(--vien);
+  border-radius: 999px;
+}
+
+.hang-giua-trai {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+}
+
+.hang-giua-trai .gian {
+  flex: 1 1 260px;
+  margin: 0;
+}
+
+.nhom-goc .chua-co:not([aria-pressed="true"]) {
+  color: var(--chu-phu);
 }
 
 /* Báo cáo kiểm tra */

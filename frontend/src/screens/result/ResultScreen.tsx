@@ -45,7 +45,7 @@ export default function ResultScreen({ project, tab }: { project: Project; tab: 
             <Viewer3D url={result.mo_hinh_3d} version={result.phien_ban} onSelect={setSelected} />
           </Suspense>
         </div>
-        {tab === "anh" && <RenderGallery result={result} />}
+        {tab === "anh" && <RenderGallery projectId={project.ma} result={result} />}
         {tab === "bao-cao" && <CheckReport result={result} />}
       </main>
 

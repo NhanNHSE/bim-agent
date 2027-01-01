@@ -1,4 +1,4 @@
-"""Render thật bằng Blender (chậm, ~15 s). Chạy riêng: pytest -m blender."""
+"""Render thật bằng Blender (chậm, ~25 s). Chạy riêng: pytest -m blender."""
 
 from __future__ import annotations
 
@@ -35,3 +35,31 @@ def test_render_villa(tmp_path: Path) -> None:
     glb = ifc.with_suffix(".glb")
     assert glb.exists() and glb.read_bytes()[:4] == b"glTF"
     assert glb.stat().st_size > 500_000
+
+
+def test_cutaway_leaves_the_scene_as_it_was(tmp_path: Path) -> None:
+    """Ảnh cắt ngang khác ảnh ngoài nhà; chụp xong thì ảnh kế tiếp không dính mặt cắt, tên phòng hay màu của nó."""
+    ifc = tmp_path / "model.ifc"
+    write(assemble(load(ROOT / "designs" / "biet-thu-mau.json")), ifc)
+
+    def shoot(name: str, views: list[str], corner: str = "truoc_trai") -> dict[str, Path]:
+        outs = render(ifc, views, width=480, height=300, samples=8, gltf=False, out_dir=tmp_path / name, corner=corner)
+        return {p.stem: p for p in outs}
+
+    with_cuts = shoot("co-cat", ["cat_1", "cat_3", "phoi_canh"])
+    alone = shoot("rieng", ["phoi_canh"])
+    assert list(with_cuts) == ["cat_1", "cat_3", "phoi_canh"]
+    assert _difference(with_cuts["phoi_canh"], alone["phoi_canh"]) < 0.5
+    assert _difference(with_cuts["cat_1"], with_cuts["phoi_canh"]) > 10
+    assert _difference(with_cuts["cat_1"], with_cuts["cat_3"]) > 5
+    behind = shoot("phia-sau", ["cat_1"], corner="sau_phai")
+    assert list(behind) == ["cat_1-sau_phai"]
+    assert _difference(behind["cat_1-sau_phai"], with_cuts["cat_1"]) > 5
+
+
+def _difference(a: Path, b: Path) -> float:
+    """Chênh lệch màu trung bình của hai ảnh (0–255)."""
+    import numpy as np
+    from matplotlib.image import imread
+
+    return float(np.abs(imread(a)[..., :3] - imread(b)[..., :3]).mean()) * 255

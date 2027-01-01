@@ -10,19 +10,20 @@ from ifc_import import bbox
 from materials import MATERIALS, build_material, material, vary_brightness
 from mathutils import Vector
 from settings import ARGS
-from viewpoints import tree_spots
+from viewpoints import AZIMUTH, CORNERS, corner_azimuth, tree_spots
 
 ROAD_W, WALK_W, KERB = 7.0, 2.0, 0.12  # đường trước lô đất (y < 0): lòng đường, vỉa hè, bó vỉa
 
 
-def ground(lo: Vector, hi: Vector, site: dict | None, objs) -> None:
+def ground(lo: Vector, hi: Vector, site: dict | None, objs, basement=()) -> None:
     """Mặt cỏ rộng (che hết phần trời phía dưới đường chân trời) và sân lát phía trước nhà trong khu đất.
 
     Chỗ có dốc xe xuống hầm thì khoét lỗ trên cỏ và sân lát để nhìn thấy bản dốc. Cỏ cũng khoét ở chỗ có sân: hai mặt
-    chồng sát nhau thì nhìn từ xa cỏ hiện đè lên sân.
+    chồng sát nhau thì nhìn từ xa cỏ hiện đè lên sân. `basement`: các phòng hầm, khoét cỏ ở đó thì nhìn qua lỗ thang
+    mới thấy hầm.
     """
     z = float(site["cot_san_m"]) if site else lo.z
-    holes = []
+    holes = [(r.lo.x, r.lo.y, r.hi.x, r.hi.y) for r in basement]
     for ob in objs:
         if ob.get("ifc_class") == "IfcRamp":
             rlo, rhi = bbox([ob])
@@ -43,9 +44,17 @@ def ground(lo: Vector, hi: Vector, site: dict | None, objs) -> None:
             pave = {"mau": "#CDBFA6", "nham": 0.6, "van": "gach_lat", "co_van_m": 1.2, "nhuom": 0.6, "loi": 0.2}
             key = site.get("san_truoc")  # gói phong cách có vật liệu sân riêng (vd gạch bát sân chùa)
             mat = material(key) if key in MATERIALS else build_material("san_lat", pave)
-            _plane("san_truoc", (x0, 0.0, x1, front), z - 0.01, mat, holes)
+            plane("san_truoc", (x0, 0.0, x1, front), z - 0.01, mat, holes)
             paved.append((x0, 0.0, x1, front))
-    _plane("mat_co", (cx - 1500, cy - 1500, cx + 1500, cy + 1500), z - 0.01, grass, [*holes, *paved])
+    plane("mat_co", (cx - 1500, cy - 1500, cx + 1500, cy + 1500), z - 0.01, grass, [*holes, *paved])
+
+
+def soil_cut(z: float, rooms) -> list[bpy.types.Object]:
+    """Mặt đất bị cắt ngang ở cao độ `z`, chừa chỗ các phòng: nền của ảnh cắt tầng hầm."""
+    soil = build_material("dat", {"mau": "#8C7458", "nham": 1.0})
+    holes = [(r.lo.x, r.lo.y, r.hi.x, r.hi.y) for r in rooms]
+    cx, cy = (holes[0][0] + holes[0][2]) / 2, (holes[0][1] + holes[0][3]) / 2
+    return [plane("dat", (cx - 1500, cy - 1500, cx + 1500, cy + 1500), z, soil, holes)]
 
 
 def surroundings(site: dict) -> None:
@@ -60,15 +69,15 @@ def surroundings(site: dict) -> None:
     asphalt.node_tree.nodes["Principled BSDF"].inputs["Specular IOR Level"].default_value = 0.1  # đỡ ám màu trời
     paint = build_material("vach_son", {"mau": "#E6E4DC", "nham": 0.7})
     near, far = -WALK_W, -WALK_W - ROAD_W
-    _plane("via_he_gan", (x0, near, x1, 0.0), z - 0.01, walk)
-    _plane("via_he_xa", (x0, far - WALK_W, x1, far), z - 0.01, walk)
-    _plane("long_duong", (x0, far, x1, near), z - KERB, asphalt)
+    plane("via_he_gan", (x0, near, x1, 0.0), z - 0.01, walk)
+    plane("via_he_xa", (x0, far - WALK_W, x1, far), z - 0.01, walk)
+    plane("long_duong", (x0, far, x1, near), z - KERB, asphalt)
     for y, side in ((near, 1.0), (far, -1.0)):  # mặt trên và mặt đứng bó vỉa
-        _plane("bo_via", (x0, min(y, y + side * 0.18), x1, max(y, y + side * 0.18)), z - 0.005, kerb)
+        plane("bo_via", (x0, min(y, y + side * 0.18), x1, max(y, y + side * 0.18)), z - 0.005, kerb)
         _quad("bo_via_dung", [(x0, y, z - KERB), (x1, y, z - KERB), (x1, y, z - 0.005), (x0, y, z - 0.005)], kerb)
     mid = (near + far) / 2
     for k in range(-20, 21):  # vạch tim đường đứt đoạn
-        _plane("vach", (w / 2 + k * 6, mid - 0.07, w / 2 + k * 6 + 3, mid + 0.07), z - KERB + 0.004, paint)
+        plane("vach", (w / 2 + k * 6, mid - 0.07, w / 2 + k * 6 + 3, mid + 0.07), z - KERB + 0.004, paint)
     kinds = [_tree_mesh(s) for s in (1, 2, 3)]
     for k, (x, y, size, turn) in enumerate(tree_spots(w, d)):
         ob = bpy.data.objects.new(f"cay_{k}", kinds[k % len(kinds)])
@@ -76,7 +85,17 @@ def surroundings(site: dict) -> None:
         bpy.context.scene.collection.objects.link(ob)
 
 
+def clear_trees(landscape, centre: Vector) -> None:
+    """Đứng ở góc khác nhìn lại thì bỏ cây nằm giữa máy ảnh và nhà."""
+    corner = ARGS.get("corner", CORNERS[0])
+    az = math.radians(corner_azimuth(AZIMUTH, corner))
+    for ob in landscape:
+        if ob.name.startswith("cay_") and corner != CORNERS[0]:
+            ob.hide_render = (ob.location.x - centre.x) * math.sin(az) - (ob.location.y - centre.y) * math.cos(az) > 0
+
+
 def sky_and_sun() -> None:
+    """Trời và nắng. Nắng đi theo góc máy nên phía nào của nhà cũng được chiếu sáng như nhau."""
     scn = bpy.context.scene
     w = bpy.data.worlds.new("troi")
     scn.world = w
@@ -85,7 +104,8 @@ def sky_and_sun() -> None:
     sky = nt.nodes.new("ShaderNodeTexSky")
     sky.sky_type = "MULTIPLE_SCATTERING" if "MULTIPLE_SCATTERING" in [
         e.identifier for e in sky.bl_rna.properties["sky_type"].enum_items] else sky.sky_type
-    elev, rot = math.radians(ARGS.get("sun_elevation", 38)), math.radians(ARGS.get("sun_azimuth", 300))
+    follow = corner_azimuth(AZIMUTH, ARGS.get("corner", CORNERS[0])) - AZIMUTH
+    elev, rot = math.radians(ARGS.get("sun_elevation", 38)), math.radians(ARGS.get("sun_azimuth", 300) + follow)
     if hasattr(sky, "sun_elevation"):
         sky.sun_elevation = elev
         sky.sun_rotation = rot
@@ -154,7 +174,7 @@ def _tree_mesh(seed: int):
     return me
 
 
-def _plane(name: str, rect, z: float, mat, holes=()) -> None:
+def plane(name: str, rect, z: float, mat, holes=()) -> bpy.types.Object:
     """Mặt phẳng ngang rect = (x0, y0, x1, y1) ở cao độ z, bỏ các ô nằm trong lỗ (hình chữ nhật cùng dạng)."""
     x0, y0, x1, y1 = rect
     xs = sorted({x0, x1, *(min(max(v, x0), x1) for h in holes for v in (h[0], h[2]))})
@@ -173,6 +193,7 @@ def _plane(name: str, rect, z: float, mat, holes=()) -> None:
     me.materials.append(mat)
     ob = bpy.data.objects.new(name, me)
     bpy.context.scene.collection.objects.link(ob)
+    return ob
 
 
 def _quad(name: str, verts, mat) -> None:

@@ -11,6 +11,8 @@ from backend.design.schema import BanThietKe
 from backend.number_format import thousands
 from backend.outputs.cost.estimate import DISCLAIMER, Estimate
 from backend.outputs.quantities.boq import BillItem
+from backend.outputs.render.blender.viewpoints import image_name
+from backend.outputs.render.views import views_of
 from backend.rules import UNCHECKED_LABEL, load_sources, unchecked_note_for
 
 SEVERITY_NAMES = {"loi": "lỗi", "canh_bao": "cảnh báo", "goi_y": "gợi ý"}
@@ -103,9 +105,10 @@ def report_markdown(r: ExportResult, date: str) -> str:
             lines += [f"### {sh.number}: {sh.title} ({sh.scale_text})", "", f"![{sh.number}](ban-ve/{sh.number}.png)",
                       ""]
     if r.renders:
-        lines += ["## Phối cảnh", ""]
-        lines += [f"![{p.stem}](render/{p.name})" for p in r.renders]
-        lines.append("")
+        lines += ["## Ảnh render", ""]
+        views = {image_name(v.key): v for v in views_of(r.bt)}
+        for v, name in ((views[p.name], p.name) for p in r.renders):
+            lines += [f"### {v.title}", "", *([v.note, ""] if v.note else []), f"![{v.title}](render/{name})", ""]
     if r.notes:
         lines += ["## Ghi chú", "", *[f"- {t}" for t in r.notes], ""]
     lines += ["## Các file", ""]

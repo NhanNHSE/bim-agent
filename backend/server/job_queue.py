@@ -24,6 +24,7 @@ from backend.agent.session import replace_file
 from backend.paths import ROOT
 
 AGENT_JOBS = ("thiet_ke", "tiep", "sua_bang_loi", "tra_loi")
+SIDE_JOBS = ("xuat", "render_goc")  # làm thêm đầu ra từ bản đã giao, không đổi thiết kế: không khoá việc sửa
 LIGHT_JOBS = ("mo_ban", "sua_tay", "hoan_tac")  # dựng và kiểm tra bản có sẵn: không đợi dự án khác xuất hồ sơ
 HEARTBEAT_S = 3.0  # tiến trình con ghi nhịp tim mỗi chừng này giây
 HEARTBEAT_LOST_S = 20.0  # quá chừng này giây không có nhịp tim thì coi như tiến trình đã chết
@@ -148,12 +149,12 @@ class JobQueue:
         return msg
 
     def stop_export(self, du_an_dir: Path) -> None:
-        """Người dùng dựng bản sửa: ngừng xuất hồ sơ bản cũ của dự án này (bản vẽ mất vài phút mà sắp bị thay).
+        """Người dùng dựng bản sửa: ngừng xuất hồ sơ, ngừng render bản cũ của dự án này (sắp bị thay).
         Bản sửa không dựng được thì `requeue_stopped_export` xếp lại."""
         du_an_dir = Path(du_an_dir)
         for job in list_jobs(du_an_dir):
             f = du_an_dir / "viec" / f"{job['so']:03d}.json"
-            if job["loai"] != "xuat" or job["trang_thai"] not in ACTIVE:
+            if job["loai"] not in SIDE_JOBS or job["trang_thai"] not in ACTIVE:
                 continue
             if job["trang_thai"] == "cho":
                 job.update(trang_thai="huy", xong_luc=time.time(), thong_diep="Nhường chỗ cho bản sửa mới.")

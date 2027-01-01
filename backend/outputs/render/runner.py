@@ -5,6 +5,7 @@ Dùng từ .venv: render(Path("out/x/model.ifc")). Nhật ký đầy đủ của
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import os
 import subprocess
@@ -13,6 +14,7 @@ import time
 from pathlib import Path
 
 from backend.building.library.styles import LIBRARY_DIR
+from backend.outputs.render.blender.viewpoints import CORNERS, image_name
 from backend.paths import ROOT
 
 SCENE = Path(__file__).resolve().parent / "blender" / "scene.py"
@@ -91,9 +93,16 @@ class _Lock:
         self.path.unlink(missing_ok=True)
 
 
+def _font() -> Path:
+    """Phông chữ tên phòng trên ảnh cắt: DejaVu Sans đi kèm matplotlib (có đủ dấu tiếng Việt), như trên bản vẽ."""
+    spec = importlib.util.find_spec("matplotlib")
+    return Path(spec.origin).parent / "mpl-data" / "fonts" / "ttf" / "DejaVuSans.ttf"
+
+
 def render(ifc: Path, views: list[str] | None = None, width: int = 1600, height: int = 1000, samples: int = 48,
            gltf: bool = True, out_dir: Path | None = None, threads: int = 4, timeout: float = 600,
-           extra: dict | None = None) -> list[Path]:
+           corner: str = CORNERS[0], extra: dict | None = None) -> list[Path]:
+    """Render các góc `views`, nhìn từ phía `corner` (viewpoints.CORNERS); `extra` là tham số khác của scene.py."""
     ifc = ifc.resolve()
     if not ifc.exists():
         raise RenderError(f"không thấy file {ifc}")
@@ -105,7 +114,7 @@ def render(ifc: Path, views: list[str] | None = None, width: int = 1600, height:
     args = {
         "ifc": str(ifc), "out_dir": str(out_dir), "views": views, "width": width, "height": height,
         "samples": samples, "materials": str(MATERIALS), "threads": min(threads, 4),
-        "textures": str(tex) if tex.exists() else None,
+        "textures": str(tex) if tex.exists() else None, "font": str(_font()), "corner": corner,
         "gltf": str(ifc.with_suffix(".glb")) if gltf else None,
         **(extra or {}),
     }
@@ -130,7 +139,7 @@ def render(ifc: Path, views: list[str] | None = None, width: int = 1600, height:
                 tail = "\n".join(text.splitlines()[-15:])
                 raise RenderError(f"Blender lỗi ({reason}) sau 2 lần; xem {log}\n{tail}")
             time.sleep(3)
-    outputs = [out_dir / f"{v}.png" for v in views]
+    outputs = [out_dir / image_name(v, corner) for v in views]
     if gltf:
         outputs.append(ifc.with_suffix(".glb"))
     missing = [p for p in outputs if not p.exists()]

@@ -10,6 +10,11 @@ NARROW_W = 8.0  # nhà mặt tiền hẹp (nhà phố)
 NARROW_RATIO = 2.0  # sâu hơn ngần này lần bề ngang thì góc 38° thấy chủ yếu tường hông
 SIDE_SHARE = 1.4  # bề ngang tường hông trên ảnh tối đa ngần này lần mặt tiền
 NARROW_ELEVATION = 20.0
+CUT_PREFIX = "cat_"  # cat_1 là ảnh cắt ngang tầng thấp nhất, cat_2 tầng kế trên
+CUT_AZIMUTH, CUT_ELEVATION = -24.0, 58.0  # ảnh cắt ngang một tầng: nhìn chúc xuống để thấy hết các phòng
+DEEP_RATIO = 1.35  # nhà sâu hơn ngần này lần bề ngang thì nhìn từ bên hông cho chiều dài nằm ngang khung ảnh
+# Bốn phía đứng nhìn; `truoc_trai` là phía mặc định của mọi ảnh
+CORNERS = ("truoc_trai", "truoc_phai", "sau_phai", "sau_trai")
 
 
 def view_angles(width: float, depth: float) -> tuple[float, float]:
@@ -18,6 +23,27 @@ def view_angles(width: float, depth: float) -> tuple[float, float]:
         return AZIMUTH, ELEVATION
     az = math.degrees(math.atan(SIDE_SHARE * width / depth))
     return -min(-AZIMUTH, max(18.0, az)), NARROW_ELEVATION
+
+
+def cut_view_angles(width: float, depth: float) -> tuple[float, float]:
+    """(phương vị, độ cao) của ảnh cắt ngang, độ."""
+    return (-90.0 - CUT_AZIMUTH if depth > DEEP_RATIO * width else CUT_AZIMUTH), CUT_ELEVATION
+
+
+def corner_azimuth(azimuth: float, corner: str) -> float:
+    """Phương vị khi đi vòng sang góc khác của nhà; `azimuth` là góc phía trước bên trái (số âm)."""
+    return {"truoc_trai": azimuth, "truoc_phai": -azimuth,
+            "sau_phai": 180 + azimuth, "sau_trai": -180 - azimuth}[corner]
+
+
+def image_name(view: str, corner: str | None = None) -> str:
+    """Tên file ảnh; góc mặc định không ghi tên góc."""
+    return f"{view}.png" if corner in (None, CORNERS[0]) else f"{view}-{corner}.png"
+
+
+def reading_turn(azimuth: float) -> int:
+    """Góc xoay (bội số của 90°) của chữ nằm trên sàn để người đứng ở phương vị đó đọc xuôi."""
+    return 90 * round(azimuth / 90) % 360
 
 
 def tree_spots(site_w: float, site_d: float, seed: int = 7) -> list[tuple[float, float, float, float]]:

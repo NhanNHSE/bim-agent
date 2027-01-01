@@ -7,7 +7,7 @@ Các bước, mỗi bước ghi file vào out/<ten>/ (chạy lại thì ghi đè
     3. kiểm tra bằng bộ luật (cả luật đọc IFC)       → kiem-tra.txt, kiem-tra.json
     4. ước tính chi phí                             → chi-phi.xlsx, chi-phi.csv, khoi-luong.json
     5. bản vẽ 2D                                    → ban-ve.pdf, ban-ve.dxf, ban-ve/KT-xx.{png,pdf,dxf}
-    6. render ảnh và glTF (Blender chạy ngầm; bỏ được) → render/*.png, model.glb
+    6. render mọi góc ảnh và glTF (Blender chạy ngầm; bỏ được) → render/*.png, model.glb
     7. báo cáo                                      → bao-cao.md (mở bằng trình xem Markdown), xuat.json
 
 Có lỗi thiết kế thì vẫn xuất đủ để người dùng xem, nhưng mã thoát là 1 và báo cáo ghi rõ lỗi.
@@ -33,6 +33,7 @@ from backend.outputs.drawings.drawing_set import make_drawings
 from backend.outputs.quantities.qto import take_off, write_qto
 from backend.outputs.render.runner import RenderError
 from backend.outputs.render.runner import render as run_render
+from backend.outputs.render.views import views_of
 from backend.outputs.report import ExportResult, write_report
 from backend.paths import OUT
 from backend.rules import UNCHECKED_LABEL, check, text_report, unchecked_note_for
@@ -127,7 +128,8 @@ class _Exporter:
     def render(self) -> None:
         r = self.result
         try:
-            files = run_render(r.files["ifc"], samples=self.samples, out_dir=self.out_dir / "render")
+            files = run_render(r.files["ifc"], [v.key for v in views_of(self.bt)], samples=self.samples,
+                               out_dir=self.out_dir / "render")
         except RenderError as e:
             r.notes.append(f"Render hỏng: {e}")
             return

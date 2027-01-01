@@ -48,7 +48,7 @@ chính file IFC agent dựng ra.</sub>
 |---|---|
 | **Mô hình BIM** `model.ifc` | IFC4 đầy đủ: tường, sàn, cột, dầm, móng, mái, cửa, cầu thang, lan can, phòng; có vật liệu và bộ khối lượng `Qto_*` |
 | **Mô hình 3D** `model.glb` | Xem xoay trong trình duyệt, bấm vào từng cấu kiện để xem thông số |
-| **Ảnh render** | Phối cảnh, mặt tiền, trong lòng nhà; Blender EEVEE với vân vật liệu thật |
+| **Ảnh render** | Phối cảnh, mặt tiền, cắt ngang từng tầng thấy các phòng, trong lòng nhà; Blender EEVEE với vân vật liệu thật |
 | **Bản vẽ 2D** PDF + DXF | Mặt bằng từng tầng có trục định vị và tên cửa, mặt bằng mái, 4 mặt đứng, 2 mặt cắt, chi tiết cầu thang, bảng thống kê cửa; khổ A3, tỉ lệ tự chọn, cắt thẳng từ mô hình |
 | **Khối lượng và chi phí** `.xlsx` | Đo từ IFC: đào đất, bê tông, cốp pha, thép, xây, trát, sơn, lợp mái…; đơn giá TP.HCM 2026, sửa được |
 | **Báo cáo kiểm tra** | Lỗi và cảnh báo theo bộ luật công năng, QCVN/TCVN, kết cấu sơ bộ, kèm nguồn điều khoản |
@@ -214,7 +214,7 @@ Gỡ: xoá `.venv/`, `.tools/`, `frontend/node_modules/`, `frontend/dist/`.
 # chỉ kiểm tra theo bộ luật / chỉ dựng IFC / render một góc
 .venv/Scripts/python -m backend kiem designs/chua-mau.json
 .venv/Scripts/python -m backend dung designs/nha-xuong-mau.json
-.venv/Scripts/python -m backend render out/nha-xuong-mau/model.ifc --views ben_trong
+.venv/Scripts/python -m backend render out/nha-xuong-mau/model.ifc --views ben_trong cat_1 --corner sau_phai
 
 # chạy bộ chấm trên vài ca
 .venv/Scripts/python -m backend cham-ca --ca 02,03 --lan 1

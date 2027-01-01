@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { capitalize, formatNumber, parsePrice, parseQuantity, quantityText, unitText } from "../format";
-import { headerLabel, parseTab, pickScreen, reportTitle, stepProgress, visibleOnStorey } from "./status";
+import {
+  headerLabel, isAgentRunning, lastDesignJob, lastExportJob, parseTab, pickScreen, reportTitle, stepProgress,
+  visibleOnStorey,
+} from "./status";
 import {
   checkLabel, composeAnswer, downloadName, editRequestText, groupBySection, quickSuggestions, splitAssumption,
   splitOption, unusedSuggestions,
@@ -69,6 +72,7 @@ describe("màn kết quả", () => {
     expect(pickScreen({ trang_thai: "xong", ket_qua: kq, viec: [viec("thiet_ke", "xong")] })).toBe("ket_qua");
     // đang xuất file vẫn ở màn kết quả; agent sửa theo lời nhắn hay hoàn tác thì sang màn đang làm
     expect(pickScreen({ trang_thai: "dang_lam", ket_qua: kq, viec: [viec("xuat", "dang_chay")] })).toBe("ket_qua");
+    expect(pickScreen({ trang_thai: "dang_lam", ket_qua: kq, viec: [viec("render_goc", "dang_chay")] })).toBe("ket_qua");
     expect(pickScreen({ trang_thai: "dang_lam", ket_qua: kq, viec: [viec("tra_loi", "cho")] })).toBe("dang_lam");
     expect(pickScreen({ trang_thai: "dang_lam", ket_qua: kq, viec: [viec("hoan_tac", "dang_chay")] })).toBe("dang_lam");
     expect(pickScreen({ trang_thai: "loi", ket_qua: null, viec: [viec("thiet_ke", "loi")] })).toBe("dang_lam");
@@ -123,6 +127,14 @@ describe("màn kết quả", () => {
   it("tên file khi tải", () => {
     expect(downloadName("/api/du-an/nha-a/file/xuat/v003/model.ifc", "nha-a")).toBe("nha-a-model.ifc");
     expect(downloadName("/api/du-an/nha-a/mo-hinh/3", "nha-a")).toBe("nha-a-mo-hinh.glb");
+    expect(downloadName("/api/du-an/nha-a/file/xuat/v003/render/cat_1.png?t=17", "nha-a")).toBe("nha-a-cat_1.png");
+  });
+
+  it("render riêng một góc ảnh không phải việc thiết kế, cũng không phải xuất hồ sơ", () => {
+    const d = { viec: [viec("thiet_ke", "xong"), viec("xuat", "loi"), viec("render_goc", "dang_chay")] };
+    expect(lastDesignJob(d)?.loai).toBe("thiet_ke");
+    expect(lastExportJob(d)?.loai).toBe("xuat");
+    expect(isAgentRunning(d)).toBe(false);
   });
 });
 

@@ -23,13 +23,16 @@ from backend.agent.session import Session, replace_file
 from backend.agent.tools import CONFLICT_KINDS
 from backend.server.agent_settings import read_settings
 from backend.server.draft import draft_summary
-from backend.server.job_queue import ACTIVE, add_job, list_jobs
+from backend.server.job_queue import ACTIVE, SIDE_JOBS, add_job, list_jobs
 from backend.server.open_design import description_of
 from backend.server.progress import OPENED_FROM, agent_steps, issues, preview_image
 from backend.server.results import delivered_version, result_view
 
 ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,79}$")
 MAX_DESCRIPTION = 6000
+ACTIVE_LABELS = {"xuat": "Đang xuất bản vẽ và chi phí", "render_goc": "Đang render ảnh",
+                 "hoan_tac": "Đang quay lại bản cũ", "sua_tay": "Đang dựng lại bản sửa tay",
+                 "mo_ban": "Đang dựng mô hình"}
 PUBLIC_DIRS = ("xuat", "xem", "ifc")  # chỉ phát file đầu ra; trạng thái, nhật ký, lịch sử trò chuyện đi qua API riêng
 
 
@@ -137,17 +140,10 @@ def project_status(d: Path, s: Session, viec: list[dict[str, Any]]) -> tuple[str
     """(trạng thái, nhãn, mức màu) cho thẻ dự án và đầu trang."""
     active = [v for v in viec if v["trang_thai"] in ACTIVE]
     if active:
-        if any(v["loai"] == "xuat" for v in active) and not any(v["loai"] != "xuat" for v in active):
-            return "dang_lam", "Đang xuất bản vẽ và chi phí", "trung"
-        if active[0]["loai"] == "hoan_tac":
-            return "dang_lam", "Đang quay lại bản cũ", "trung"
-        if active[0]["loai"] == "sua_tay":
-            return "dang_lam", "Đang dựng lại bản sửa tay", "trung"
-        if active[0]["loai"] == "mo_ban":
-            return "dang_lam", "Đang dựng mô hình", "trung"
-        return "dang_lam", "Agent đang làm", "trung"
+        main = next((v for v in active if v["loai"] not in SIDE_JOBS), active[0])
+        return "dang_lam", ACTIVE_LABELS.get(main["loai"], "Agent đang làm"), "trung"
     end = s.data.get("ket_thuc")
-    last = next((v for v in reversed(viec) if v["loai"] != "xuat"), None)
+    last = next((v for v in reversed(viec) if v["loai"] not in SIDE_JOBS), None)
     if not end:
         if last and last["trang_thai"] == "loi":
             return "loi", "Gặp lỗi · chạy tiếp được", "loi"
@@ -254,7 +250,7 @@ def send_message(d: Path, noi_dung: str) -> str:
     """Người dùng nhắn: trả lời câu hỏi lại, hoặc sửa bằng lời sau khi đã xong. Trả loại việc đã xếp."""
     s = Session(d)
     end = s.data.get("ket_thuc")
-    if any(v["trang_thai"] in ACTIVE and v["loai"] != "xuat" for v in list_jobs(d)):
+    if any(v["trang_thai"] in ACTIVE and v["loai"] not in SIDE_JOBS for v in list_jobs(d)):
         raise ValueError("Agent đang làm. Đợi xong hoặc bấm Dừng rồi hãy nhắn.")
     if not end:
         raise ValueError("Dự án đang tạm dừng. Bấm Chạy tiếp trước khi nhắn sửa.")
@@ -285,7 +281,7 @@ def revert(d: Path, ve_ban: int | None = None) -> int:
     nhắn gần nhất (nút Hoàn tác); nói rõ thì là "Quay lại bản này" ở lịch sử phiên bản. Trả số bản quay về."""
     s = Session(d)
     viec = list_jobs(d)
-    if any(v["trang_thai"] in ACTIVE and v["loai"] != "xuat" for v in viec):
+    if any(v["trang_thai"] in ACTIVE and v["loai"] not in SIDE_JOBS for v in viec):
         raise ValueError("Agent đang làm. Đợi xong hoặc bấm Dừng rồi hãy hoàn tác.")
     if ve_ban is None:
         k = result_view(d, s, viec)

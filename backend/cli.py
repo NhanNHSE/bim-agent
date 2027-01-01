@@ -23,6 +23,7 @@ import sys
 import time
 from pathlib import Path
 
+from backend.outputs.render.blender.viewpoints import CORNERS
 from backend.paths import BENCHMARK_RESULTS, CASES_FILE, FRONTEND_DIST, OUT, PROJECTS
 
 
@@ -38,7 +39,9 @@ def main(argv: list[str] | None = None) -> int:
     r = sub.add_parser("render", help="render ảnh và xuất glTF từ IFC")
     r.add_argument("ifc")
     r.add_argument("--views", nargs="*", default=None,
-                   help="góc nhìn: phoi_canh, tam_mat, ben_trong (đứng trong không gian lớn nhất)")
+                   help="góc nhìn: phoi_canh, tam_mat, ben_trong (đứng trong không gian lớn nhất), cat_1, cat_2… (cắt "
+                        "ngang từng tầng, tính từ tầng thấp nhất)")
+    r.add_argument("--corner", choices=CORNERS, default=CORNERS[0], help="nhìn từ phía nào của nhà")
     r.add_argument("--size", default="1600x1000")
     r.add_argument("--samples", type=int, default=48)
     r.add_argument("--no-gltf", action="store_true")
@@ -85,7 +88,7 @@ def main(argv: list[str] | None = None) -> int:
         return cmd_bench(a)
     if a.cmd == "web":
         return cmd_web(a)
-    return cmd_render(a.ifc, a.views, a.size, a.samples, not a.no_gltf)
+    return cmd_render(a.ifc, a.views, a.corner, a.size, a.samples, not a.no_gltf)
 
 
 def cmd_check(path: str) -> int:
@@ -167,12 +170,13 @@ def cmd_export(path: str, out: str | None, render: bool, prices: str | None, sam
     return 1 if n["loi"] else 0
 
 
-def cmd_render(ifc: str, views: list[str] | None, size: str, samples: int, gltf: bool) -> int:
+def cmd_render(ifc: str, views: list[str] | None, corner: str, size: str, samples: int, gltf: bool) -> int:
     from backend.outputs.render.runner import RenderError, render
 
     w, h = (int(v) for v in size.lower().split("x"))
     try:
-        outputs = render(Path(ifc), views=views, width=w, height=h, samples=samples, gltf=gltf)
+        outputs = render(Path(ifc), views=views, width=w, height=h, samples=samples, gltf=gltf,
+                         corner=corner)
     except RenderError as e:
         print(f"Render lỗi: {e}")
         return 1

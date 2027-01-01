@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+from dataclasses import dataclass
 
 import bmesh
 import bpy
@@ -23,20 +24,51 @@ def _exposed(pset) -> bool:
                for p in pset.HasProperties)
 
 
+def _hidden_frame(f) -> list:
+    """Khung tự sinh nằm khuất trong tường, trong lòng nhà: nhìn từ ngoài không thấy."""
+    return [o for r in f.by_type("IfcRelDefinesByProperties")
+            if r.RelatingPropertyDefinition.Name == "BimAgent_KetCau" and not _exposed(r.RelatingPropertyDefinition)
+            for o in r.RelatedObjects]
+
+
 def load_ifc(path: str) -> list[bpy.types.Object]:
     f = ifcopenshell.open(path)
+    objs = _load(f, exclude=[*_hidden_frame(f), *(o for c in SKIP for o in f.by_type(c))])
+    if not objs:
+        raise RuntimeError("ifcopenshell.geom không khởi tạo được (file rỗng?)")
+    log(f"nạp {len(objs)} cấu kiện")
+    return objs
+
+
+def load_inner_columns(path: str) -> list[bpy.types.Object]:
+    """Cột trong nhà, chỉ hiện ở ảnh nhìn vào trong. Thu nhỏ 2 mm mỗi bên: mặt cột trùng mặt tường thì nằm sau tường,
+    chỉ phần cột lồi vào phòng là thấy."""
+    f = ifcopenshell.open(path)
+    columns = [o for o in _hidden_frame(f) if o.is_a("IfcColumn")]
+    objs = _load(f, include=columns) if columns else []
+    for ob in objs:
+        lo, hi = bbox([ob])
+        for axis in (0, 1):
+            size, mid = hi[axis] - lo[axis], (lo[axis] + hi[axis]) / 2
+            k = (size - 0.004) / size
+            for v in ob.data.vertices:
+                v.co[axis] = mid + (v.co[axis] - mid) * k
+        for slot in ob.material_slots:  # cột bê tông trong nhà thì trát, sơn như tường
+            if slot.material.name.split(".")[0] == "be_tong":
+                slot.material = material("son_noi_that")
+        ob.hide_render = True
+    return objs
+
+
+def _load(f, **which) -> list[bpy.types.Object]:
     s = ifcopenshell.geom.settings()
     s.set("use-world-coords", True)
-    hidden = [o for r in f.by_type("IfcRelDefinesByProperties")
-              if r.RelatingPropertyDefinition.Name == "BimAgent_KetCau" and not _exposed(r.RelatingPropertyDefinition)
-              for o in r.RelatedObjects]
-    hidden += [o for c in SKIP for o in f.by_type(c)]
-    it = ifcopenshell.geom.iterator(s, f, int(ARGS.get("threads", 2)), exclude=hidden)  # khung nằm khuất trong tường
+    it = ifcopenshell.geom.iterator(s, f, int(ARGS.get("threads", 2)), **which)
     col = bpy.data.collections.new("IFC")
     bpy.context.scene.collection.children.link(col)
     objs = []
     if not it.initialize():
-        raise RuntimeError("ifcopenshell.geom không khởi tạo được (file rỗng?)")
+        return objs
     while True:
         sh = it.get()
         el = f.by_id(sh.id)
@@ -44,7 +76,6 @@ def load_ifc(path: str) -> list[bpy.types.Object]:
             objs.append(_make_object(f, el, sh.geometry, col))
         if not it.next():
             break
-    log(f"nạp {len(objs)} cấu kiện")
     return objs
 
 
@@ -93,22 +124,46 @@ def site_info(path: str) -> dict | None:
     return None
 
 
-def biggest_space(path: str) -> tuple[Vector, Vector] | None:
-    """Khung bao của không gian (IfcSpace) có thể tích lớn nhất: lòng xưởng, sảnh lớn."""
+@dataclass
+class Room:
+    name: str
+    kind: str  # loại phòng trong bản thiết kế
+    lo: Vector
+    hi: Vector
+
+    @property
+    def volume(self) -> float:
+        size = self.hi - self.lo
+        return size.x * size.y * size.z
+
+
+@dataclass
+class Storey:
+    name: str
+    elevation: float
+    rooms: list[Room]
+
+
+def storeys(path: str) -> list[Storey]:
+    """Các tầng từ dưới lên, kèm khung bao của từng phòng."""
     f = ifcopenshell.open(path)
     s = ifcopenshell.geom.settings()
     s.set("use-world-coords", True)
-    best = None
+    rooms: dict[int, list[Room]] = {}
     for sp in f.by_type("IfcSpace"):
         try:
             v = np.array(ifcopenshell.geom.create_shape(s, sp).geometry.verts).reshape(-1, 3)
         except Exception:  # không gian không có hình học
             continue
-        lo, hi = v.min(axis=0), v.max(axis=0)
-        vol = float(np.prod(hi - lo))
-        if best is None or vol > best[0]:
-            best = (vol, Vector(lo.tolist()), Vector(hi.tolist()))
-    return (best[1], best[2]) if best else None
+        room = Room(sp.Name or "", sp.ObjectType or "", Vector(v.min(axis=0).tolist()), Vector(v.max(axis=0).tolist()))
+        rooms.setdefault(ifcopenshell.util.element.get_aggregate(sp).id(), []).append(room)
+    levels = sorted(f.by_type("IfcBuildingStorey"), key=lambda e: e.Elevation)
+    return [Storey(e.Name or "", float(e.Elevation), rooms.get(e.id(), [])) for e in levels]
+
+
+def biggest_room(levels: list[Storey]) -> Room | None:
+    """Phòng có thể tích lớn nhất: lòng xưởng, sảnh lớn."""
+    return max((r for level in levels for r in level.rooms), key=lambda r: r.volume, default=None)
 
 
 def bbox(objs) -> tuple[Vector, Vector]:

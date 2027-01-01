@@ -118,6 +118,7 @@ BIM_MODEL=qwen3.5-9b .venv/Scripts/python -m backend cham-ca --ca 02,03 --lan 1 
 .venv/Scripts/python -m backend dung designs/biet-thu-mau.json      # → out/biet-thu-mau/model.ifc
 .venv/Scripts/python -m backend render out/biet-thu-mau/model.ifc   # → render/*.png + model.glb
 .venv/Scripts/python -m backend render out/nha-xuong-mau/model.ifc --views ben_trong --no-gltf   # ảnh trong lòng nhà
+.venv/Scripts/python -m backend render out/biet-thu-mau/model.ifc --views cat_1 cat_2 --corner sau_phai --no-gltf   # cắt ngang tầng 1, 2, nhìn từ phía sau bên phải
 .venv/Scripts/python -m ruff check .
 .venv/Scripts/python -m pytest -m "not blender"   # không cần Blender (~1 phút, có chạy lõi vẽ bản vẽ)
 .venv/Scripts/python -m pytest -m blender         # render thật (~15 s)
@@ -148,7 +149,7 @@ thì sinh lại (test `tests/rules/test_faulty_designs.py` đỏ nếu quên):
 | `kiem-tra.txt`, `kiem-tra.json` | Kết quả bộ luật, có nguồn điều khoản |
 | `chi-phi.xlsx`, `chi-phi.csv` | Ước tính chi phí; Excel có công thức, sửa đơn giá ngay trong file được |
 | `ban-ve.pdf`, `ban-ve.dxf`, `ban-ve/KT-xx.png` | Mặt bằng các tầng (trục, tên cửa), mặt bằng mái, 4 mặt đứng, 2 mặt cắt, chi tiết thang, thống kê cửa; A3, tỉ lệ tự chọn |
-| `render/*.png`, `model.glb` | Ảnh phối cảnh và mô hình 3D |
+| `render/*.png`, `model.glb` | Ảnh phối cảnh, tầm mắt, cắt ngang từng tầng (`cat_1.png` là tầng thấp nhất), trong lòng nhà với xưởng và chùa; mô hình 3D |
 | `xuat.json` | Nhật ký máy đọc: số lỗi, tổng chi phí, danh sách tờ, thời gian từng bước |
 
 Mã thoát 1 khi bản thiết kế còn lỗi (vẫn xuất đủ file để xem). Đơn giá: `backend/outputs/cost/prices_tphcm_2026.json` (đơn giá tham khảo TP.HCM 2026, chưa thuế); muốn dùng bảng khác thì chép file, sửa cột `don_gia`, rồi chạy với `--don-gia <file>`. File đó có thể kèm hạng mục ngoài mô hình ở khoá `tu_them` (khuôn ghi đầu file `backend/outputs/cost/estimate.py`). Hệ số hàm lượng thép và mở rộng hố móng: `backend/outputs/quantities/coefficients.json`.

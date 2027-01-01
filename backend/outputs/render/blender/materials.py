@@ -101,6 +101,21 @@ class NodeGraph:
         return downhill, self.vector("DOT_PRODUCT", geo.outputs["Position"], across)
 
 
+def tile_material() -> bpy.types.Material:
+    """Gạch lát trong nhà 60 × 60 cm màu kem, đúng loại mà bảng khối lượng tính."""
+    m = build_material("gach_trong_nha", {"mau": "#DDD3C1", "nham": 0.45})
+    graph = NodeGraph(m.node_tree)
+    brick = graph.node("ShaderNodeTexBrick", offset=0.0, squash=1.0)
+    for name, value in (("Scale", 1.0), ("Brick Width", 0.6), ("Row Height", 0.6), ("Mortar Size", 0.006),
+                        ("Mortar Smooth", 0.0), ("Bias", 0.0)):
+        brick.inputs[name].default_value = value
+    for name, colour in (("Color1", "#CFC4B0"), ("Color2", "#C8BCA6"), ("Mortar", "#9C917E")):
+        brick.inputs[name].default_value = (*hex_rgb(colour), 1.0)
+    graph.connect(graph.node("ShaderNodeNewGeometry").outputs["Position"], brick.inputs["Vector"])
+    graph.connect(brick.outputs["Color"], graph.surface.inputs["Base Color"])
+    return m
+
+
 def _add_corrugation(graph: NodeGraph, pitch: float) -> None:
     """Tôn sóng không cần ảnh: gồ ghề hình sin theo phương ngang trên mặt tấm (trục cắt giữa mặt tấm và mặt phẳng
     ngang). Mái dốc: sóng chạy xuôi dốc; tường đứng: sóng chạy dọc chiều cao."""

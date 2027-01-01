@@ -56,7 +56,8 @@ rules/                bộ luật: công năng, quy chuẩn, buồng thang, tho�
 outputs/              mọi thứ xuất ra từ mô hình
   drawings/             bản vẽ 2D (bắt đầu từ drawing_set.py)
   quantities/  cost/    đo khối lượng; bảng đơn giá, ước tính, ghi Excel
-  render/               runner.py gọi Blender; blender/ là phần chạy bên trong Blender
+  render/               views.py: mỗi công trình có những góc ảnh nào; runner.py gọi Blender; blender/ là phần chạy
+                        bên trong Blender
   export.py             xuất trọn bộ; report.py: báo cáo bao-cao.md
 ai/                   gọi model: Gemini, model trên máy, model giả để test (không biết gì về nhà cửa)
 agent/                agent thiết kế: vòng lặp (loop), công cụ (tools), lời dặn (prompts), tự chấm ảnh (image_review)
@@ -104,6 +105,8 @@ styles/               mỗi màn một file; màu và cỡ chữ chung ở base.
 | Đổi cách chia bậc, chiếu nghỉ, lan can thang | `backend/building/library/u_stair.py`, `building/assembly/stairs.py` |
 | Đổi cách chọn đầu đặt chân thang, bên đặt vế lên | `backend/building/assembly/stair_planning.py` |
 | Đổi góc máy, ánh sáng, cây cối của ảnh render | `backend/outputs/render/blender/cameras.py`, `landscape.py` |
+| Thêm một góc ảnh, đổi tên góc | `backend/outputs/render/views.py`, góc máy ở `render/blender/viewpoints.py` |
+| Đổi ảnh cắt ngang (độ cao cắt, màu mặt cắt, tên phòng) | `backend/outputs/render/blender/cutaway.py`, `labels.py` |
 | Đổi lời dặn hay công cụ của AI | `backend/agent/prompts.py`, `backend/agent/tools.py` |
 | Thêm nhà cung cấp model AI | một file mới trong `backend/ai/`, chọn ở `ai/__init__.py` |
 | Thêm đường dẫn API | `backend/server/routes/`, phần xử lý để ở file cạnh nó trong `server/` |
