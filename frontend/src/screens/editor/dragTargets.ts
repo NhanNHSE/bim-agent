@@ -1,4 +1,4 @@
-// Ba thứ kéo được trên mặt bằng (tường, cửa, cột) dưới cùng một dạng: đang ở đâu, kéo tới đâu, lưu những thao tác nào.
+// Những thứ kéo được trên mặt bằng (tường, cửa, cột; khối nhà ở blockTarget.ts) dưới cùng một dạng: đang ở đâu, kéo tới đâu, lưu những thao tác nào.
 // Mỗi đích kéo là giá trị bất biến: dragTo, nudge trả đích mới. Phần tính toán ở lib/design.
 import { describeColumn, movableColumn, moveColumn, snapColumn, type ColumnPlace } from "../../lib/design/columns";
 import { doorSlots, moveDoor, nearestPlace, type DoorPlace, type DoorSlot } from "../../lib/design/doorDrag";
@@ -9,7 +9,7 @@ import type { BanThietKe, Cot, Cua, EditOp } from "../../lib/design/types";
 import { snapWall, type Wall } from "../../lib/design/walls";
 import { formatNumber } from "../../lib/format";
 
-const KEY_STEP = 0.05; // m: mỗi lần bấm phím mũi tên
+export const KEY_STEP = 0.05; // m: mỗi lần bấm phím mũi tên
 
 type Point = [number, number];
 export type DragTarget = {
@@ -19,6 +19,8 @@ export type DragTarget = {
   movableDoors: string[]; // các cửa máy chủ được dời để né cột: kéo tường ngoài thì lưới cột cả nhà chia lại
   wall?: { wall: Wall; v: number }; // đang kéo tường: để vẽ tay kéo ở chỗ mới và tô các phòng đổi cỡ
   ops: () => EditOp[];
+  problem?: () => string | null; // vì sao thả ở đây thì không lưu được
+  note?: () => string; // điều cần báo sau khi lưu
   status: () => string; // dòng chữ dưới hình trong lúc kéo
   dragTo: (at: Point, grabbedAt: Point) => DragTarget;
   nudge: (arrow: Point) => DragTarget | null; // null: phím này không dời được

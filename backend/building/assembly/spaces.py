@@ -14,9 +14,9 @@ if TYPE_CHECKING:
 def add_spaces(asm: Assembly) -> None:
     for p in asm.bt.phong:
         r = rect(p.hcn)
-        z0 = asm.bt.elevation(p.tang)
-        top = asm.bt.top(p.tang) - asm.st.t_slab
         mid = ((r[0] + r[2]) / 2, (r[1] + r[3]) / 2)
+        z0 = asm.bt.elevation(p.tang, mid)
+        top = asm.bt.top(p.tang, mid) - asm.st.t_slab
         i = asm.bt.storey_index(p.tang)
         deck = any(not k.thong_tang and asm.active(k, i) and in_block(mid, k) for k in asm.bt.khoi)
         hall = next((k for k in asm.bt.khoi if k.thong_tang and k.tu_tang == p.tang and in_block(mid, k)), None)

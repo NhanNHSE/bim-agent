@@ -8,7 +8,7 @@ import {
   TOLERANCE, type Axis, type Span,
 } from "./geometry";
 import { groundStoreyId } from "./items";
-import { outdoorItems, roofReach, TRIM, type OutdoorItem } from "./site";
+import { outdoorItems, roofReach, TRIM, wallTrim, type OutdoorItem } from "./site";
 import type { BanThietKe, HCN } from "./types";
 import { MIN_ROOM_WIDTH, type LimitFinder } from "./walls";
 
@@ -60,8 +60,9 @@ export function limitOutside(limits: LimitFinder, design: BanThietKe, line: Buil
 
 function limitByLot(limits: LimitFinder, design: BanThietKe, { axis, v }: BuildingLine, followers: Follower[]) {
   const size = axis === "x" ? design.khu_dat.rong_m : design.khu_dat.dai_m;
-  limits.atLeast(TRIM, "chạm ranh đất");
-  limits.atMost(size - TRIM, "chạm ranh đất");
+  const trim = wallTrim(design);
+  limits.atLeast(trim, "chạm ranh đất");
+  limits.atMost(size - trim, "chạm ranh đất");
   for (const f of followers.filter((x) => x.how === "shift")) {
     const [a, b] = axisRange(f.hcn, axis);
     const trim = f.muc === "ban_cong" ? TRIM : 0;

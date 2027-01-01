@@ -115,7 +115,7 @@ def fire_height(ctx: Context) -> float:
     marks = [z + c.sill for c in bt.cua
              if c.loai == "cua_so" and rooms[c.phong].tang == s and door_target(ctx, c) not in rooms]
     if not marks:
-        marks = [z + ctx.clear_height(s) / 2]
+        marks = [z + (bt.top(s) - z - ctx.style.t_slab) / 2]
     marks += [z + rail for b in bt.ban_cong if b.tang == s and b.lan_can != "khong"]
     if s != bt.tang_1:
         marks += [z + rail for p in rooms.values() if p.tang == s and p.ho not in (None, "khong")]

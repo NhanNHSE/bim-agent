@@ -131,7 +131,7 @@ def _walls_on_edge(asm: Assembly, s: str, edge: _Edge, corners: tuple[bool, bool
         qi = edge.inner[1] if at_end and corners[1] else point_at(q, inward, t_ext)
         top = asm.wall_top(hall.den_tang if hall is not None else s, p, q)
         # tường ngăn với khối thấp dừng ở đáy sàn mái của khối đó
-        bottom = round(bt.elevation(s) - asm.st.t_slab, 6) if above_annex else bt.elevation(s)
+        bottom = round(bt.elevation(s) - asm.st.t_slab, 6) if above_annex else bt.elevation(s, p)
         ref = add_exterior_wall(asm, s, p, q, pi, qi, u, bottom, top)
         refs.append(ref)
         if hall is not None:  # cửa ở mọi tầng của khối thông tầng tìm thấy tường này
@@ -162,8 +162,7 @@ def _record_gaps(asm: Assembly, s: str, edge: _Edge, loop_index: int, k: int) ->
 
 def _partitions(asm: Assembly, s: str, cells: Labels) -> list[WallRef]:
     """Tường ngăn giữa hai phòng, trừ cặp phòng mở thông nhau."""
-    t, z0 = asm.st.t_int, asm.bt.elevation(s)
-    height = round(asm.bt.top(s) - asm.st.t_slab - z0, 6)
+    t = asm.st.t_int
     open_rooms, open_runs = _open_rooms(asm, s), asm.open_runs[s]
     open_pairs = {frozenset((p.id, other)) for p in asm.bt.phong if p.tang == s for other in p.mo_thong}
     lines = interior_boundaries(cells, open_pairs)
@@ -173,6 +172,8 @@ def _partitions(asm: Assembly, s: str, cells: Labels) -> list[WallRef]:
         a = line.a if open_runs and inside_runs(line.a, open_runs) else wall.a
         b = line.b if open_runs and inside_runs(line.b, open_runs) else wall.b
         length = math.dist(a, b)
+        z0 = asm.bt.elevation(s, line.a)
+        height = round(asm.bt.top(s, line.a) - asm.st.t_slab - z0, 6)
         outside = any(runs_along_rect(line.a, line.b, r) for _, r in open_rooms)  # giáp hiên, hành lang hở
         mat = asm.ext_material(s) if outside else asm.m("tuong_trong")
         e = asm.add(Element(

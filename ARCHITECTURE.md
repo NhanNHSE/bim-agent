@@ -77,8 +77,8 @@ hooks/                theo dõi dự án trực tiếp, gửi lệnh cho dự á
 screens/              mỗi màn một thư mục: start (bắt đầu), working (đang làm), result (kết quả), documents (bản vẽ,
                       chi phí), editor (chuyên sâu); QuestionScreen là màn hỏi lại
 lib/design/           phép tính trên bản thiết kế, không vẽ gì: kéo tường ngăn (innerWalls), tường ngoài (outerWalls),
-                      cửa (doorDrag), cột (columns); thêm khối (addBlock), nhân bản (copyBlock), hầm và dốc xe
-                      (basement), cầu trục (cranes), phòng, cửa, tầng…
+                      cửa (doorDrag), cột (columns); dời khối (moveBlock), thêm khối (addBlock), nhà phụ (outbuildings), nhân bản
+                      (copyBlock), hầm và dốc xe (basement), cầu trục (cranes), phòng, cửa, tầng…
 lib/project/          kiểu dữ liệu dự án, chọn màn theo trạng thái, câu chữ
 lib/viewer3d.ts       trình xem 3D (three.js)
 styles/               mỗi màn một file; màu và cỡ chữ chung ở base.css
@@ -110,6 +110,8 @@ styles/               mỗi màn một file; màu và cỡ chữ chung ở base.
 | Thêm nút việc ở màn chuyên sâu | `frontend/src/lib/design/actions.ts` |
 | Đổi chỗ đặt, cỡ của khối mới | `frontend/src/lib/design/addBlock.ts`; cửa bị che thì `coveredDoors.ts` |
 | Đổi cách chia hàng cột khung | `backend/building/frame.py` (`bay_lines`) và bản giống hệt ở `frontend/src/lib/design/columnLines.ts` |
+| Đổi thứ dời cùng khối, chỗ dời được | `frontend/src/lib/design/moveUnit.ts` (gom), `moveRange.ts` (giới hạn), `moveBlock.ts` (thao tác, trổ lại cửa) |
+| Đổi cỡ, cửa, mái của nhà bảo vệ, nhà xe | `frontend/src/lib/design/outbuildings.ts`; chỗ đặt ở `outbuildingSpots.ts`, lối xe ở `driveways.ts` |
 | Đổi cách chép khối, chép cả nhà | `frontend/src/lib/design/copyPlacement.ts` (đặt ở đâu), `placement.ts` (dời hay soi gương), `copyParts.ts` (chép gì) |
 | Đổi giới hạn khi kéo tường ngăn, tường ngoài | `frontend/src/lib/design/walls.ts` (chung), `outerWallLimits.ts` (tường ngoài) |
 | Đổi thứ gì đi theo khi kéo tường ngoài (mái, ban công, bậc, cột) | `frontend/src/lib/design/followers.ts` |

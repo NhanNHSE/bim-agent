@@ -90,7 +90,8 @@ class _Writer:
         self.rel_agg("project", project, [site])
         self.pset("site", site, "BimAgent_KhuDat",
                   {"rong_m": float(m.site[0]), "dai_m": float(m.site[1]), "cot_san_m": float(m.site[2]),
-                   **({"san_truoc": m.paving} if m.paving else {})})
+                   **({"san_truoc": m.paving} if m.paving else {}),
+                   **(dict(zip(("san_x0_m", "san_x1_m", "san_sau_m"), m.yard, strict=True)) if m.yard else {})})
         self.rel_agg("site", site, [building])
         storeys = {}
         self.storey_pl = {}

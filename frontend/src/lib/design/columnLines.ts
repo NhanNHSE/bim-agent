@@ -1,5 +1,6 @@
 // Các hàng cột khung trong từng khối nhà. Chia đúng như máy chủ (`bay_lines` trong backend/building/frame.py), để chỗ đặt khối
 // mới, dốc xe, cửa sổ tính ở đây không trúng cột khi dựng. Sửa cách chia ở một bên thì sửa cả bên kia.
+import { houseOf } from "./blockGroups";
 import { axisRange, EPS, roundMm, type Axis } from "./geometry";
 import type { BanThietKe, Khoi } from "./types";
 
@@ -30,8 +31,9 @@ function gridLines(block: Khoi, axis: Axis): number[] {
 export function columnLines(design: BanThietKe, block: Khoi, axis: Axis): number[] {
   if (isGrid(block)) return gridLines(block, axis);
   if (longAxis(block) !== axis) return [...axisRange(block.hcn, axis)];
-  const shared = new Set(design.khoi.flatMap((k) => (isGrid(k) ? gridLines(k, axis) : axisRange(k.hcn, axis))));
-  const sameWay = design.khoi.filter((k) => !isGrid(k) && longAxis(k) === axis).sort((a, b) => area(b) - area(a));
+  const house = houseOf(design, block, true); // các khối xây liền mượn hàng cột của nhau, nhà đứng riêng thì không
+  const shared = new Set(house.flatMap((k) => (isGrid(k) ? gridLines(k, axis) : axisRange(k.hcn, axis))));
+  const sameWay = house.filter((k) => !isGrid(k) && longAxis(k) === axis).sort((a, b) => area(b) - area(a));
   for (const k of sameWay) {
     const [lo, hi] = axisRange(k.hcn, axis);
     const fixed = [lo];

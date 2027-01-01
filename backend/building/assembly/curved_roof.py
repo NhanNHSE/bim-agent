@@ -18,7 +18,7 @@ def add_curved_roof(asm: Assembly, r: Mai) -> None:
     """Mái cong (quyết định 53, 54): một tầng mái, hoặc chồng diêm — mái vành bao quanh, cổ diêm gỗ trên hình chữ
     nhật lùi vào `lui_m`, tầng mái trên phủ hình chữ nhật đó. Bờ nóc, bờ dải, đầu đao ở các góc cong."""
     v, t, h = r.vuon_m, asm.st.t_roof, r.hcn
-    zp = asm.bt.top(r.tren_tang)
+    zp = asm.bt.top(r.tren_tang, r.hcn.centre)
     outer = asm.eave_rect(r)
     lifted = free_corners(asm, r, outer)
     tiers: list[roof.CurvedRoof] = []

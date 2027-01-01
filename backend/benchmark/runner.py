@@ -34,6 +34,7 @@ from backend.agent.session import Session
 from backend.agent.tools import SCORE_PASS, Renderer, Toolbox, render_preview, tool_specs
 from backend.ai import Model
 from backend.benchmark.grader import GRADER_VERSION, Criterion, GradeResult, grade, ifc_classes, measure_ifc
+from backend.number_format import trimmed
 
 
 @dataclass
@@ -194,7 +195,7 @@ def write_score_table(cases: list[dict[str, Any]], out: Path, lan: int, model_na
 
 
 def _number(x: float | None, d: int = 1) -> str:
-    return "–" if x is None else f"{x:.{d}f}".rstrip("0").rstrip(".").replace(".", ",")
+    return "–" if x is None else trimmed(x, d)
 
 
 def _pct(x: float | None) -> str:

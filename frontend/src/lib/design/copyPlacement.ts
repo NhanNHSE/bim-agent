@@ -5,7 +5,7 @@ import {
   sharedSpan, storeyIndex, TOLERANCE, type Axis, type Side, type Span,
 } from "./geometry";
 import { groundStoreyId } from "./items";
-import { columnRect, occupied, roofReach, TRIM } from "./site";
+import { blockEnvelope, columnRect, occupied, roofReach, TRIM } from "./site";
 import { placeRect, type Placement } from "./placement";
 import type { Bac, BanCong, BanThietKe, Cot, Cua, HCN, Khoi, Mai, Phong } from "./types";
 import { formatNumber } from "../format";
@@ -63,8 +63,8 @@ function fits(design: BanThietKe, g: Group, at: Placement, gap?: number): boolea
   const others = occupied(design, Math.min(...storeys), Math.max(...storeys));
   const clear = (h: HCN) => !others.some((o) => overlaps(o, h));
 
-  const blocksFit = g.khoi.map(moved).every((h) =>
-    isInside(h, grow(lot, -TRIM)) && clear(h) &&
+  const blocksFit = g.khoi.every((k) => isInside(placeRect(blockEnvelope(design, k), at), lot)) &&
+    g.khoi.map(moved).every((h) => clear(h) &&
     (gap === undefined || !design.khoi.some((k) => overlaps(grow(h, gap - TOLERANCE), k.hcn))));
   const outdoor = [...g.ban_cong.map(moved), ...g.bac.map(moved), ...g.cot.map((c) => placeRect(columnRect(c), at))];
   const roofsFit = g.mai.every((m) => {

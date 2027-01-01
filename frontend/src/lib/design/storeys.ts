@@ -1,4 +1,5 @@
 // Tầng và khối: nhân bản tầng, xoá tầng, xoá khối; mái, vách kính, lam của khối.
+import { standsAlone } from "./blockGroups";
 import { isExteriorDoor } from "./doors";
 import {
   blockOnStorey, isInside, overlaps, roomOfDoor, sharedSpan, sideLine, SIDES, storeyIndex, type Side,
@@ -19,7 +20,8 @@ export function copyStorey(design: BanThietKe, id: string): ActionResult {
     { lam: "thay", muc: "tang", gia_tri: [...design.tang.slice(0, i + 1), added, ...design.tang.slice(i + 1)] },
   ];
   // lòng khối thông tầng (xưởng) ở tầng trên là khoảng trống: chỉ chép phòng đứng trên sàn thật
-  const floors = design.khoi.filter((k) => !k.thong_tang && blockOnStorey(k, i, design));
+  // nhà phụ đứng rời thì vẫn một tầng
+  const floors = design.khoi.filter((k) => !k.thong_tang && !standsAlone(k) && blockOnStorey(k, i, design));
   const phong = design.phong.filter((p) => p.tang === id && floors.some((k) => isInside(p.hcn, k.hcn)));
   const isGroundStorey = id === groundStoreyId(design);
   const roomIds = new Map(phong.map((p) => [p.id, newId(p.id)]));
@@ -47,8 +49,10 @@ export function copyStorey(design: BanThietKe, id: string): ActionResult {
     for (const c of (design.cot ?? []).filter((x) => x.tang === id))
       ops.push(addOp("cot", { ...c, id: newId(c.id), tang: added.id }));
   }
-  for (const k of design.khoi.filter((x) => x.den_tang === id)) ops.push(editOp("khoi", k.id, { den_tang: added.id }));
-  for (const m of (design.mai ?? []).filter((x) => x.tren_tang === id))
+  const raised = design.khoi.filter((x) => x.den_tang === id && !standsAlone(x));
+  for (const k of raised) ops.push(editOp("khoi", k.id, { den_tang: added.id }));
+  const outbuildings = design.khoi.filter(standsAlone);
+  for (const m of (design.mai ?? []).filter((x) => x.tren_tang === id && !outbuildings.some((k) => overlaps(x.hcn, k.hcn))))
     ops.push(editOp("mai", m.id, { tren_tang: added.id }));
   for (const muc of ["vach_kinh", "lam"] as const)
     for (const v of (design[muc] ?? []).filter((x) => x.den_tang === id))

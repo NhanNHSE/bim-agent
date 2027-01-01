@@ -26,7 +26,7 @@ def add_roofs(asm: Assembly) -> None:
             add_metal_roof(asm, r)
             continue
         v = r.vuon_m
-        zp = asm.bt.top(r.tren_tang)
+        zp = asm.bt.top(r.tren_tang, r.hcn.centre)
         t = asm.st.t_roof
         z_eave = zp + t - v * math.tan(math.radians(r.doc_deg))
         parts = hip_roof(r.hcn.x - v, r.hcn.y - v, r.hcn.x2 + v, r.hcn.y2 + v, z_eave, r.doc_deg, t)

@@ -3,9 +3,10 @@ import { lowerCase } from "../../lib/format";
 import { useState } from "react";
 import { editFieldOp, readField } from "../../lib/design/fields";
 import { sameKindDoors } from "../../lib/design/items";
+import type { ActionResult } from "../../lib/design/ops";
 import type { BanThietKe, Cua, EditorForm, FormField } from "../../lib/design/types";
 import { MultiField, NumberField, SelectField, TextField, ToggleField } from "./fields";
-import type { FieldError, SaveEdits } from "./save";
+import { saveEdit, type FieldError, type SaveEdits } from "./save";
 
 function choicesFor(f: FormField, it: Record<string, unknown>, design: BanThietKe): [string, string][] {
   if (f.lua_chon_theo) return f.lua_chon_theo[String(it.loai)] ?? [];
@@ -22,12 +23,16 @@ export function ItemForm({
   design,
   form,
   save,
+  editFor,
+  onNote,
 }: {
   muc: string;
   it: Record<string, unknown>;
   design: BanThietKe;
   form: EditorForm;
   save: SaveEdits;
+  editFor?: (fieldKey: string, value: unknown) => ActionResult | null; // ô mà đổi số thì kéo theo mục khác
+  onNote?: (text: string) => void;
 }) {
   const [errors, setErrors] = useState<FieldError[]>([]);
   const [wholeRow, setWholeRow] = useState(false);
@@ -35,6 +40,13 @@ export function ItemForm({
   const siblings = muc === "cua" ? sameKindDoors(design, it as unknown as Cua) : [];
 
   const saveField = (fieldKey: string) => async (v: unknown) => {
+    const edit = editFor?.(fieldKey, v);
+    if (edit) {
+      if ("error" in edit) return edit.error;
+      const { problem, note } = await saveEdit(save, design, { ...edit, select: undefined });
+      if (note && !problem) onNote?.(note);
+      return problem;
+    }
     const ids = wholeRow && siblings.length ? [id!, ...siblings.map((c) => c.id)] : [id];
     const r = await save(ids.map((x) => editFieldOp(muc, x, fieldKey, v)));
     if (Array.isArray(r)) {

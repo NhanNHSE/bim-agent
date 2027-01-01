@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import copy
+import json
 
 from backend.design.houses import houses
+from backend.paths import DESIGNS
 from backend.rules import check
 from tests.helpers.designs import bt_of, office
 
@@ -65,3 +67,13 @@ def test_one_house_cannot_borrow_the_stairs_of_the_other():
 def test_people_are_not_added_up_across_houses():
     assert not of(office(), "kich_thuoc_loi_ra")
     assert not of(two_offices(), "kich_thuoc_loi_ra")
+
+
+def test_porch_columns_and_steps_stay_with_their_porch():
+    """Nhà bảo vệ đứng gần bậc, cột sảnh hơn cả nhà chính: bậc, cột vẫn là của nhà chính."""
+    d = json.loads((DESIGNS / "biet-thu-mau.json").read_text(encoding="utf-8"))
+    d["khoi"].append({"id": "NBV", "hcn": {"x": 9.3, "y": 0.5, "rong": 3.6, "sau": 3.0}, "tu_tang": "T1",
+                      "den_tang": "T1", "cao_m": 3.0, "nen_m": -0.3})
+    villa, guard = houses(bt_of(d))
+    assert (guard.cot, guard.bac, guard.ban_cong) == ([], [], [])
+    assert (len(villa.cot), len(villa.bac)) == (len(d["cot"]), len(d["bac"]))

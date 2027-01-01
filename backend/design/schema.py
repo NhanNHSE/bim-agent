@@ -58,6 +58,14 @@ class HCN(_Model):
     def area(self) -> float:
         return self.rong * self.sau
 
+    @property
+    def centre(self) -> tuple[float, float]:
+        return (self.x + self.rong / 2, self.y + self.sau / 2)
+
+    def contains(self, p: tuple[float, float]) -> bool:
+        """Điểm nằm trong hình hoặc trên mép."""
+        return self.x - 1e-6 <= p[0] <= self.x2 + 1e-6 and self.y - 1e-6 <= p[1] <= self.y2 + 1e-6
+
 
 class KhuDat(_Model):
     rong_m: float = Field(gt=0, description="cạnh giáp đường (trục x)")
@@ -125,6 +133,21 @@ class Khoi(_Model):
                     "không sàn, không dầm ở giữa. Phòng lát kín ở tu_tang; ở các tầng trên chỉ đặt phòng trong khối "
                     "thường chồng lên trong lòng nó (sàn lửng, vd văn phòng 2 tầng trong góc xưởng)",
     )
+    cao_m: float | None = Field(
+        default=None, ge=2.4, le=6.0,
+        description="chiều cao riêng của khối một tầng đứng rời mọi khối khác (nhà bảo vệ, nhà để xe), từ mặt sàn tới "
+                    "mặt sàn mái, thấp hơn chiều cao tầng; bỏ trống: cao bằng tầng",
+    )
+    nen_m: float | None = Field(
+        default=None, ge=-1.5, le=0.0,
+        description="cao độ mặt nền riêng so với ±0.00 của khối một tầng đứng rời mọi khối khác, vd nhà để xe có nền "
+                    "gần mặt sân cho xe vào; bỏ trống: ±0.00",
+    )
+
+    @property
+    def outbuilding(self) -> bool:
+        """Nhà phụ đứng rời: có chiều cao hay cốt nền riêng."""
+        return self.cao_m is not None or self.nen_m is not None
 
 
 class Phong(_Model):
@@ -375,12 +398,26 @@ class BanThietKe(_Model):
     def _below_zero(self) -> float:
         return sum(t.cao_m for t in self.tang[: self.ground_index])
 
-    def elevation(self, tang_id: str) -> float:
-        """Cao độ mặt sàn của tầng (tầng hầm âm)."""
+    def low_block(self, tang_id: str, at: tuple[float, float] | None) -> Khoi | None:
+        """Khối đứng rời có chiều cao hay cốt nền riêng, ở chỗ `at` trên mặt bằng tầng đó."""
+        if at is None:
+            return None
+        return next((k for k in self.khoi if k.outbuilding and k.tu_tang == tang_id and k.hcn.contains(at)), None)
+
+    def elevation(self, tang_id: str, at: tuple[float, float] | None = None) -> float:
+        """Cao độ mặt sàn của tầng (tầng hầm âm). `at`: một điểm trên mặt bằng; nằm trong khối có cốt nền riêng thì là
+        nền của khối đó."""
+        low = self.low_block(tang_id, at)
+        if low is not None and low.nen_m is not None:
+            return low.nen_m
         i = self.storey_index(tang_id)
         return round(sum(t.cao_m for t in self.tang[:i]) - self._below_zero(), 6)
 
-    def top(self, tang_id: str) -> float:
-        """Cao độ mặt sàn tầng trên (đỉnh tầng này)."""
+    def top(self, tang_id: str, at: tuple[float, float] | None = None) -> float:
+        """Cao độ mặt sàn tầng trên (đỉnh tầng này). `at`: một điểm trên mặt bằng; nằm trong khối có chiều cao riêng
+        thì là đỉnh của khối đó."""
+        low = self.low_block(tang_id, at)
+        if low is not None and low.cao_m is not None:
+            return round(self.elevation(tang_id, at) + low.cao_m, 6)
         i = self.storey_index(tang_id)
         return round(sum(t.cao_m for t in self.tang[: i + 1]) - self._below_zero(), 6)

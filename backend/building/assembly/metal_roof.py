@@ -39,9 +39,8 @@ def metal_roof_shape(asm: Assembly, r: Mai) -> steel_shapes.MetalRoof:
         start = inner[0] if inner and inner[0] <= length / 3 else fallback
         end = inner[-1] if inner and inner[-1] >= 2 * length / 3 else length - fallback
         monitor = (r.cua_troi_rong_m, round(start, 6), round(end, 6))
-    return steel_shapes.MetalRoof((x0, y0, x1, y1), round(asm.bt.top(r.tren_tang) + steel_shapes.PURLIN[0], 6),
-                                  r.doc_deg,
-                                  over, monitor)  # type: ignore[arg-type]
+    z0 = round(asm.bt.top(r.tren_tang, r.hcn.centre) + steel_shapes.PURLIN[0], 6)
+    return steel_shapes.MetalRoof((x0, y0, x1, y1), z0, r.doc_deg, over, monitor)  # type: ignore[arg-type]
 
 
 def shared_roof_edges(asm: Assembly, r: Mai) -> set[str]:

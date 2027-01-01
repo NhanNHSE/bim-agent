@@ -1,11 +1,10 @@
 // Nút thêm, nhân bản, chia, gộp, xoá cho mục đang chọn. Việc làm được theo vài cách thì hỏi chọn một cách.
 import { useEffect, useRef, useState } from "react";
 import { itemActions, type ItemAction } from "../../lib/design/actions";
-import { movedDoorsText, shiftedDoors } from "../../lib/design/doorDrag";
-import { previewDesign, type ActionResult, type Choices } from "../../lib/design/ops";
+import type { ActionResult, Choices } from "../../lib/design/ops";
 import type { BanThietKe } from "../../lib/design/types";
 import { lowerCase } from "../../lib/format";
-import type { SaveEdits } from "./save";
+import { saveEdit, type SaveEdits } from "./save";
 
 /** Việc xoá phải bấm hai lần. `onNote`: nhận điều cần báo sau khi lưu; màn hình lúc đó đã sang mục mới. */
 export function ItemActions({ design, itemKey, save, onNote }: {
@@ -24,15 +23,10 @@ export function ItemActions({ design, itemKey, save, onNote }: {
   const apply = async (r: ActionResult) => {
     if ("error" in r) return setError(r.error);
     setBusy(true);
-    let moved: string[] = [];
-    const e = await save(r.ops, r.select, r.movable, (saved) => {
-      // cửa vừa thêm mà bị dời thì người dùng không cần biết
-      moved = shiftedDoors(previewDesign(design, r.ops), saved).filter((id) => design.cua?.some((c) => c.id === id));
-    });
+    const { problem, note } = await saveEdit(save, design, r);
     setBusy(false);
-    if (e) return setError(Array.isArray(e) ? e.map((x) => `${x.truong || x.muc} ${x.thong_diep}`).join("; ") : e);
-    const note = [r.note, movedDoorsText(moved)].filter(Boolean).join(" ");
-    if (note) onNote(note);
+    if (problem) setError(problem);
+    else if (note) onNote(note);
   };
   const press = (h: ItemAction) => {
     setError(null);

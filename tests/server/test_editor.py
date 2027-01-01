@@ -189,6 +189,24 @@ def test_compare_lists_changes_in_plain_words():
     assert design_diff.compare_designs(a, b) == ["Thêm WC nam (WC1)"]  # chữ viết tắt không thành "wC"
 
 
+def test_moving_a_block_with_everything_in_it_is_one_line():
+    """Dời khối nhà thì mọi phòng, mái, cột đi theo: nói một câu, không liệt kê từng mục; mục khác đi thì vẫn nói."""
+    d = json.loads(Path("designs/truong-hoc-mau.json").read_text(encoding="utf-8"))
+
+    def shifted(items, dx, dy):
+        return [{**x, "hcn": {**x["hcn"], "x": round(x["hcn"]["x"] + dx, 3), "y": round(x["hcn"]["y"] + dy, 3)}}
+                for x in items]
+
+    house = {muc: shifted(d.get(muc) or [], -2, 1.5) for muc in ("khoi", "phong", "mai", "ban_cong", "bac")}
+    b = {**d, **house}
+    assert design_diff.compare_designs(d, b) == [
+        "Dời các khối K-A, K-B cùng mọi thứ trong đó sang trái 2 m, ra phía sau 1,5 m"]
+    b["phong"] = [{**b["phong"][0], "ten": "Phòng đổi tên"}, *b["phong"][1:]]
+    assert len(design_diff.compare_designs(d, b)) == 2
+    alone = {**d, "khoi": [*d["khoi"][:-1], *shifted(d["khoi"][-1:], 3, 0)]}
+    assert design_diff.compare_designs(d, alone) == ["Dời khối K-B sang phải 3 m"]
+
+
 def test_version_history_says_who_made_each_version_and_how_it_checked(tmp_path):
     s = with_follow_up(tmp_path)
     h = {v["so"]: v for v in history.version_history(s.dir, Session(s.dir))}

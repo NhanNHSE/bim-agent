@@ -40,38 +40,61 @@ export function hasWayIn(design: BanThietKe, p: Phong): boolean {
   });
 }
 
-/** Trổ một cửa đi cho phòng chưa có lối vào: sang phòng bên hợp lý nhất, không được thì ra sân (chỉ ở tầng 1).
- * Trả false nếu không có chỗ nào. */
-export function connectRoom(batch: EditBatch, id: string): boolean {
-  const { design } = batch;
-  const p = design.phong.find((x) => x.id === id)!;
-  if (hasWayIn(design, p)) return true;
+type Doorway = { p: Phong; side: Side; span: Span; rank: number; edge: number; width: number };
+const doorwayRoom = (w: Doorway) => w.span[1] - w.span[0] - 2 * w.edge;
+
+/** Chỗ trổ cửa đi hợp lý nhất cho phòng `p`: sang phòng bên, không được thì ra sân (chỉ ở tầng 1). `into`: chỉ được sang
+ * những phòng này. */
+function bestDoorway(design: BanThietKe, p: Phong, into?: ReadonlySet<string>): Doorway | undefined {
   const width = Math.min(doorTemplate(design, "cua_di", p.tang).rong_m, MAX_DOOR);
+  const beside = roomsBeside(design, p).filter((q) => !SHAFTS.includes(q.loai) && (!into || into.has(q.id)));
   const walls = SIDES.flatMap((side) =>
-    roomsBeside(design, p).filter((q) => !SHAFTS.includes(q.loai)).flatMap((q) => {
+    beside.flatMap((q): Doorway[] => {
       const shared = sharedSpan(p.hcn, side, q.hcn);
       if (!shared) return [];
       const free = freeSpans(design, p, side, "cua_di", false).map(
         ([a, b]): Span => [Math.max(a, shared[0]), Math.min(b, shared[1])],
       );
-      return [{ side, span: longest(free), rank: wayInRank(q.loai), edge: DOOR_GAP, width }];
+      return [{ p, side, span: longest(free), rank: wayInRank(q.loai), edge: DOOR_GAP, width }];
     }),
   );
   if (p.tang === groundStoreyId(design)) {
     const exit = (design.loai_cong_trinh ?? "nha_o") === "nha_o" ? width : Math.max(width, PUBLIC_EXIT);
     for (const side of SIDES) {
       const span = longest(freeSpans(design, p, side, "cua_di", true));
-      walls.push({ side, span, rank: 999, edge: CORNER_GAP, width: exit });
+      walls.push({ p, side, span, rank: 999, edge: CORNER_GAP, width: exit });
     }
   }
-  const room = (w: (typeof walls)[number]) => w.span[1] - w.span[0] - 2 * w.edge;
-  const best = walls
-    .filter((w) => room(w) >= Math.min(w.width, MIN_DOOR) - EPS)
-    .sort((a, b) => a.rank - b.rank || room(b) - room(a))[0];
-  if (!best) return false;
-  const center = roundTo5cm((best.span[0] + best.span[1]) / 2 - sideStart(p.hcn, best.side));
-  batch.add("cua", newDoor(design, "cua_di", p, best.side, center, Math.min(best.width, room(best)), batch.newId));
-  return true;
+  return walls
+    .filter((w) => doorwayRoom(w) >= Math.min(w.width, MIN_DOOR) - EPS)
+    .sort((a, b) => a.rank - b.rank || doorwayRoom(b) - doorwayRoom(a))[0];
+}
+
+function openDoorway(batch: EditBatch, w: Doorway): string {
+  const center = roundTo5cm((w.span[0] + w.span[1]) / 2 - sideStart(w.p.hcn, w.side));
+  const door = newDoor(batch.design, "cua_di", w.p, w.side, center, Math.min(w.width, doorwayRoom(w)), batch.newId);
+  batch.add("cua", door);
+  return door.id;
+}
+
+/** Trổ một cửa đi cho phòng chưa có lối vào. Trả false nếu không có chỗ nào. */
+export function connectRoom(batch: EditBatch, id: string): boolean {
+  const p = batch.design.phong.find((x) => x.id === id)!;
+  if (hasWayIn(batch.design, p)) return true;
+  const best = bestDoorway(batch.design, p);
+  if (best) openDoorway(batch, best);
+  return best !== undefined;
+}
+
+/** Nối những phòng `ids` không còn đường vào với các phòng `reachable`: trổ cửa giữa hai phòng hợp lý nhất, không đi
+ * xuyên phòng ngủ, WC của người khác. Trả mã cửa mới, null nếu không có chỗ nào. */
+export function connectTo(batch: EditBatch, ids: string[], reachable: ReadonlySet<string>): string | null {
+  const doorways = batch.design.phong.filter((p) => ids.includes(p.id)).flatMap((p) => {
+    const w = bestDoorway(batch.design, p, reachable);
+    return w && (w.rank < wayInRank("ngu") || w.rank === 999) ? [w] : [];
+  });
+  const best = doorways.sort((a, b) => a.rank + wayInRank(a.p.loai) - b.rank - wayInRank(b.p.loai))[0];
+  return best ? openDoorway(batch, best) : null;
 }
 
 /** Trổ `count` cửa sổ cho phòng, không rộng hơn khoảng hở giữa hai cột của khối chứa phòng. */

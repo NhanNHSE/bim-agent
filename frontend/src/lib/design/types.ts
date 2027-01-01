@@ -20,6 +20,8 @@ export type Khoi = {
   luoi_cot_m?: number | null;
   nhip_x_m?: number[] | null; // bề rộng từng gian (chùa, đình): cột đặt theo các nhịp này
   nhip_y_m?: number[] | null;
+  cao_m?: number | null; // chiều cao, cốt nền riêng: chỉ khối một tầng đứng rời (nhà bảo vệ, nhà xe)
+  nen_m?: number | null;
   thong_tang?: boolean; // lòng nhà xưởng: một không gian cao suốt các tầng của khối, không sàn bên trong
 };
 

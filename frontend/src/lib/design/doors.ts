@@ -1,6 +1,6 @@
 // Cửa: tìm chỗ trống trên tường, thêm, nhân bản.
 import {
-  doorCenter, EPS, isHorizontal, roomOfDoor, roundTo5cm, sharedSpan, sideLength, sideLine, SIDES, sideStart,
+  doorCenter, EPS, isHorizontal, isInside, roomOfDoor, roundTo5cm, sharedSpan, sideLength, sideLine, SIDES, sideStart,
   storeyIndex, subtract, type Side, type Span,
 } from "./geometry";
 import { groundStoreyId } from "./items";
@@ -137,7 +137,8 @@ export function newDoor(
   };
   if (template.be_cua_m != null) c.be_cua_m = template.be_cua_m;
   // chừa sàn và dầm phía trên: tầng thấp hơn tầng của cửa mẫu thì cửa thấp lại
-  const storeyHeight = design.tang.find((t) => t.id === p.tang)?.cao_m ?? 3.3;
+  const low = design.khoi.find((k) => k.cao_m != null && k.tu_tang === p.tang && isInside(p.hcn, k.hcn));
+  const storeyHeight = low?.cao_m ?? design.tang.find((t) => t.id === p.tang)?.cao_m ?? 3.3;
   const maxDoorHeight = storeyHeight - 0.6 - (c.be_cua_m ?? (loai === "cua_so" ? 0.9 : 0));
   if (c.cao_m > maxDoorHeight) c.cao_m = roundTo5cm(Math.max(0.6, maxDoorHeight));
   return c;

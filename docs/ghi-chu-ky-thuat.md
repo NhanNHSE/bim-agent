@@ -160,6 +160,26 @@ phiên: out/phien/<ngày-giờ>/  mo-ta.txt, vNNN.json, ifc/, xem/, nhat-ky.json
   - Dốc xe (`basement.ts`) không quá 15 %, đặt giữa hai hàng cột của hầm. Luật `cot_chan_doc_xe` báo khi cột lấn vào lối xe, tức
     khoảng giữa hai tường chắn dốc (`RAMP_WALL`); cột góc lấn mép dốc trong bề dày tường chắn thì được.
   - Cầu trục thứ hai bỏ qua nhịp có văn phòng cao tới gần ray (`consistency._check_crane_path` giữ cùng ngưỡng 1 m).
+- Dời khối (quyết định 97), ở `frontend/src/lib/design/`:
+  - `moveUnit.ts` gom những gì dời cùng nhau (cả nhà, hay một khối và chỗ nó đang áp vào); `moveRange.ts` tính chỗ dời được trên mặt
+    phẳng (dx, dy): ranh đất kể cả phần nhô ra (`site.blockEnvelope`: phào, lam, máng mái tôn), chỗ cấm là hình chữ nhật quanh vật
+    khác, kéo vào chỗ cấm thì lấy chỗ được phép gần nhất; `moveBlock.ts` sinh thao tác và trổ lại cửa.
+  - `reachability.ts` tính phòng nào đi tới được từ sân, cùng cách với luật `loi_di`. "Phòng có cửa" chưa đủ: cửa có thể mở ra chỗ
+    khối vừa rời đi.
+  - Máy chủ gộp cả lô dời thành một dòng "Dời khối … cùng mọi thứ trong đó" (`design_diff._moved_blocks`).
+- Nhà phụ đứng rời (quyết định 97):
+  - Chia mục ngoài trời cho từng nhà: lấy nhà gần nhất, riêng cột và bậc chạm sảnh hay ban công thì theo sảnh (`houses.owner`,
+    `moveUnit.wholeHouse`, hai bên phải giống nhau). Không thì dời nhà bảo vệ kéo theo cột sảnh của nhà chính.
+  - Cao độ không còn chỉ theo tầng: gọi `bt.elevation(tang, at)`, `bt.top(tang, at)` với `at` là một điểm trên mặt bằng. Quên `at` thì
+    tường, mái, cửa của nhà phụ nằm ở cao độ của nhà chính. Chiều cao thông thuỷ của phòng: `ctx.clear_height(phong)`.
+  - `frame.bay_lines` chia hàng cột theo từng nhà (`houses.house_blocks`), `columnLines.ts` làm y như vậy (`houseOf`).
+  - Phào chân tường bỏ ở mép phòng hở: nó cao hơn mặt sàn nên thành gờ chắn xe, chắn đầu bậc lên hiên chùa.
+  - Sân lát trước nhà lúc render tính theo tường ngoài gần đường nhất. Có nhà phụ thì `assembler.paved_yard` ghi sẵn sân vào IfcSite,
+    không thì sân co lại chỉ còn tới lưng nhà bảo vệ.
+  - Tìm chỗ: `outbuildingSpots.ts` dò dọc bốn ranh đất, bước 0,5 m; `yard.keepClear` là chỗ phải để trống (trước cửa, bậc, dốc xe và
+    lối ra đường); `driveways.ts` loang từ mép đường xem xe rộng chừng đó vào được không (không tính bán kính quay). Khoảng cách
+    tới nhà chính 1–2 m là để đi lại, **chưa đối chiếu QCVN 06** về khoảng cách chống cháy giữa các nhà.
+- `number_format.trimmed(x, 0)` từng cắt cả số 0 hàng chục: "quá 80 m" in thành "quá 8 m". Chỉ bỏ số 0 sau dấu phẩy.
 - Màn chuyên sâu tải lại khi việc nền xong. Trùng lúc đang lưu thì `screens/editor/draftSync.ts` giữ bản vừa lưu rồi tải lại sau;
   trước đây cả hai câu trả lời bị bỏ, thay đổi đã lưu mà không hiện và mục vừa thêm không được chọn.
 - Nhiều nhà trên một khu đất: `design/houses.py` tách các khối chạm nhau thành từng nhà. Luật nhóm `quy_chuan` chạy cho từng nhà,

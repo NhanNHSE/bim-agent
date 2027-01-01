@@ -1,12 +1,11 @@
-// Kéo tường, cửa và cột trên mặt bằng bằng chuột, chạm hay bàn phím. Trong lúc kéo chỉ đổi bản xem trước; thả tay mới lưu
+// Kéo tường, cửa, cột và khối nhà trên mặt bằng bằng chuột, chạm hay bàn phím. Trong lúc kéo chỉ đổi bản xem trước; thả tay mới lưu
 // vào bản nháp. Mỗi thứ kéo được có cách tính riêng ở dragTargets.ts; ở đây chỉ lo sự kiện.
 import { useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject } from "react";
-import { movedDoorsText, shiftedDoors } from "../../lib/design/doorDrag";
 import { previewDesign } from "../../lib/design/ops";
 import type { BanThietKe, Cot, Cua } from "../../lib/design/types";
 import type { Wall } from "../../lib/design/walls";
 import { columnTarget, doorTarget, wallTarget, type DragTarget } from "./dragTargets";
-import type { SaveEdits } from "./save";
+import { saveEdit, type SaveEdits } from "./save";
 
 const CLICK_TOLERANCE = 4; // px: nhích ít hơn là bấm chọn, chưa phải kéo
 const ARROWS: Record<string, [number, number]> = {
@@ -42,17 +41,14 @@ export function usePlanDrag({ design, svgRef, locked, save, onSelect }: {
     pressed.current = null;
     if (!d) return;
     const ops = d.ops();
-    if (!ops.length) return updateDrag(null);
+    const impossible = d.problem?.();
+    if (impossible) setNotice({ isError: true, text: impossible });
+    if (impossible || !ops.length) return updateDrag(null);
     setSaving(true);
-    let shifted: string[] = [];
-    const problem = await save(ops, undefined, d.movableDoors, (saved) => {
-      shifted = shiftedDoors(previewDesign(design, ops), saved);
-    });
+    const { problem, note } = await saveEdit(save, design, { ops, movable: d.movableDoors, note: d.note?.() });
     setSaving(false);
     updateDrag(null);
-    const text = Array.isArray(problem) ? problem.map((x) => x.thong_diep).join("; ") : problem;
-    if (text) setNotice({ isError: true, text });
-    else setNotice(shifted.length ? { isError: false, text: movedDoorsText(shifted) } : null);
+    setNotice(problem || note ? { isError: !!problem, text: problem ?? note } : null);
   };
 
   // ── con trỏ ──
@@ -114,6 +110,7 @@ export function usePlanDrag({ design, svgRef, locked, save, onSelect }: {
     shown: drag ? previewDesign(design, drag.ops()) : design,
     status: drag?.status() ?? "",
     isMoving: drag !== null && !!pressed.current?.moved,
+    events,
     wallEvents: (w: Wall) => events(wallTarget(design, w)),
     doorEvents: (c: Cua) => events(doorTarget(design, c)),
     columnEvents: (c: Cot) => events(columnTarget(design, c)),

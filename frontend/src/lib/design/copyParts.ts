@@ -16,13 +16,17 @@ import type { BanThietKe, CauTruc, Cua, HCN, Khoi, MatDung } from "./types";
 
 type Ids = Map<string, string>; // mã gốc → mã bản sao
 
-/** Chép cả nhóm khối sang chỗ `at`. `source`: bản để chép ra khi không chép đúng y nhà đang có (xem emptyHall). */
-export function copyGroup(design: BanThietKe, g: Group, at: Placement, note = "", source = design): Edit {
+/** Chép cả nhóm khối sang chỗ `at`. `source`: bản để chép ra khi không chép đúng y nhà đang có (xem emptyHall).
+ * `keep`: nhóm đã nhấc khỏi `design` và đặt lại chỗ khác (moveBlock.ts), nên giữ nguyên mã, tên và các ô đã khai. */
+export function copyGroup(
+  design: BanThietKe, g: Group, at: Placement, note = "", source = design, keep = false,
+): Edit {
   const batch = new EditBatch(design);
+  const idFor = (id: string) => (keep ? id : batch.newId(id));
   const moved = (x: { hcn: HCN }) => ({ hcn: placeRect(x.hcn, at) });
   const copyAll = <T extends { id: string }>(muc: string, items: T[], change: (x: T) => object): Ids =>
     new Map(items.map((x) => {
-      const id = batch.newId(x.id);
+      const id = idFor(x.id);
       batch.add(muc, { ...x, ...change(x), id });
       return [x.id, id];
     }));
@@ -33,10 +37,11 @@ export function copyGroup(design: BanThietKe, g: Group, at: Placement, note = ""
   }));
   const names = design.phong.map((p) => p.ten);
   const phong = copyAll("phong", g.phong, ({ mo_thong: _, dt_yeu_cau_m2: __, ...p }) => {
+    if (keep) return { ...moved(p), mo_thong: [] };
     names.push(uniqueName(p.ten, names));
     return { ...moved(p), ten: names.at(-1), mo_thong: [], dt_yeu_cau_m2: undefined };
   });
-  copyLinks(batch, g, phong);
+  copyLinks(batch, source, g, phong);
   const cua = copyAll("cua", g.cua, (c) => ({
     phong: phong.get(c.phong)!, ...placeDoor(c, roomOfDoor(source, c)!.hcn, at),
   }));
@@ -62,10 +67,13 @@ export function copyGroup(design: BanThietKe, g: Group, at: Placement, note = ""
   const newRooms = new Set(phong.values());
   const exterior = g.cua.filter((c) => isExteriorDoor(source, c)).map((c) => cua.get(c.id)!);
   const blind = exterior.filter((id) => facesOldHouse(batch.design, id, newRooms));
-  const lost = removeCovered(batch, [...facing, ...blind], new Set(blind));
-  const doors = [...cua.values(), ...copyDoorsOfNeighbours(batch, source, phong, at)];
+  const lost = removeCovered(
+    batch, [...facing, ...blind], new Set(keep ? [] : blind), keep ? "chỗ giáp mới" : "khối mới",
+  );
+  const doors = [...cua.values(), ...copyDoorsOfNeighbours(batch, source, phong, at, idFor)];
   removeMisplacedDoors(batch, doors, newRooms);
-  for (const p of g.phong) if (hasWayIn(source, p)) connectRoom(batch, phong.get(p.id)!); // mất cửa vì dời chỗ thì trổ lại
+  if (!keep) // mất cửa vì dời chỗ thì trổ lại; dời khối thì moveBlock.ts lo cả hai bên
+    for (const p of g.phong) if (hasWayIn(source, p)) connectRoom(batch, phong.get(p.id)!);
 
   return {
     ops: batch.ops,
@@ -76,7 +84,7 @@ export function copyGroup(design: BanThietKe, g: Group, at: Placement, note = ""
 }
 
 /** Phòng thông nhau trong nhóm thì bản sao cũng thông nhau. Phòng thông ra nhà cũ thì vẫn thông, nếu còn giáp nhau. */
-function copyLinks(batch: EditBatch, g: Group, copies: Ids) {
+function copyLinks(batch: EditBatch, source: BanThietKe, g: Group, copies: Ids) {
   const roomOf = (id: string) => batch.design.phong.find((p) => p.id === id)!;
   for (const p of g.phong) {
     const mine = roomOf(copies.get(p.id)!);
@@ -84,14 +92,16 @@ function copyLinks(batch: EditBatch, g: Group, copies: Ids) {
     const mo_thong = (p.mo_thong ?? []).map(openTo).filter((x) => x !== undefined);
     if (mo_thong.length) batch.push(editOp("phong", mine.id, { mo_thong }));
   }
-  for (const q of batch.design.phong.filter((x) => x.mo_thong?.some((o) => copies.has(o)) && !copies.has(x.id))) {
+  for (const q of source.phong.filter((x) => x.mo_thong?.some((o) => copies.has(o)) && !copies.has(x.id))) {
     const more = q.mo_thong!.flatMap((o) => copies.get(o) ?? []).filter((id) => touches(q.hcn, roomOf(id).hcn));
-    if (more.length) batch.push(editOp("phong", q.id, { mo_thong: [...q.mo_thong!, ...more] }));
+    if (more.length) batch.push(editOp("phong", q.id, { mo_thong: [...(roomOf(q.id).mo_thong ?? []), ...more] }));
   }
 }
 
 /** Cửa đi khai ở phòng của nhà cũ mà mở sang phòng được chép: bản sao khai ở phía phòng mới. */
-function copyDoorsOfNeighbours(batch: EditBatch, design: BanThietKe, copies: Ids, at: Placement): string[] {
+function copyDoorsOfNeighbours(
+  batch: EditBatch, design: BanThietKe, copies: Ids, at: Placement, idFor: (id: string) => string,
+): string[] {
   const added: string[] = [];
   for (const c of design.cua ?? []) {
     const owner = roomOfDoor(design, c);
@@ -103,7 +113,7 @@ function copyDoorsOfNeighbours(batch: EditBatch, design: BanThietKe, copies: Ids
     const canh = placeSide(OPPOSITE[c.canh as Side], at);
     const mine = batch.design.phong.find((p) => p.id === copies.get(target.id))!;
     const moves = isHorizontal(canh) === (at.axis === "x");
-    const id = batch.newId(c.id);
+    const id = idFor(c.id);
     const cach_m = roundMm((moves ? placeValue(center, at) : center) - sideStart(mine.hcn, canh));
     batch.add("cua", { ...c, id, phong: mine.id, canh, cach_m });
     added.push(id);
@@ -121,7 +131,7 @@ function addMissingRoof(batch: EditBatch, design: BanThietKe, k: Khoi, copyId: s
 
 /** Các phòng ở phía bên kia một cửa, hoặc cách mép cửa chưa tới `margin` mét. `whole`: cả bề rộng cửa nằm trên đoạn
  * tường chung với phòng đó. `open`: hai phòng mở thông nên giữa chúng không có tường. */
-function roomsAcross(
+export function roomsAcross(
   design: BanThietKe, c: Cua, margin = 0,
 ): { id: string; loai: string; whole: boolean; open: boolean }[] {
   const p = roomOfDoor(design, c)!;

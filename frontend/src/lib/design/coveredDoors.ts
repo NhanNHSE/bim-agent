@@ -38,8 +38,10 @@ const list = (names: string[], noun: string) =>
   names.length > 4 ? `${names.length} ${noun}` : `${noun} ${names.join(", ")}`;
 
 /** Bỏ các cửa `ids`; phòng nào mất cửa sổ cuối cùng thì trổ cửa sổ ở tường ngoài khác, nếu còn chỗ. Gọi sau khi đã đặt
- * phòng mới. `silent`: cửa của chính khối mới, không cần báo. Trả câu báo cho người dùng. */
-export function removeCovered(batch: EditBatch, ids: string[], silent: ReadonlySet<string> = new Set()): string {
+ * phòng mới. `silent`: cửa của chính khối mới, không cần báo. `by`: cái che. Trả câu báo cho người dùng. */
+export function removeCovered(
+  batch: EditBatch, ids: string[], silent: ReadonlySet<string> = new Set(), by = "khối mới",
+): string {
   const gone = (batch.design.cua ?? []).filter((c) => ids.includes(c.id));
   if (!gone.length) return "";
   batch.push(...gone.map((c) => deleteOp("cua", c.id)));
@@ -56,6 +58,6 @@ export function removeCovered(batch: EditBatch, ids: string[], silent: ReadonlyS
   if (!told.length) return "";
   const of = (loai: Cua["loai"]) => told.filter((c) => c.loai === loai).map((c) => c.id);
   const names = [of("cua_so").length && list(of("cua_so"), "cửa sổ"), of("cua_di").length && list(of("cua_di"), "cửa đi")];
-  return `Đã bỏ ${names.filter(Boolean).join(" và ")} vì khối mới che mất` +
+  return `Đã bỏ ${names.filter(Boolean).join(" và ")} vì ${by} che mất` +
     (relit.length ? `, trổ cửa sổ khác cho ${relit.join(", ")}.` : ".");
 }

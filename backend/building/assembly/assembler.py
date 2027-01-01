@@ -44,6 +44,18 @@ def assemble(bt: BanThietKe) -> Model:
     return Assembly(bt).run().model
 
 
+def paved_yard(bt: BanThietKe) -> tuple[float, float, float] | None:
+    """Sân lát từ đường vào tới mặt nhà chính, rộng ra tới các nhà phụ đứng trên sân đó. Không có nhà phụ thì bỏ trống:
+    lúc render tính theo tường ngoài."""
+    main = [k.hcn for k in bt.khoi if not k.outbuilding]
+    small = [k.hcn for k in bt.khoi if k.outbuilding]
+    if not small or not main:
+        return None
+    front = min(h.y for h in main)
+    beside = [*main, *(h for h in small if h.y < front)]
+    return max(0.0, min(h.x for h in beside) - 1.0), min(bt.khu_dat.rong_m, max(h.x2 for h in beside) + 1.0), front
+
+
 class Assembly:
     """Lắp mô hình từ bản thiết kế. Sau `run()`, các bước kiểm tra đọc lại tường, đường bao và khung ở đây."""
 
@@ -61,6 +73,7 @@ class Assembly:
             assumptions=list(bt.gia_dinh),
             site=(bt.khu_dat.rong_m, bt.khu_dat.dai_m, bt.khu_dat.cot_san_m),
             paving=self.st.roles.get("san_truoc"),
+            yard=paved_yard(bt),
         )
         self.walls: dict[str, list[WallRef]] = {}
         self.loops: dict[str, list[Loop]] = {}
@@ -162,7 +175,7 @@ class Assembly:
         roof = self.ton_over(s, p, q)
         if roof is not None:
             return roof.z0
-        return round(self.bt.top(s) - self.st.t_slab, 6)
+        return round(self.bt.top(s, p) - self.st.t_slab, 6)
 
     def on_open_edge(self, s: str, p: P2, slack: float = 0.0) -> bool:
         """Điểm p nằm trên một đoạn đường bao không xây tường của tầng s (nới mỗi đầu thêm `slack`)."""

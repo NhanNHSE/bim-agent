@@ -1,4 +1,5 @@
 // Tầng hầm để xe dưới các khối nhà, và dốc xe từ sân xuống hầm.
+import { standsAlone } from "./blockGroups";
 import { columnLines } from "./columnLines";
 import { spanOnLine } from "./doors";
 import { emptyFloor } from "./emptyFloor";
@@ -24,7 +25,7 @@ const SHAFTS = ["thang", "thang_may"];
 
 // ───────────────────────── tầng hầm ─────────────────────────
 
-/** Thêm tầng hầm để xe dưới mọi khối của tầng 1. Cầu thang, thang máy kéo thẳng xuống; chỗ còn lại là chỗ để xe. */
+/** Thêm tầng hầm để xe dưới mọi khối của tầng 1, trừ nhà phụ đứng rời. Cầu thang, thang máy kéo thẳng xuống; chỗ còn lại là chỗ để xe. */
 export function addBasement(design: BanThietKe): ActionResult {
   const ground = groundStoreyId(design)!;
   const groundIndex = storeyIndex(design, ground);
@@ -34,7 +35,7 @@ export function addBasement(design: BanThietKe): ActionResult {
   const batch = new EditBatch(design);
   const basement: Tang = { id: batch.newId("H0"), ten: "Tầng hầm", cao_m: BASEMENT_HEIGHT, ham: true };
   batch.push({ lam: "thay", muc: "tang", gia_tri: [basement, ...design.tang] });
-  for (const k of design.khoi.filter((x) => blockOnStorey(x, groundIndex, design)))
+  for (const k of design.khoi.filter((x) => blockOnStorey(x, groundIndex, design) && !standsAlone(x)))
     batch.add("khoi", { ...k, id: batch.newId("KH0"), tu_tang: basement.id, den_tang: basement.id } satisfies Khoi);
   const copies = shafts.map((p) => {
     const id = batch.newId(p.id);

@@ -26,6 +26,7 @@ import math
 from dataclasses import dataclass, field
 
 from backend.building.geometry.plan import Pt, Rect, r6, rects_overlap
+from backend.design.houses import house_blocks
 from backend.design.queries import rect
 from backend.design.schema import BanThietKe, Khoi
 
@@ -222,15 +223,21 @@ class _Deriver:
         return frame
 
     def bay_lines(self) -> dict[str, tuple[str, list[float]]]:
-        """Với mỗi khối: trục dài ('x' hoặc 'y') và các toạ độ chia trên trục đó, kể cả hai đầu."""
-        lines = {"x": {r6(v) for r in self.rects.values() for v in (r[0], r[2])},
-                 "y": {r6(v) for r in self.rects.values() for v in (r[1], r[3])}}
-        for xs, ys in self.grid.values():
+        """Với mỗi khối: trục dài ('x' hoặc 'y') và các toạ độ chia trên trục đó, kể cả hai đầu. Các khối xây liền mượn
+        hàng cột của nhau; nhà đứng riêng (nhà bảo vệ, nhà xe) thì không, thêm hay dời nó không đổi cột nhà khác."""
+        out: dict[str, tuple[str, list[float]]] = {}
+        for house in house_blocks(self.bt):
+            out |= self._house_bay_lines(house)
+        return out
+
+    def _house_bay_lines(self, house: list[Khoi]) -> dict[str, tuple[str, list[float]]]:
+        rects = [self.rects[k.id] for k in house]
+        lines = {"x": {r6(v) for r in rects for v in (r[0], r[2])}, "y": {r6(v) for r in rects for v in (r[1], r[3])}}
+        for xs, ys in (self.grid[k.id] for k in house if k.id in self.grid):
             lines["x"] |= set(xs)
             lines["y"] |= set(ys)
-        idx = {k.id: n for n, k in enumerate(self.bt.khoi)}
         out: dict[str, tuple[str, list[float]]] = {}
-        for k in sorted(self.bt.khoi, key=lambda k: (-_area(self.rects[k.id]), idx[k.id])):
+        for k in sorted(house, key=lambda k: -_area(self.rects[k.id])):  # khối bằng nhau giữ thứ tự khai
             x0, y0, x1, y1 = self.rects[k.id]
             axis = "y" if (y1 - y0) >= (x1 - x0) - EPS else "x"  # khối vuông: sai số phép trừ không được đổi trục
             if k.id in self.grid:
@@ -378,17 +385,20 @@ class _Deriver:
     def beams(self, columns: list[Column]) -> list[Beam]:
         out: list[Beam] = []
         z_san = self.base_level()
-        levels = [(i, self.order[i], r6(self.bt.top(self.order[i]) - self.t_slab)) for i in range(len(self.order))]
-        for i, level, z_top in [(0, "mong", z_san)] + levels:
+        for i, level in [(0, "mong"), *enumerate(self.order)]:
+            def z_at(pt: Pt, level: str = level) -> float:
+                return z_san if level == "mong" else r6(self.bt.top(level, pt) - self.t_slab)
+
             kind_edge = "giang" if level == "mong" else "bien"
             kind_cross = "giang" if level == "mong" else "ngang"
             for p, q, own in self.edge_segments(i):
                 mid = ((p[0] + q[0]) / 2, (p[1] + q[1]) / 2)
-                out.append(self.beam_between(p, q, self.inset(mid, own), level, z_top, kind_edge))
+                out.append(self.beam_between(p, q, self.inset(mid, own), level, z_at(mid), kind_edge))
             for k in self.bt.khoi:
                 if not self.active(k, i) or self.void(k, i):
                     continue
                 x0, y0, x1, y1 = self.rects[k.id]
+                z_top = z_at((x0, y0))
                 if k.id in self.grid:  # lưới cột: dầm giữa hai cột liền nhau trên mọi đường lưới bên trong
                     xs, ys = self.grid[k.id]
                     for x in xs[1:-1]:

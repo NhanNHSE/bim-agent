@@ -60,7 +60,7 @@ const PART_OF_ITEM = [
   /^(.+)-(?:DR|VC)\d+$/,
 ];
 // Tường, ô trống, sàn, nền, phào → id tầng.
-const PART_OF_STOREY = [/^(.+)-(?:T[NT]|OT)\d+$/, /^SAN-(.+)-\d+$/, /^NEN-(.+)-\d+$/, /^PHAO-(.+)$/];
+const PART_OF_STOREY = [/^(.+)-(?:T[NT]|OT)\d+$/, /^SAN-(.+)-\d+$/, /^NEN-(.+)-\d+$/, /^PHAO-(.+?)(?:-\d+)?$/];
 
 /** Cấu kiện bấm trong hình 3D (mã IFC) → mục sửa được: cửa, phòng… là chính nó; phào, lan can, sàn ban công về mục
  * sinh ra nó; tường và sàn về tầng; cột, dầm, móng của khung về "Kết cấu sơ bộ". Không đoán được thì null. */

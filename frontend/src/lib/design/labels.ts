@@ -1,5 +1,6 @@
 // Chữ mô tả một mục của bản thiết kế cho người đọc: tên, nằm ở đâu.
-import { roomOfDoor } from "./geometry";
+import { standsAlone } from "./blockGroups";
+import { isInside, roomOfDoor } from "./geometry";
 import type { BanThietKe, CauTruc, Cua, EditorForm, HCN, Mai, MatDung, SelectedItem, Tang } from "./types";
 import { formatNumber, uncapitalize } from "../format";
 
@@ -106,8 +107,10 @@ export function locationText({ muc, it }: SelectedItem, design: BanThietKe, form
       return `Khối ${it.khoi} · ${facadeText(it, design, form, muc)}`;
     case "cau_truc":
       return `Chạy dọc ${craneText(it)} · ray cao ${metres(it.cao_ray_m ?? 7)}`;
-    case "khoi":
-      return `Từ ${storeyText(design, it.tu_tang, it.den_tang)}`;
+    case "khoi": {
+      const room = standsAlone(it) && design.phong.find((p) => p.tang === it.tu_tang && isInside(p.hcn, it.hcn));
+      return room ? `${room.ten} (nhà phụ đứng rời)` : `Từ ${storeyText(design, it.tu_tang, it.den_tang)}`;
+    }
     case "tang":
       return `Sàn ở cao độ ${formatNumber(floorLevel(design, it), 2)} m`;
     case "khu_dat":

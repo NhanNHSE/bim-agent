@@ -35,12 +35,14 @@ def ground(lo: Vector, hi: Vector, site: dict | None, objs) -> None:
     if site:
         walls = [ob for ob in objs if ob.get("ifc_class") == "IfcWall" and bbox([ob])[0].z >= z - 0.05]  # bỏ tường hầm
         wlo, whi = bbox(walls) if walls else (lo, hi)
+        x0, x1 = max(0.0, wlo.x - 1.0), min(float(site["rong_m"]), whi.x + 1.0)
         front = wlo.y
+        if "san_sau_m" in site:  # có nhà bảo vệ, nhà xe trên sân: sân vẫn lát tới mặt nhà chính
+            x0, x1, front = (float(site[k]) for k in ("san_x0_m", "san_x1_m", "san_sau_m"))
         if front > 0.5:
             pave = {"mau": "#CDBFA6", "nham": 0.6, "van": "gach_lat", "co_van_m": 1.2, "nhuom": 0.6, "loi": 0.2}
             key = site.get("san_truoc")  # gói phong cách có vật liệu sân riêng (vd gạch bát sân chùa)
             mat = material(key) if key in MATERIALS else build_material("san_lat", pave)
-            x0, x1 = max(0.0, wlo.x - 1.0), min(float(site["rong_m"]), whi.x + 1.0)
             _plane("san_truoc", (x0, 0.0, x1, front), z - 0.01, mat, holes)
             paved.append((x0, 0.0, x1, front))
     _plane("mat_co", (cx - 1500, cy - 1500, cx + 1500, cy + 1500), z - 0.01, grass, [*holes, *paved])

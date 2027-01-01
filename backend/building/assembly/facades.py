@@ -27,10 +27,11 @@ def add_curtain_walls(asm: Assembly) -> None:
         groups: dict[str, list[GlassRun]] = {}
         for r in asm.glass_runs.get(t.id, []):
             groups.setdefault(r.vach, []).append(r)
-        z0, h = asm.bt.elevation(t.id), t.cao_m
         for vid, runs in groups.items():
             cid = f"{vid}-{t.id}"
             length = round(sum(r.length for r in runs), 3)
+            z0 = asm.bt.elevation(t.id, runs[0].a)
+            h = round(asm.bt.top(t.id, runs[0].a) - z0, 6)
             asm.add(Element(
                 id=cid, ifc_class="IfcCurtainWall", predefined="NOTDEFINED", name="Vách kính treo", storey=t.id,
                 material=asm.m("khung_vach"), items=[], origin=(runs[0].a[0], runs[0].a[1], z0), xdir=runs[0].u,
@@ -73,8 +74,8 @@ def add_fins(asm: Assembly) -> None:
               if all(point_on_loops(point_at(a, u, x), asm.loops.get(s, [])) for s in span)]
         if not xs:
             continue
-        z0 = asm.bt.elevation(span[0])
-        h = round(asm.bt.top(span[-1]) - z0, 6)
+        z0 = asm.bt.elevation(span[0], a)
+        h = round(asm.bt.top(span[-1], a) - z0, 6)
         mat = asm.m("lam")
         asm.add(Element(
             id=lam.id, ifc_class="IfcShadingDevice", predefined="USERDEFINED", object_type="LOUVER",

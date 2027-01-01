@@ -34,10 +34,10 @@ def _add_column(asm: Assembly, c: Column, run: list[str], tops: dict[str, float]
     """Một cột thép chạy suốt các tầng `run`. `tops`: cao độ mặt móng của từng cột."""
     bt, mat = asm.bt, asm.m("thep_ket_cau")
     first, last = run[0], run[-1]
-    z0 = tops[c.id] if first == c.storeys[0] and c.id in tops else bt.elevation(first)
+    z0 = tops[c.id] if first == c.storeys[0] and c.id in tops else bt.elevation(first, c.src)
     owner = column_owner(asm, c, first)
     along_x = owner.hcn.rong <= owner.hcn.sau  # khung ngang theo cạnh ngắn: bụng cột theo phương đó
-    height = bt.top(last) - bt.elevation(first)
+    height = bt.top(last, c.src) - bt.elevation(first, c.src)
     roof = asm.ton_over(last, c.src, c.src)
     if owner.thong_tang or roof is not None:
         lines = crane_span_lines(owner)
@@ -47,9 +47,9 @@ def _add_column(asm: Assembly, c: Column, run: list[str], tops: dict[str, float]
     dx, dy = (sec.d, sec.b) if along_x else (sec.b, sec.d)
     x, y = _behind_wall(asm, c.src, run, dx, dy)
     if roof is not None:
-        z1 = max(bt.top(last), rafter_bottom(asm, roof, (x, y), rafter_section_of(asm, roof)))
+        z1 = max(bt.top(last, c.src), rafter_bottom(asm, roof, (x, y), rafter_section_of(asm, roof)))
     else:
-        z1 = bt.top(last) - asm.st.t_slab
+        z1 = bt.top(last, c.src) - asm.st.t_slab
     cid = f"{c.id}-{first}"
     asm.steel_cols[cid] = (round(x, 6), round(y, 6), dx, dy)
     asm.steel_at += [((c.x, c.y), s, cid) for s in run]

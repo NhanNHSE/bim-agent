@@ -3,15 +3,16 @@
 import { addBlock } from "./addBlock";
 import { addBalcony, addSupportColumn, copyBalcony, copyColumn } from "./balconies";
 import { addBasement, addRamp } from "./basement";
-import { isBasement } from "./blockGroups";
+import { isBasement, standsAlone } from "./blockGroups";
 import { copyBlock, copyHouse, hasWiderHouse } from "./copyBlock";
 import { addCrane, isHall } from "./cranes";
 import { addDoor, copyDoor, isExteriorDoor } from "./doors";
-import { roomOfDoor } from "./geometry";
+import { isInside, roomOfDoor } from "./geometry";
 import { findItem, groundStoreyId } from "./items";
 import { storeyText } from "./labels";
 import { addRoomInGap, roomGaps } from "./newRooms";
 import { deleteOp, type ActionResult, type Choices } from "./ops";
+import { addGuardhouse, addParking } from "./outbuildings";
 import { deleteRoom, mergeableRooms, mergeRooms, splitRoom } from "./rooms";
 import { addSteps, copySteps } from "./steps";
 import { addFacade, addRoof, copyStorey, deleteBlock, deleteStorey, hasRoof } from "./storeys";
@@ -63,6 +64,12 @@ export function itemActions(design: BanThietKe, itemKey: string): ItemAction[] {
         danger: true,
         run: () => mergeRooms(design, it, q),
       }));
+      const outbuilding = design.khoi.find((k) => standsAlone(k) && isInside(k.hcn, it.hcn) && k.tu_tang === it.tang);
+      if (outbuilding) // bỏ riêng phòng thì còn lại cái vỏ rỗng
+        return [
+          ...(it.ho ? [] : [{ label: "Thêm cửa sổ", run: () => addDoor(design, it, "cua_so") }]),
+          { label: "Xoá nhà phụ này", danger: true, run: () => deleteBlock(design, outbuilding) },
+        ];
       if (it.loai === "thang_may") return [...mergeActions, deleteThis];
       return [
         { label: "Thêm cửa sổ", run: () => addDoor(design, it, "cua_so") },
@@ -96,6 +103,11 @@ export function itemActions(design: BanThietKe, itemKey: string): ItemAction[] {
         design.khoi.length > 1 ? [{ label: "Xoá khối", danger: true, run: () => deleteBlock(design, it) }] : [];
       if (isBasement(design, it))
         return [{ label: "Thêm dốc xe", run: () => addRamp(design, it.tu_tang) }, ...deleteThis];
+      const addRoofAction = hasRoof(design, it)
+        ? []
+        : [{ label: `Thêm mái trên ${storeyText(design, it.den_tang)}`, run: () => addRoof(design, it) }];
+      if (standsAlone(it))
+        return [{ label: "Nhân bản khối", run: () => copyBlock(design, it) }, ...addRoofAction, ...deleteThis];
       return [
         { label: "Thêm khối bên cạnh", run: () => addBlock(design, it) },
         { label: "Nhân bản khối", run: () => copyBlock(design, it) },
@@ -103,12 +115,15 @@ export function itemActions(design: BanThietKe, itemKey: string): ItemAction[] {
         ...(isHall(design, it) ? [{ label: "Thêm cầu trục", run: () => addCrane(design, it) }] : []),
         { label: "Thêm vách kính", run: () => addFacade(design, it, "vach_kinh") },
         { label: "Thêm lam che nắng", run: () => addFacade(design, it, "lam") },
-        ...(hasRoof(design, it)
-          ? []
-          : [{ label: `Thêm mái trên ${storeyText(design, it.den_tang)}`, run: () => addRoof(design, it) }]),
+        ...addRoofAction,
         ...deleteThis,
       ];
     }
+    case "khu_dat":
+      return [
+        { label: "Thêm nhà bảo vệ", run: () => addGuardhouse(design) },
+        { label: "Thêm nhà xe", run: () => addParking(design) },
+      ];
     case "mai":
     case "doc_xe":
       return [deleteAction(muc, "_khu_dat")];

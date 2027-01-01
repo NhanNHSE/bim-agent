@@ -21,7 +21,8 @@ def rounded(x: float, digits: int = 2) -> str:
 
 def trimmed(x: float, digits: int = 2) -> str:
     """Số lẻ cố định rồi bỏ số 0 thừa, không bao giờ viết dạng mũ: 16.155 → '16,16', 30.0 → '30'."""
-    return _comma(f"{x:.{digits}f}".rstrip("0").rstrip("."))
+    text = f"{x:.{digits}f}"
+    return _comma(text.rstrip("0").rstrip(".") if "." in text else text)  # không có phần lẻ thì "500" giữ nguyên
 
 
 def fixed(x: float, digits: int = 1) -> str:

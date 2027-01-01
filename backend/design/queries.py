@@ -53,7 +53,7 @@ def opening_room(bt: BanThietKe, p: Phong, c: Cua) -> float:
     k = hall_of(bt, p.tang, *opening_segment(p, c))
     if k is not None:
         return round(bt.top(k.den_tang) - bt.elevation(p.tang), 6)
-    return next(t.cao_m for t in bt.tang if t.id == p.tang)
+    return round(bt.top(p.tang, p.hcn.centre) - bt.elevation(p.tang, p.hcn.centre), 6)
 
 
 def crane_rails(bt: BanThietKe, ct: CauTruc) -> tuple[str, float, float, float, float] | None:

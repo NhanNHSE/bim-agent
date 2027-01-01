@@ -31,7 +31,7 @@ def add_flat_roof(asm: Assembly, r: Mai) -> None:
     """Mái bằng: lớp chống thấm trên sàn mái (trừ chỗ có khối cao hơn), tường chắn mái theo mép ngoài."""
     s = r.tren_tang
     i = asm.bt.storey_index(s)
-    z = asm.bt.top(s)
+    z = asm.bt.top(s, r.hcn.centre)
     above = asm.footprint(asm.bt.tang[i + 1].id) if i + 1 < len(asm.bt.tang) else []
     loops = difference_loops([rect(r.hcn)], above)
     if not loops:

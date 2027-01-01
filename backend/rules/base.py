@@ -166,12 +166,10 @@ class Context:
             return [("", self)]
         return [(f"nhà gồm khối {_short_list([k.id for k in h.khoi])}: ", Context(h)) for h in each]
 
-    def storey_height(self, s: str) -> float:
-        return next(t.cao_m for t in self.bt.tang if t.id == s)
-
-    def clear_height(self, s: str) -> float:
-        """Chiều cao thông thủy: từ mặt sàn tới đáy sàn tầng trên."""
-        return round(self.storey_height(s) - self.style.t_slab, 6)
+    def clear_height(self, p: Phong) -> float:
+        """Chiều cao thông thủy của phòng: từ mặt sàn tới đáy sàn tầng trên."""
+        at = p.hcn.centre
+        return round(self.bt.top(p.tang, at) - self.bt.elevation(p.tang, at) - self.style.t_slab, 6)
 
     def clear_rect(self, p: Phong) -> Rect:
         return self.asm.clear_rect(p)

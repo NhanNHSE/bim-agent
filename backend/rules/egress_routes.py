@@ -146,7 +146,7 @@ def room_height(ctx: Context, p: Phong) -> float:
         x0, y0, x1, y1 = rect(k.hcn)
         if k.thong_tang and k.tu_tang == p.tang and x0 < cx < x1 and y0 < cy < y1:
             return ctx.bt.top(k.den_tang) - ctx.bt.elevation(p.tang) - ctx.style.t_slab
-    return ctx.clear_height(p.tang)
+    return ctx.clear_height(p)
 
 
 MEASURED_SKIP = SERVICE | CIRCULATION | {"thang_may"}

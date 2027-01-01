@@ -10,6 +10,9 @@ const meetsStoreys = (design: BanThietKe, a: Khoi, b: Khoi, slack = 0) => {
 export const isBasement = (design: BanThietKe, k: Khoi) =>
   blockStoreys(design, k)[1] < storeyIndex(design, groundStoreyId(design)!);
 
+/** Nhà phụ đứng rời: khối một tầng có chiều cao hay cốt nền riêng. Xây liền khối khác hay chồng thêm tầng thì sai. */
+export const standsAlone = (k: Khoi) => k.cao_m != null || k.nen_m != null;
+
 /** Khối đỡ hay chứa khối `k`: khối dưới nó (tum thang trên mái), hoặc khối xưởng có nó trong lòng. Không tính tầng hầm. */
 export function carrierOf(design: BanThietKe, k: Khoi): Khoi | undefined {
   const [from] = blockStoreys(design, k);
@@ -35,12 +38,12 @@ const standsOnOrIn = (design: BanThietKe, o: Khoi, x: Khoi) =>
   blockStoreys(design, x)[1] < blockStoreys(design, o)[0] ||
   (!!x.thong_tang && !o.thong_tang && meetsStoreys(design, o, x));
 
-/** Cả ngôi nhà chứa khối `k`: các khối giáp tường hay chồng lên nhau. Không tính tầng hầm. */
-export function houseOf(design: BanThietKe, k: Khoi): Khoi[] {
+/** Cả ngôi nhà chứa khối `k`: các khối giáp tường hay chồng lên nhau. `withBasement`: kể cả tầng hầm bên dưới. */
+export function houseOf(design: BanThietKe, k: Khoi, withBasement = false): Khoi[] {
   const out = [k];
   for (const x of out)
     for (const o of design.khoi) {
-      if (out.includes(o) || isBasement(design, o) || !meetsStoreys(design, o, x, 1)) continue;
+      if (out.includes(o) || (!withBasement && isBasement(design, o)) || !meetsStoreys(design, o, x, 1)) continue;
       if (overlaps(o.hcn, x.hcn) || SIDES.some((c) => sharedSpan(x.hcn, c, o.hcn))) out.push(o);
     }
   return out;

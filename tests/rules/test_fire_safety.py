@@ -160,7 +160,8 @@ def test_fire_height_without_windows_is_mid_storey():
     """Không có cửa sổ ở tầng trên cùng: nửa tổng khoảng cách tới mặt sàn và tới trần (trần = đáy sàn tầng trên)."""
     c = ctx_of(office())
     assert top_storey(c) == "T2"
-    assert fire_height(c) == pytest.approx(3.6 + c.clear_height("T2") / 2 - c.bt.khu_dat.cot_san_m)
+    room = next(p for p in c.bt.phong if p.tang == "T2")
+    assert fire_height(c) == pytest.approx(3.6 + c.clear_height(room) / 2 - c.bt.khu_dat.cot_san_m)
 
 
 # ───────────────────────── đường thoát nạn (Phụ lục G) ─────────────────────────

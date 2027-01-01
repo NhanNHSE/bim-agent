@@ -92,8 +92,12 @@ def test_exit_code_follows_errors(tmp_path):
 
 
 def test_numbers_written_the_vietnamese_way():
-    from backend.number_format import thousands
+    from backend.number_format import thousands, trimmed
     from backend.outputs.report import fmt_dong
+
+    # bỏ số 0 thừa sau dấu phẩy, không bỏ số 0 của hàng chục, hàng trăm
+    assert [trimmed(x, 0) for x in (0, 80, 500, 12.4)] == ["0", "80", "500", "12"]
+    assert [trimmed(x) for x in (30.0, 16.155, 0.0)] == ["30", "16,16", "0"]
 
     assert thousands(1448.284, 2) == "1.448,28"
     assert thousands(7.3257, 2) == "7,33"

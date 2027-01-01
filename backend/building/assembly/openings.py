@@ -32,7 +32,7 @@ def add_opening(asm: Assembly, c: Cua) -> None:
         base = centre
     else:
         base = (centre[0] - left[0] * ref.t / 2, centre[1] - left[1] * ref.t / 2)
-    z = asm.bt.elevation(p.tang) + c.sill
+    z = asm.bt.elevation(p.tang, p.hcn.centre) + c.sill
     origin = (round(base[0], 6), round(base[1], 6), round(z, 6))
     if c.loai == "cua_so":
         kind, ratio = "kinh", door_shapes.WINDOW_TEMPLATES[c.mau]
@@ -107,13 +107,14 @@ def add_glass_door(asm: Assembly, c: Cua, p: Phong, centre: P2) -> bool:
         if abs(off) > EPS or not (c.rong_m / 2 + 0.05 <= d + EPS and d + c.rong_m / 2 + 0.05 <= run.length + EPS):
             continue
         top = c.sill + c.cao_m
-        room = asm.storey(p.tang).cao_m - facade.SPANDREL - facade.TRANSOM
+        height = asm.bt.top(p.tang, p.hcn.centre) - asm.bt.elevation(p.tang, p.hcn.centre)
+        room = height - facade.SPANDREL - facade.TRANSOM
         if top > room + EPS:
             asm.finding("loi", "cua_qua_cao", f"cửa {c.id} cao tới {top:g} m, vượt phần kính của vách kính "
                          f"{run.vach} (tối đa {room:g} m trên sàn)".replace(".", ","), c.id)
             return True
         run.doors.append((round(d - c.rong_m / 2, 6), round(d + c.rong_m / 2, 6), round(top, 6)))
-        z = asm.bt.elevation(p.tang) + c.sill
+        z = asm.bt.elevation(p.tang, p.hcn.centre) + c.sill
         parts = door_shapes.glazed_unit(c.rong_m, c.cao_m, 0.0, setback=-facade.DOOR_SETBACK)
         asm.add(Element(
             id=c.id, ifc_class="IfcDoor", predefined="DOOR", name="Cửa đi kính", storey=p.tang,

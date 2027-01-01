@@ -1,10 +1,11 @@
 // Hình minh hoạ mặt bằng cho khu đất, khối, mái, bậc, dốc xe (phòng và cửa đã có mặt bằng kéo thả). Vẽ thẳng từ bản nháp
-// nên đổi số là hình đổi ngay, trước cả khi dựng lại mô hình.
+// nên đổi số là hình đổi ngay, trước cả khi dựng lại mô hình. Khối nhà thì kéo được ngay trên hình (BlockEditor.tsx).
+import type { RefObject, SVGProps } from "react";
 import { lowerCase } from "../../lib/format";
 import { blockOnStorey, doorSegment, grow, storeyIndex } from "../../lib/design/geometry";
 import { storeyOf } from "../../lib/design/items";
 import { sizeText } from "../../lib/design/labels";
-import type { BanThietKe } from "../../lib/design/types";
+import type { BanThietKe, Khoi } from "../../lib/design/types";
 import { ACCENT, BALCONY_FILL, FAINT_LINE, FAINT_TEXT, LINE, planAxes, STEP_FILL } from "./planDrawing";
 
 /** Tầng để vẽ mục đang chọn: tầng chứa nó, không thì tầng trệt; khối chỉ nằm dưới hầm thì vẽ hầm. */
@@ -15,8 +16,22 @@ function shownStorey(design: BanThietKe, selected: string): string {
   return storeyOf(design, selected) ?? design.tang[ground].id;
 }
 
+/** Nhóm khối kéo được trên hình. `from`: chỗ cũ của nhóm, vẽ nét đứt trong lúc kéo. `failed`: chỗ đang kéo tới không
+ * lưu được. */
+type MovingBlocks = {
+  svgRef: RefObject<SVGSVGElement | null>;
+  blocks: string[];
+  from: Khoi[];
+  locked: boolean;
+  failed: boolean;
+  label: string;
+  events: SVGProps<SVGGElement>;
+};
+
 /** Mặt bằng một tầng nhìn từ trên, đường ở phía dưới hình. Tô xanh mục đang chọn và ghi kích thước của nó. */
-export function PlanPreview({ design, selected }: { design: BanThietKe; selected: string }) {
+export function PlanPreview({ design, selected, moving }: {
+  design: BanThietKe; selected: string; moving?: MovingBlocks;
+}) {
   const storeyId = shownStorey(design, selected);
   const i = storeyIndex(design, storeyId);
   const storeyName = lowerCase(design.tang[i]?.ten ?? "");
@@ -43,8 +58,9 @@ export function PlanPreview({ design, selected }: { design: BanThietKe; selected
   return (
     <figure className="minh-hoa">
       <svg
+        ref={moving?.svgRef}
         viewBox={`${-margin} ${-margin} ${width + 2 * margin} ${depth + 3.2 * margin}`}
-        role="img"
+        role={moving ? "group" : "img"}
         aria-label={`Mặt bằng ${storeyName}${caption}`}
       >
         <rect x={0} y={0} width={width} height={depth} fill="#FAFAF7" stroke={isSite ? ACCENT : FAINT_LINE}
@@ -120,6 +136,19 @@ export function PlanPreview({ design, selected }: { design: BanThietKe; selected
             fontSize={textSize} textAnchor="middle" fill={ACCENT} fontWeight={600}>
             {sizeText(selectedRect)}
           </text>
+        )}
+        {moving?.from.map((k) => (
+          <rect key={k.id} {...rect(k.hcn)} fill="none" stroke={FAINT_LINE} strokeDasharray="4 3"
+            vectorEffect="non-scaling-stroke" pointerEvents="none" />
+        ))}
+        {moving && (
+          <g role="button" tabIndex={moving.locked ? -1 : 0} aria-label={moving.label} aria-disabled={moving.locked}
+            className={`tay-khoi${moving.locked ? " bi-khoa" : ""}${moving.failed ? " hong" : ""}`} {...moving.events}>
+            <title>{`${moving.label}: kéo trên hình, hoặc dùng phím mũi tên`}</title>
+            {design.khoi.filter((k) => moving.blocks.includes(k.id)).map((k) => (
+              <rect key={k.id} {...rect(k.hcn)} vectorEffect="non-scaling-stroke" />
+            ))}
+          </g>
         )}
         <text x={width / 2} y={depth + textSize * 1.9} fontSize={textSize} textAnchor="middle" fill={FAINT_TEXT}>
           Đường · mặt tiền

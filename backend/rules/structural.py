@@ -51,8 +51,8 @@ def beam_bottom(ctx: Context, b: Beam) -> float:
 def panel_slab(ctx: Context, p: Panel) -> str | None:
     """Id tấm sàn phủ tâm ô khung p (sàn ở đỉnh tầng p.level), hoặc None khi chỗ đó không có sàn (mái tôn, lòng thông
     tầng, lỗ thang)."""
-    z = ctx.bt.top(p.level) - ctx.style.t_slab
     c = ((p.rect[0] + p.rect[2]) / 2, (p.rect[1] + p.rect[3]) / 2)
+    z = ctx.bt.top(p.level, c) - ctx.style.t_slab
     for s in ctx.model.by_class("IfcSlab"):
         if s.predefined == "BASESLAB" or abs(s.origin[2] - z) > 1e-3:
             continue
@@ -164,7 +164,7 @@ def openings_under_beams(ctx: Context):
         if hole is None:
             continue
         _, storey, a, b, lo, hi = hole
-        top = ctx.bt.elevation(storey) + c.sill + c.cao_m
+        top = ctx.bt.elevation(storey, a) + c.sill + c.cao_m
         for beam in beams:
             if beam.level != storey:
                 continue
@@ -186,7 +186,7 @@ def beam_headroom(ctx: Context):
     for b in ctx.frame.beams:
         if b.level == "mong":
             continue
-        clear = b.z_top - b.built_depth - ctx.bt.elevation(b.level)
+        clear = b.z_top - b.built_depth - ctx.bt.elevation(b.level, b.a)
         if clear < HEADROOM - 1e-9:
             yield error(f"dưới dầm {b.id} chỉ còn {metres(clear)}, thấp hơn {metres(HEADROOM)}", b.id)
 
@@ -205,7 +205,7 @@ def openings_over_columns(ctx: Context):
     for c in ctx.bt.cua:
         hole = _on_wall(ctx, c)
         if hole is not None:
-            z0 = ctx.bt.elevation(hole[1]) + c.sill
+            z0 = ctx.bt.elevation(hole[1], hole[2]) + c.sill
             holes[c.id] = c, hole, z0, z0 + c.cao_m
     for c, (w, _, a, b, lo, hi), z0, z1 in holes.values():
         length = math.dist(a, b)
@@ -378,7 +378,7 @@ def transfer_columns(ctx: Context):
 @rule("dam_thap_thoat_nan", "ket_cau", "Khoảng trống dưới dầm trên đường thoát nạn", "qcvn06_3.3.6",
       loai=FRAMED_BUILDINGS)
 def beam_headroom_escape(ctx: Context):
-    low = [(b, beam_bottom(ctx, b) - ctx.bt.elevation(b.level)) for b in built_beams(ctx)]
+    low = [(b, beam_bottom(ctx, b) - ctx.bt.elevation(b.level, b.a)) for b in built_beams(ctx)]
     low = [(b, h) for b, h in low if h < HEADROOM - EPS]
     if low:
         b, h = min(low, key=lambda x: x[1])

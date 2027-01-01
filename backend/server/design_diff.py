@@ -101,6 +101,52 @@ def _materials(pc: dict[str, Any] | None) -> tuple[str, dict[str, str]]:
     return goi, roles
 
 
+_Shift = tuple[float, float]
+
+
+def _shift_between(x: dict[str, Any], y: dict[str, Any]) -> _Shift | None:
+    """Mục (có `hcn`, hay cột có x, y) dời đi bao xa giữa hai bản; None nếu đổi cỡ hay đứng yên."""
+    old, new = (v.get("hcn") or v for v in (x, y))
+    if "x" not in old or "x" not in new or any(old.get(k) != new.get(k) for k in ("rong", "sau")):
+        return None
+    shift = (round(new["x"] - old["x"], 3), round(new["y"] - old["y"], 3))
+    return shift if any(shift) else None
+
+
+def _shifted(it: dict[str, Any], new: dict[str, Any]) -> dict[str, Any]:
+    """Mục cũ `it` đặt ở chỗ của mục mới `new`."""
+    at = {k: (new.get("hcn") or new)[k] for k in ("x", "y")}
+    return {**it, "hcn": {**it["hcn"], **at}} if "hcn" in it else {**it, **at}
+
+
+def _moved_blocks(a: dict[str, Any], b: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
+    """Khối nhà dời chỗ thì hàng trăm phòng, mái, cột đi theo: nói gọn một câu cho mỗi lần dời. Trả bản a đã dời sẵn
+    những mục đó, để phần so từng mục chỉ còn nói những gì thật sự khác."""
+    new = {(muc, x.get("id")): x for muc in LIST_SECTIONS for x in b.get(muc) or [] if isinstance(x, dict)}
+
+    def shift_of(muc: str, it: Any) -> _Shift | None:
+        other = new.get((muc, it.get("id"))) if isinstance(it, dict) else None
+        return _shift_between(it, other) if other else None
+
+    blocks: dict[_Shift, list[str]] = {}
+    for k in a.get("khoi") or []:
+        if shift := shift_of("khoi", k):
+            blocks.setdefault(shift, []).append(k["id"])
+    if not blocks:
+        return a, []
+    followers = {shift_of("phong", p) for p in a.get("phong") or []}
+    lines = []
+    for (dx, dy), ids in blocks.items():
+        way = [f"{word} {number_text(abs(d))} m" for d, word in (
+            (dx, "sang phải" if dx > 0 else "sang trái"), (dy, "ra phía sau" if dy > 0 else "về phía đường")) if d]
+        head = f"khối {ids[0]}" if len(ids) == 1 else f"các khối {', '.join(ids)}"
+        along = " cùng mọi thứ trong đó" if (dx, dy) in followers else ""
+        lines.append(f"Dời {head}{along} {', '.join(way)}")
+    moved = {muc: [_shifted(x, new[muc, x["id"]]) if shift_of(muc, x) in blocks else x for x in a[muc]]
+             for muc in LIST_SECTIONS if a.get(muc)}
+    return {**a, **moved}, lines
+
+
 def compare_designs(a: dict[str, Any], b: dict[str, Any]) -> list[str]:
     """Danh sách thay đổi từ bản a sang bản b, mỗi dòng một câu thường."""
     out: list[str] = []
@@ -127,6 +173,8 @@ def compare_designs(a: dict[str, Any], b: dict[str, Any]) -> list[str]:
         out.append(f"Phong cách: {'; '.join(parts)}")
     if (a.get("gia_dinh") or []) != (b.get("gia_dinh") or []):
         out.append("Sửa danh sách điều agent tự quyết")
+    a, moves = _moved_blocks(a, b)
+    out += moves
     for muc in LIST_SECTIONS:
         la = [x for x in a.get(muc) or [] if isinstance(x, dict)]
         lb = [x for x in b.get(muc) or [] if isinstance(x, dict)]

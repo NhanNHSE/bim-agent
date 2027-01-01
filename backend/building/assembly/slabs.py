@@ -27,10 +27,11 @@ def add_slabs(asm: Assembly) -> None:
     z_san = asm.bt.khu_dat.cot_san_m
     loops = difference_loops(base, basement) if basement else asm.storey_loops(base)
     for k, (outer, holes) in enumerate(group_loops(loops), start=1):
+        thick = round(asm.bt.elevation(tang[g].id, outer[0]) - z_san, 6)
         asm.add(Element(
             id=f"NEN-{k}", ifc_class="IfcSlab", predefined="BASESLAB", name="Nền tầng 1", storey=tang[g].id,
             material=asm.m("nen"), origin=(0.0, 0.0, z_san),
-            items=[Extrusion(offset_loop(outer, -0.05), -z_san, asm.m("nen"),
+            items=[Extrusion(offset_loop(outer, -0.05), thick, asm.m("nen"),
                              holes=[offset_loop(h, -0.05) for h in holes])],
         ))
     if g > 0:  # bản đáy BTCT dưới tầng hầm thấp nhất
@@ -50,7 +51,6 @@ def add_slabs(asm: Assembly) -> None:
                  if i < len(tang) and i != g else [])
         # mái tôn đặt thẳng lên tường, không có sàn mái (trừ chỗ còn tầng phía trên)
         ton = [rect(r.hcn) for r in asm.bt.mai if r.kieu == "ton" and r.tren_tang == tang[i - 1].id]
-        level = asm.bt.top(tang[i - 1].id)
         storey = tang[i].id if i < len(tang) else tang[-1].id
         holes_extra = shaft_holes(asm, i)
         if ton:
@@ -61,6 +61,7 @@ def add_slabs(asm: Assembly) -> None:
         else:
             loops = asm.storey_loops(below + above)
         for k, (outer, holes) in enumerate(group_loops(loops), start=1):
+            level = asm.bt.top(tang[i - 1].id, outer[0])
             is_roof = i == len(tang)
             asm.add(Element(
                 id=f"SAN-{storey}-{k}" if not is_roof else f"SAN-MAI-{k}", ifc_class="IfcSlab",

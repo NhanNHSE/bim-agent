@@ -10,6 +10,7 @@ from backend.building.geometry.plan import Grid, label_cells, rect_contains, rec
 from backend.building.library.door_shapes import DOOR_TEMPLATES, WINDOW_TEMPLATES
 from backend.building.library.styles import load_materials, load_style
 from backend.design.findings import Finding
+from backend.design.houses import TOUCH, gap
 from backend.design.queries import (
     RAMP_MAX_SLOPE,
     covers,
@@ -32,6 +33,7 @@ from backend.number_format import rounded
 
 COLLECTIONS = ("tang", "khoi", "phong", "cua", "cot", "ban_cong", "mai", "bac", "doc_xe", "vach_kinh", "lam",
                "cau_truc")
+MIN_PLINTH = 0.05  # m: nền nhà phụ cao hơn mặt sân ít nhất chừng này
 MAX_STOREY_H = 6.0  # tầng cao hơn chỉ cho nhà xưởng
 MAX_CONCRETE_SPAN = 12.0  # nhịp lớn hơn cần khung thép
 MAX_DOOR = (6.0, 5.0)  # cửa thường; cửa cuốn tới giới hạn của khuôn mẫu (8 × 7 m)
@@ -134,6 +136,28 @@ def _check_blocks(c: _Check) -> None:
         if not rect_contains(c.site, rect(k.hcn)):
             c.err("ngoai_khu_dat", f"khối {k.id} vượt ra ngoài khu đất", k.id)
         _check_block_spans(c, k)
+        if ok and k.outbuilding:
+            _check_low_block(c, k)
+
+
+def _check_low_block(c: _Check, k: Khoi) -> None:
+    """Chiều cao, cốt nền riêng chỉ dùng cho khối một tầng đứng rời: xây liền thì mái và sàn của nó cắt ngang tường nhà
+    bên."""
+    storey = next(t for t in c.bt.tang if t.id == k.tu_tang)
+    if k.tu_tang != k.den_tang or k.tu_tang != c.bt.tang_1 or k.thong_tang:
+        c.err("khoi_thap", f"khối {k.id}: chiều cao, cốt nền riêng (cao_m, nen_m) chỉ dùng cho khối một tầng ở tầng 1",
+              k.id)
+    elif k.cao_m is not None and k.cao_m > storey.cao_m + 1e-9:
+        c.err("khoi_thap", f"khối {k.id} cao {rounded(k.cao_m)} m, phải thấp hơn hoặc bằng chiều cao tầng "
+              f"{rounded(storey.cao_m)} m", k.id)
+    yard = c.bt.khu_dat.cot_san_m
+    if k.nen_m is not None and k.nen_m < yard + MIN_PLINTH - 1e-9:
+        c.err("khoi_thap", f"khối {k.id}: nền ở cốt {k.nen_m:+.2f}, phải cao hơn mặt sân ({yard:+.2f}) ít nhất "
+              f"{round(MIN_PLINTH * 100)} cm để nước không vào".replace(".", ","), k.id)
+    near = [o.id for o in c.bt.khoi if o.id != k.id and gap(o.hcn, k.hcn) < TOUCH]
+    if near:
+        c.err("khoi_thap", f"khối {k.id} có chiều cao hoặc cốt nền riêng (cao_m, nen_m) nên phải đứng rời, đang áp vào "
+              f"khối {', '.join(near)}", k.id, *near)
 
 
 def _check_block_spans(c: _Check, k: Khoi) -> None:

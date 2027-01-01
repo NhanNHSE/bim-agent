@@ -11,6 +11,8 @@ const SUITES = [
   { name: "ready-made", port: 8768 },
   { name: "plan-drag", port: 8769 },
   { name: "blocks", port: 8770 },
+  { name: "move-block", port: 8771 },
+  { name: "outbuildings", port: 8772 },
 ];
 
 // Dọn trước khi máy chủ khởi động (globalSetup chạy sau webServer: máy chủ đã kịp chạy tiếp việc của lần trước và giữ

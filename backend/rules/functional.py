@@ -87,7 +87,7 @@ def clear_height(ctx: Context):
         need = CLEAR_HEIGHT.get(p.loai)
         if need is None:
             continue
-        h = ctx.clear_height(p.tang)
+        h = ctx.clear_height(p)
         if h < need - 1e-6:
             yield error(f"{p.ten} ({p.id}) cao thông thủy {metres(h)}, thấp hơn mức tối thiểu {metres(need)} "
                         f"cho {ROOM_TYPE_NAMES[p.loai]}", p.id)

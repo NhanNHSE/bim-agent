@@ -65,7 +65,7 @@ def roof_planes(asm: Assembly) -> list[RoofPlane]:
     for r in asm.bt.mai:
         tan = math.tan(math.radians(r.doc_deg))
         outer = asm.eave_rect(r)
-        z = asm.bt.top(r.tren_tang) - r.vuon_m * tan
+        z = asm.bt.top(r.tren_tang, r.hcn.centre) - r.vuon_m * tan
         if r.kieu == "chop":
             out += _cut_at_walls(asm, r, _hip_planes(r.id, outer, z, tan))
         elif r.kieu == "cong" and not r.chong_diem:
@@ -195,10 +195,10 @@ def _roof_top(asm: Assembly, r: Mai) -> float | None:
 def describe_roof(asm: Assembly, r: Mai, ten: str) -> str:
     bt = asm.bt
     if r.kieu == "bang":
-        cao = fixed(r.tuong_chan_m, 1)
+        cao, san = fixed(r.tuong_chan_m, 1), fmt_level(bt.top(r.tren_tang, r.hcn.centre))
         mep = "" if r.tuong_chan_m <= 0 else (f", lan can kính cao {cao} m" if r.lan_can == "kinh" else
                                               f", tường chắn mái cao {cao} m")
-        return f"{ten}: mái bằng{', có vườn' if r.vuon else ''}, sàn mái {fmt_level(bt.top(r.tren_tang))}{mep}."
+        return f"{ten}: mái bằng{', có vườn' if r.vuon else ''}, sàn mái {san}{mep}."
     tan = math.tan(math.radians(r.doc_deg))
     loai = {"chop": "mái chóp", "cong": "mái cong chồng diêm" if r.chong_diem else "mái cong đầu đao",
             "ton": "mái tôn hai dốc" + (", có cửa trời" if r.cua_troi else "")}[r.kieu]

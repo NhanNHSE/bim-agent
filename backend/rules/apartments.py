@@ -137,7 +137,7 @@ def clear_height(ctx: Context) -> Iterator[Hit]:
         need = clear_need(p.loai, basement[p.tang])
         if need is None:
             continue
-        h = ctx.clear_height(p.tang)
+        h = ctx.clear_height(p)
         if h < need - EPS:
             yield error(f"{p.ten} ({p.id}) cao thông thủy {metres(h)}, thấp hơn mức tối thiểu {metres(need)} của "
                         f"{WHAT[need]}", p.id)

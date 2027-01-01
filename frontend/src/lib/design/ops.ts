@@ -84,6 +84,28 @@ export class EditBatch {
   }
 }
 
+/** Trường trống, `null` và danh sách rỗng là như nhau với máy chủ. */
+const meaning = (v: unknown) => (v === undefined || (Array.isArray(v) && !v.length) ? "null" : JSON.stringify(v));
+
+/** Thao tác biến bản `a` thành bản `b`, chỉ gồm những trường đổi. Chỉ so các mục có mã. */
+export function diffOps(a: BanThietKe, b: BanThietKe): EditOp[] {
+  type Item = Record<string, unknown> & { id: string };
+  return LIST_SECTIONS.flatMap((muc) => {
+    const [before, after] = [(a[muc] ?? []) as Item[], (b[muc] ?? []) as Item[]];
+    const old = new Map(before.map((x) => [x.id, x]));
+    const kept = new Set(after.map((x) => x.id));
+    return [
+      ...before.filter((x) => !kept.has(x.id)).map((x) => deleteOp(muc, x.id)),
+      ...after.flatMap((x) => {
+        const was = old.get(x.id);
+        if (!was) return [addOp(muc, x)];
+        const keys = [...new Set([...Object.keys(was), ...Object.keys(x)])].filter((k) => meaning(was[k]) !== meaning(x[k]));
+        return keys.length ? [editOp(muc, x.id, Object.fromEntries(keys.map((k) => [k, x[k] ?? null])))] : [];
+      }),
+    ];
+  });
+}
+
 /** Thao tác đưa bản đang có về đúng bản trước đó: thay từng mục khác nhau. */
 export function undoOps(current: BanThietKe, previous: BanThietKe): EditOp[] {
   const a = current as unknown as Record<string, unknown>;

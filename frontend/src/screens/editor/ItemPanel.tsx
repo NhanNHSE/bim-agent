@@ -3,6 +3,7 @@ import { useState } from "react";
 import { findItem } from "../../lib/design/items";
 import { itemTitle, locationText } from "../../lib/design/labels";
 import type { BanThietKe, DesignState, EditorForm } from "../../lib/design/types";
+import { BlockEditor } from "./BlockEditor";
 import { DoorPreview } from "./DoorPreview";
 import { DraftBar, QuickCheckPanel } from "./DraftStatus";
 import { ItemActions } from "./ItemActions";
@@ -11,7 +12,7 @@ import { PlanPreview } from "./PlanPreview";
 import type { SaveEdits } from "./save";
 import { StyleForm } from "./StyleForm";
 
-const ON_PLAN = ["khoi", "mai", "bac", "doc_xe", "khu_dat"]; // mục minh hoạ bằng mặt bằng của tầng chứa nó
+const ON_PLAN = ["mai", "bac", "doc_xe", "khu_dat"]; // mục minh hoạ bằng mặt bằng của tầng chứa nó
 
 function SharedItemInfo({ muc, design }: { muc: string; design: BanThietKe }) {
   if (muc === "gia_dinh")
@@ -89,6 +90,10 @@ export function ItemPanel({
             Đây đúng là dữ liệu agent đọc và sửa. Mô hình 3D, bản vẽ và khối lượng đều dựng lại từ đây.
           </span>
         </>
+      ) : item.muc === "khoi" ? (
+        <div className="hai-cot-sua">
+          <BlockEditor block={item.it} design={design} form={form} locked={!!state.khoa} save={save} onNote={onNote} />
+        </div>
       ) : (
         <div className="hai-cot-sua">
           <div className="cot-o">

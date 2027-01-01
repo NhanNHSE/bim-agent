@@ -15,8 +15,8 @@ if TYPE_CHECKING:
 
 def add_declared_columns(asm: Assembly) -> None:
     for c in asm.bt.cot:
-        z0 = asm.bt.elevation(c.tang)
-        h = asm.bt.top(c.tang) - asm.st.t_slab - z0
+        z0 = asm.bt.elevation(c.tang, (c.x, c.y))
+        h = asm.bt.top(c.tang, (c.x, c.y)) - asm.st.t_slab - z0
         if c.mau == "go":
             asm.add(Element(
                 id=c.id, ifc_class="IfcColumn", predefined="COLUMN", name="Cột gỗ tròn kê chân tảng",
@@ -62,13 +62,13 @@ def add_structure(asm: Assembly) -> None:
         if c.round:
             continue
         for k, s in enumerate(c.storeys):
-            z0 = tops[c.id] if k == 0 and c.id in tops else bt.elevation(s)
-            z1 = bt.top(s) - asm.st.t_slab
+            z0 = tops[c.id] if k == 0 and c.id in tops else bt.elevation(s, c.src)
+            z1 = bt.top(s, c.src) - asm.st.t_slab
             hx, hy = c.bx / 2, c.by / 2
             # cột ở mép phòng hở lộ ra ngoài: sơn như cột (vật liệu IFC vẫn là bê tông)
             exposed = asm.on_open_edge(s, c.src, asm.st.t_int / 2)
             if asm.wood:  # cột gỗ kê chân tảng trên mặt sàn (móng bê tông vẫn ở dưới nền)
-                z0 = bt.elevation(s)
+                z0 = bt.elevation(s, c.src)
                 asm.add(Element(
                     id=f"{c.id}-{s}", ifc_class="IfcColumn", predefined="COLUMN",
                     name=f"Cột gỗ tròn Ø{mm(c.bx)} kê chân tảng", storey=s, material=wood,
